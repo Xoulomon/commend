@@ -2,7 +2,7 @@
  * The only place for passphrases, URLs, issuers, contract IDs and explorer links.
  * Issuers were checked against Circle's and Stellar's own pages (PRD section 17) on 28 December 2026.
  */
-import { StrKey } from '@stellar/stellar-sdk';
+import { Asset, StrKey } from '@stellar/stellar-sdk';
 
 export const NETWORK_NAMES = ['testnet', 'mainnet'] as const;
 export type NetworkName = (typeof NETWORK_NAMES)[number];
@@ -13,6 +13,8 @@ export interface Currency {
   issuer: string | null;
   /** The Stellar Asset Contract. A test derives it again from code and issuer. */
   token: string;
+  /** What its value follows, for display. The dollar needs no oracle. */
+  price: 'xlm' | 'eur' | 'usd';
 }
 
 export interface Network {
@@ -42,16 +44,19 @@ const TESTNET = {
       code: 'XLM',
       issuer: null,
       token: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
+      price: 'xlm',
     },
     {
       code: 'USDC',
       issuer: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
       token: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
+      price: 'usd',
     },
     {
       code: 'EURC',
       issuer: 'GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO',
       token: 'CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ',
+      price: 'eur',
     },
   ],
   oracles: {
@@ -68,21 +73,25 @@ const MAINNET = {
       code: 'XLM',
       issuer: null,
       token: 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA',
+      price: 'xlm',
     },
     {
       code: 'USDC',
       issuer: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
       token: 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75',
+      price: 'usd',
     },
     {
       code: 'EURC',
       issuer: 'GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2',
       token: 'CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV',
+      price: 'eur',
     },
     {
       code: 'USDT0',
       issuer: 'GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q',
       token: 'CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF',
+      price: 'usd',
     },
   ],
   oracles: {
@@ -105,6 +114,7 @@ export function loadNetworks(env: Env): Networks {
     rpcUrl: env.TESTNET_RPC_URL || TESTNET.rpcUrl,
     horizonUrl: env.TESTNET_HORIZON_URL || TESTNET.horizonUrl,
     contractId: contractId(env, 'TESTNET_CONTRACT_ID'),
+    currencies: [...TESTNET.currencies, ...demoCurrency(env)],
   };
   if (!MAINNET_VARIABLES.every((name) => env[name])) return { testnet, mainnet: null };
   return {
@@ -116,6 +126,14 @@ export function loadNetworks(env: Env): Networks {
       contractId: contractId(env, 'MAINNET_CONTRACT_ID'),
     },
   };
+}
+
+/** Demo mode issues its own test dollar, so that nobody needs a faucet for one. */
+function demoCurrency(env: Env): Currency[] {
+  const issuer = env.DEMO_TUSD_ISSUER;
+  if (!issuer) return [];
+  const token = new Asset('TUSD', issuer).contractId(TESTNET.passphrase);
+  return [{ code: 'TUSD', issuer, token, price: 'usd' }];
 }
 
 function contractId(env: Env, variable: string): string | null {

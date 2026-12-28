@@ -9,3 +9,5 @@ export function connect(url: string) {
 }
 
 export type Db = ReturnType<typeof connect>;
+/** What a function takes when its writes must share the caller's transaction. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];

@@ -8,6 +8,11 @@
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0",
     "drizzle-orm": "0.45.4",
+    "mdast-util-from-markdown": "2.1.0",
+    "octokit": "5.0.7",
     "postgres": "4.4.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4"
   }
 }

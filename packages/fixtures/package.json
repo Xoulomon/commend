@@ -1,5 +1,11 @@
 {
   "name": "@commend/fixtures",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@commend/core": "workspace:*"
+  },
+  "exports": {
+    "./*": "./*.ts"
+  }
 }

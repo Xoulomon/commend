@@ -1,0 +1,238 @@
+import { Refused, type Chain, type Prepared } from '@commend/core/chain';
+import type { Db } from '@commend/core/db';
+import { enqueue } from '@commend/core/jobs';
+import type { NetworkName } from '@commend/core/networks';
+import { commands, submissions, tabs, tips, users } from '@commend/core/schema';
+import { transition } from '@commend/core/states';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { applyTips, type Context } from './sync.ts';
+
+type Submission = typeof submissions.$inferSelect;
+type Kind = 'tip' | 'refund' | 'extend';
+
+const POLL_MS = 1000;
+/** While waiting, the same envelope is sent again this often, in case it was dropped. */
+const RESEND_EVERY = 8;
+
+/** Step 1. Only one worker at a time uses a network's operator account, so sequence numbers never
+ * clash. Postgres frees the lock by itself if this process dies. */
+async function withNetworkLock<T>(db: Db, network: NetworkName, work: () => Promise<T>) {
+  const connection = await db.$client.reserve();
+  try {
+    await connection`select pg_advisory_lock(hashtext(${`submit:${network}`}))`;
+    try {
+      return await work();
+    } finally {
+      await connection`select pg_advisory_unlock(hashtext(${`submit:${network}`}))`;
+    }
+  } finally {
+    connection.release();
+  }
+}
+
+/** Pays a command's tips in one transaction. PRD section 7, "Sending exactly once". */
+export async function submitTips(context: Context, commandId: string): Promise<void> {
+  const { db, chain } = context;
+  const network = chain.network.name;
+  await withNetworkLock(db, network, async () => {
+    // An earlier transaction may have paid these tips already, or still be on its way.
+    await settlePending(context);
+    const waiting = await db
+      .select()
+      .from(tips)
+      .where(and(eq(tips.commandId, commandId), eq(tips.state, 'submitting')))
+      .orderBy(desc(tips.amount), asc(tips.id));
+    if (waiting.length === 0) return;
+
+    let prepared: Prepared;
+    try {
+      prepared = await prepareTips(context, commandId, waiting);
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      if (error.code === 'DuplicateTip') {
+        const ids = waiting.map((tip) => tip.chainTipId!);
+        const onChain = await chain.getTips(ids);
+        return db.transaction((tx) => applyTips(tx, chain, onChain));
+      }
+      return db.transaction(async (tx) => {
+        for (const tip of waiting) {
+          await transition(tx, tip.id, 'submitting', 'failed', { errorCode: error.code });
+        }
+      });
+    }
+
+    const submission = await db.transaction(async (tx) => {
+      const saved = await save(tx, network, 'tip', prepared);
+      await tx
+        .update(tips)
+        .set({ submissionId: saved.id })
+        .where(and(eq(tips.commandId, commandId), eq(tips.state, 'submitting')));
+      return saved;
+    });
+    if (!(await settle(context, submission))) throw new Error('The transaction did not go through');
+  });
+}
+
+/** Step 2: build, simulate and sign. */
+async function prepareTips(
+  { db, chain }: Context,
+  commandId: string,
+  waiting: (typeof tips.$inferSelect)[],
+): Promise<Prepared> {
+  const [row] = await db
+    .select()
+    .from(commands)
+    .innerJoin(users, eq(users.id, commands.tipperUserId))
+    .innerJoin(
+      tabs,
+      and(
+        eq(tabs.network, commands.network),
+        eq(tabs.githubId, users.githubId),
+        eq(tabs.currency, commands.currency),
+      ),
+    )
+    .where(eq(commands.id, commandId))
+    // An open Tab before a closed one, then the one with the most left.
+    .orderBy(sql`${tabs.closedAt} is not null`, desc(tabs.remaining))
+    .limit(1);
+  if (!row) throw new Refused('TabMissing');
+  const { tabs: tab, users: tipper, commands: command } = row;
+  const currency = chain.network.currencies.find(({ code }) => code === command.currency);
+  if (!currency) throw new Refused('TokenNotAllowed');
+  const legs = waiting.map((tip) => ({
+    tipId: tip.chainTipId!,
+    receiver: tip.receiverGithubId,
+    amount: tip.amount,
+  }));
+  try {
+    return await chain.prepare(
+      chain.tipFromTab(tab.ownerAddress, tipper.githubId, currency.token, legs),
+    );
+  } catch (error) {
+    if (!(error instanceof Refused) || error.code !== 'TokenRefused') throw error;
+    throw new Refused(await chain.explainTokenRefusal(tab.ownerAddress, currency, command.total));
+  }
+}
+
+/** Step 3: once this commits, a crash can no longer lose track of the transaction. */
+async function save(
+  db: Pick<Db, 'insert'>,
+  network: NetworkName,
+  kind: Kind,
+  prepared: Prepared,
+): Promise<Submission> {
+  const [saved] = await db
+    .insert(submissions)
+    .values({ network, kind, ...prepared })
+    .returning();
+  return saved!;
+}
+
+/** Step 4, and the whole of a restart: sends the saved envelope until the ledger has it, or has
+ * passed its time limit without it. False means it can never be applied, so a new one is safe. */
+async function settle(context: Context, submission: Submission): Promise<boolean> {
+  const { chain } = context;
+  for (let poll = 0; ; poll++) {
+    const result = await chain.getTransaction(submission.txHash);
+    if (result.status !== 'NOT_FOUND') {
+      return record(context, submission, result.status === 'SUCCESS', result.ledger);
+    }
+    if (result.closedAt > submission.validUntil) {
+      // The RPC forgets a transaction after seven days. The tip itself is lasting proof.
+      const known = await context.db.$count(tips, eq(tips.submissionId, submission.id));
+      const onChain = known > 0 ? await tipsOf(context, submission) : new Map();
+      return record(context, submission, onChain.size > 0, null);
+    }
+    if (poll % RESEND_EVERY === 0) {
+      const status = await chain.send(submission.envelope);
+      // Not a verdict: a node also answers ERROR when the transaction is already in the ledger.
+      if (status === 'ERROR') console.warn(`${submission.txHash} was not accepted; still checking`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+}
+
+async function tipsOf({ db, chain }: Context, submission: Submission) {
+  const rows = await db
+    .select({ id: tips.chainTipId })
+    .from(tips)
+    .where(eq(tips.submissionId, submission.id));
+  return chain.getTips(rows.map(({ id }) => id!));
+}
+
+/** Step 5: the result, the tips and any follow-up work, together. */
+async function record(
+  context: Context,
+  submission: Submission,
+  succeeded: boolean,
+  ledger: number | null,
+): Promise<boolean> {
+  const { db, chain } = context;
+  const isTip = submission.kind === 'tip';
+  const onChain: Awaited<ReturnType<Chain['getTips']>> =
+    isTip && succeeded ? await tipsOf(context, submission) : new Map();
+  if (isTip && succeeded && onChain.size === 0) {
+    throw new Error(`${submission.txHash} succeeded, but its tips can't be read yet`);
+  }
+  await db.transaction(async (tx) => {
+    await tx
+      .update(submissions)
+      .set({ status: succeeded ? 'succeeded' : 'failed', ledger })
+      .where(eq(submissions.id, submission.id));
+    await applyTips(tx, chain, onChain);
+    if (isTip && !succeeded) {
+      // Its job may have given up while the outcome was unknown.
+      const [tip] = await tx.select().from(tips).where(eq(tips.submissionId, submission.id));
+      if (tip) await enqueue(tx, 'submit_tip', tip.network, { commandId: tip.commandId });
+    }
+  });
+  return succeeded;
+}
+
+/** Call with the lock held. */
+async function settlePending(context: Context): Promise<void> {
+  const pending = await context.db
+    .select()
+    .from(submissions)
+    .where(
+      and(eq(submissions.network, context.chain.network.name), eq(submissions.status, 'pending')),
+    )
+    .orderBy(asc(submissions.createdAt));
+  for (const submission of pending) await settle(context, submission);
+}
+
+/** Finishes whatever a stopped worker left behind. */
+export const resumeSubmissions = (context: Context) =>
+  withNetworkLock(context.db, context.chain.network.name, () => settlePending(context));
+
+/** Refunds and storage extensions, which are as safe to repeat as tips are. */
+export async function submitOther(
+  context: Context,
+  kind: 'refund' | 'extend',
+  prepare: () => Promise<Prepared | null>,
+): Promise<boolean> {
+  const network = context.chain.network.name;
+  return withNetworkLock(context.db, network, async () => {
+    await settlePending(context);
+    const prepared = await prepare();
+    if (!prepared) return false;
+    return settle(context, await save(context.db, network, kind, prepared));
+  });
+}
+
+/** After the last attempt. Tips whose transaction may still land are left for `resume_submissions`. */
+export async function giveUpOnTips({ db, chain }: Context, commandId: string): Promise<void> {
+  await withNetworkLock(db, chain.network.name, () =>
+    db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(tips)
+        .leftJoin(submissions, eq(submissions.id, tips.submissionId))
+        .where(and(eq(tips.commandId, commandId), eq(tips.state, 'submitting')));
+      if (rows.some((row) => row.submissions?.status === 'pending')) return;
+      for (const { tips: tip } of rows) {
+        await transition(tx, tip.id, 'submitting', 'failed', { errorCode: 'StellarUnavailable' });
+      }
+    }),
+  );
+}

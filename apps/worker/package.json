@@ -6,6 +6,10 @@
     "start": "node main.ts"
   },
   "dependencies": {
-    "@commend/core": "workspace:*"
+    "@commend/core": "workspace:*",
+    "@commend/fixtures": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
+    "drizzle-orm": "0.45.4",
+    "octokit": "5.0.7"
   }
 }

@@ -15,7 +15,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { NETWORK_NAMES } from './networks.ts';
+import { NETWORK_NAMES, type NetworkName } from './networks.ts';
 
 export const networkName = pgEnum('network', NETWORK_NAMES);
 export const sessionKind = pgEnum('session_kind', ['web', 'extension']);
@@ -96,9 +96,8 @@ export const tabs = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     network: network(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id),
+    /** From the contract. That person may not have signed in here yet. */
+    githubId: githubId().notNull(),
     ownerAddress: text().notNull(),
     currency: text().notNull(),
     remaining: amount().notNull(),
@@ -134,16 +133,27 @@ export const commands = pgTable(
       .notNull()
       .references(() => repos.id),
     threadNumber: integer().notNull(),
+    /** "@login" or "team", as typed. Tips are created once GitHub says who that is. */
+    target: text(),
+    /** For comments only, where GitHub shows the author anyway. */
+    tipperUserId: uuid().references(() => users.id),
     currency: text().notNull(),
     total: amount().notNull(),
     note: text(),
+    /** Why no tip could be created at all. Otherwise the reason is on the tip. */
+    errorCode: text(),
     createdAt: createdAt(),
   },
   (t) => [
     unique().on(t.network, t.commentId, t.commandIndex),
+    index().on(t.tipperUserId, t.createdAt),
     check(
-      'comment_commands_have_a_position',
-      sql`${t.source} <> 'comment' or (${t.commentId} is not null and ${t.commandIndex} is not null)`,
+      'comment_commands_are_complete',
+      sql`${t.source} <> 'comment' or num_nulls(${t.commentId}, ${t.commandIndex}, ${t.target}, ${t.tipperUserId}) = 0`,
+    ),
+    check(
+      'only_comment_commands_store_a_tipper',
+      sql`${t.source} = 'comment' or ${t.tipperUserId} is null`,
     ),
   ],
 );
@@ -294,7 +304,9 @@ export const jobs = pgTable(
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
     kind: text().notNull(),
-    payload: jsonb().notNull(),
+    /** Stops the same work from being queued twice. */
+    key: text().notNull().unique(),
+    payload: jsonb().$type<{ network: NetworkName } & Record<string, string>>().notNull(),
     runAt: createdAt(),
     attempts: integer().notNull().default(0),
     lockedUntil: time(),
