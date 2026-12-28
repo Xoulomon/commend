@@ -1,6 +1,6 @@
 # Screens
 
-Taken by `apps/web/e2e/screens.spec.ts` at 360 and 1280 px. The same run scans each one for accessibility problems.
+Taken by the browser tests in `apps/web/e2e` at 360 and 1280 px. The same run scans each one for accessibility problems, and at 768 px too.
 
 - **`clay-*`** is the demo on testnet. Its people are made up; its payments are real testnet ones.
 - **`grass-*` is not mainnet.** Nothing is deployed there yet. It is a look-only test server whose "mainnet" points at the demo's testnet contract, with the demo's tips copied over. That is why TUSD, a testnet coin, appears on grass.

@@ -23,6 +23,7 @@ export default defineConfig({
     { name: 'ready', testMatch: 'ready.setup.ts' },
     { name: 'journeys', testMatch: 'journeys.spec.ts', dependencies: ['ready'] },
     { name: 'screens', testMatch: 'screens.spec.ts', dependencies: ['journeys'] },
+    { name: 'last', testMatch: 'last.spec.ts', dependencies: ['screens'] },
   ],
   webServer: {
     command: 'node e2e/stack.ts',

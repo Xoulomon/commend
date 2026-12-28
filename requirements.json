@@ -246,21 +246,111 @@
   },
   { "id": "GH-7", "priority": "P1", "phase": 3, "status": "todo", "evidence": "" },
   { "id": "GH-8", "priority": "P1", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "WEB-1", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-2", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-3", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-4", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-5", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-6", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-7", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-8", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-9", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-10", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-11", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-12", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-13", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "WEB-14", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
-  { "id": "DEMO-2", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },
+  {
+    "id": "WEB-1",
+    "priority": "P0",
+    "phase": 4,
+    "status": "todo",
+    "evidence": "Sign-out and sessions work with the demo's sample people (journeys.spec.ts A; account.test.ts). GitHub's own sign-in is written but unproven: it needs the GitHub App"
+  },
+  {
+    "id": "WEB-2",
+    "priority": "P0",
+    "phase": 4,
+    "status": "todo",
+    "evidence": "Works against a test signer that speaks Varial's (formerly Freighter's) protocol. Unproven with a real browser wallet and a phone wallet"
+  },
+  {
+    "id": "WEB-3",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts 'A: Sam opens a Tab with one signature, then tips from a comment', with a test signer. Hashes in docs/PROOF.md, 'The website'"
+  },
+  {
+    "id": "WEB-4",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts 'D: Mina raises, lowers, removes and revokes her limits', with a test signer. Hashes in docs/PROOF.md; docs/screens/clay-sending-change-1280.png"
+  },
+  {
+    "id": "WEB-5",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts D: allowance read as 0 on testnet and the next tip refused. Hash in docs/PROOF.md; docs/screens/clay-sending-revoked-1280.png"
+  },
+  {
+    "id": "WEB-6",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts 'B: Kofi claims into an account that did not exist', with a test signer. Sponsorship and link hashes in docs/PROOF.md"
+  },
+  {
+    "id": "WEB-7",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts B: three waiting tips claimed together, in XLM and TUSD. Hash in docs/PROOF.md"
+  },
+  {
+    "id": "WEB-8",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts A and B open receipts checked against the contract; docs/screens/clay-receipt-paid-1280.png"
+  },
+  {
+    "id": "WEB-9",
+    "priority": "P0",
+    "phase": 4,
+    "status": "todo",
+    "evidence": "screens.spec.ts 'grass' shows the switch on a stand-in. No mainnet contract exists to switch to until phase 8"
+  },
+  {
+    "id": "WEB-10",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts A: on the wrong network nothing is signed; docs/screens/clay-sending-wrong-network-1280.png"
+  },
+  {
+    "id": "WEB-11",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts A: a tip straight from the wallet with one signature and the name hidden. Hash in docs/PROOF.md"
+  },
+  {
+    "id": "WEB-12",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "repos.test.ts 'only someone who runs the repository can change it' and 'real money needs an explicit yes'. GitHub's answer about admin rights is simulated"
+  },
+  {
+    "id": "WEB-13",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts A: 'Sam can delete the account, but only once no Tab is open'; account.test.ts"
+  },
+  {
+    "id": "WEB-14",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "docs/screens, each scanned for accessibility by the browser tests. States of later phases (leaderboard, QR, extension) aren't included"
+  },
+  {
+    "id": "DEMO-2",
+    "priority": "P0",
+    "phase": 4,
+    "status": "passing",
+    "evidence": "journeys.spec.ts A and D type /tip into the practice thread, through the signed webhook. Hashes in docs/PROOF.md"
+  },
   { "id": "QR-1", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
   { "id": "QR-2", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
   { "id": "QR-3", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },

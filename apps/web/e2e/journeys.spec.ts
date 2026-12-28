@@ -5,8 +5,12 @@ import { openChains } from '@commend/core/chain';
 import { connect as connectDb } from '@commend/core/db';
 import { readDemo } from '@commend/core/demo';
 import { submissions } from '@commend/core/schema';
+import { people } from '@commend/fixtures/github';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { Keypair } from '@stellar/stellar-sdk';
 import { eq } from 'drizzle-orm';
+import { openTestnet } from '../../worker/testnet.ts';
+import { shoot } from './shoot.ts';
 import { connect, installWallet, sampleKey, signIn, visit, type TestWallet } from './wallet.ts';
 
 /** Real people read these: every hash can be looked up on testnet. */
@@ -86,6 +90,7 @@ test('A: Sam opens a Tab with one signature, then tips from a comment', async ({
   await expect(row(xlm, 'Per tip')).toContainText('10');
   expect(wallet.signatures).toBe(1);
   await expect(xlm).toContainText('of 100 XLM');
+  await shoot(page, 'clay-sending-just-opened');
   const { token } = chain().network.currencies.find(({ code }) => code === 'XLM')!;
   const tab = await chain().getTab(sampleKey('sam').publicKey(), token);
   expect(tab).toMatchObject({
@@ -121,14 +126,64 @@ test('A: Sam opens a Tab with one signature, then tips from a comment', async ({
     await expect(page.getByRole('main')).toContainText('Anonymous');
     await expect(page.getByRole('main')).toContainText('Paid');
     expect(wallet.signatures).toBe(1);
+    await shoot(page, 'clay-receipt-hidden-name');
   });
 
   await test.step('signing out ends the session', async () => {
     await visit(page, '/testnet/settings/account');
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('link', { name: /Sign in/ })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Sign in with GitHub', exact: true }),
+    ).toBeVisible();
     expect((await page.request.get('/api/testnet/tabs')).status()).toBe(401);
   });
+
+  await test.step('Sam can delete the account, but only once no Tab is open', async () => {
+    await signIn(page, 'sam', '/testnet/settings/account');
+    await expect(page.getByRole('main')).toContainText('Revoke your Tabs first (XLM on testnet).');
+    const headers = { origin: new URL(page.url()).origin };
+    expect((await page.request.delete('/api/me', { headers })).status()).toBe(409);
+    step('revoke');
+    await visit(page, '/testnet/settings/sending');
+    await connect(page);
+    await xlm.getByRole('button', { name: 'Revoke' }).click();
+    await page.getByRole('button', { name: 'Revoke XLM' }).click();
+    await expect(xlm).toContainText('Revoked.');
+    await visit(page, '/testnet/settings/account');
+    await page.getByRole('button', { name: 'Delete my account' }).click();
+    const dialog = page.getByRole('dialog');
+    await shoot(page, 'clay-account-delete');
+    await dialog.getByRole('button', { name: 'Delete my account' }).click();
+    await page.waitForURL('**/testnet', { waitUntil: 'networkidle' });
+    await expect(
+      page.getByRole('link', { name: 'Sign in with GitHub', exact: true }),
+    ).toBeVisible();
+    const slip = page
+      .locator('.latest li')
+      .filter({ hasText: '5 XLM' })
+      .filter({ hasText: '@ada' });
+    await expect(slip.first()).toContainText('Deleted user');
+    await expect(page.getByRole('main')).not.toContainText('@sam');
+  });
+});
+
+test('Ada switches to a new wallet at once', async ({ page }) => {
+  const step = logHashes(page, 'Ada');
+  const [old, fresh] = [sampleKey('ada'), Keypair.random()];
+  await openTestnet(chain().network).fund(fresh.publicKey());
+  const wallet = await installWallet(page, fresh);
+  await signIn(page, 'ada', '/testnet/settings/receiving');
+  await page.getByRole('button', { name: 'Change wallet' }).click();
+  await connect(page, 'Connect the new wallet');
+  await page.getByRole('button', { name: 'Switch now' }).click();
+  await expect(page.getByRole('main')).toContainText('The new wallet agreed.');
+  await shoot(page, 'clay-receiving-new-wallet-agreed');
+  wallet.key = old;
+  step('change wallet');
+  await connect(page, 'Sign with the old wallet');
+  await expect(page.getByRole('main')).toContainText('Switched to your new wallet.');
+  await expect(page.getByRole('main')).toContainText(fresh.publicKey());
+  expect((await chain().getWallet(people.ada.id))?.address).toBe(fresh.publicKey());
 });
 
 test('B: Kofi claims into an account that did not exist', async ({ page }) => {
@@ -136,18 +191,29 @@ test('B: Kofi claims into an account that did not exist', async ({ page }) => {
   const kofi = sampleKey('kofi');
   const wallet = await installWallet(page, kofi);
   await signIn(page, 'kofi', '/testnet/settings/receiving');
-  await expect(page.getByRole('main')).toContainText('2 tips are waiting for you.');
+  await expect(page.getByRole('main')).toContainText('3 tips are waiting for you.');
   expect(await chain().getHoldings(kofi.publicKey())).toBeNull();
+  await shoot(page, 'clay-receiving-waiting');
+  await page.locator('.tips li').first().getByRole('link').click();
+  await expect(page.getByRole('main')).toContainText('Waiting for you.');
+  await shoot(page, 'clay-receipt-waiting');
+  await visit(page, '/testnet/settings/receiving');
   await connect(page);
   step('set up and link the wallet');
+  wallet.holds = true;
   await page.getByRole('button', { name: 'Link this wallet' }).click();
   await expect(page.getByRole('main')).toContainText("This wallet is new, so we'll set it up for");
+  await expect(page.getByRole('main')).toContainText('Waiting for your wallet');
+  await shoot(page, 'clay-receiving-new-wallet');
+  wallet.holds = false;
+  wallet.release();
   await expect(page.getByRole('main')).toContainText(
-    'Linked. 2 tips are on their way to your wallet.',
+    'Linked. 3 tips are on their way to your wallet.',
   );
   expect(wallet.signatures).toBe(2);
   await expect(page.getByRole('main')).toContainText('Nothing is waiting');
   await expect(page.getByRole('main')).toContainText(kofi.publicKey());
+  await shoot(page, 'clay-receiving-linked-and-paid');
 
   await visit(page, '/testnet');
   const slip = page.locator('.latest li').filter({ hasText: 'to @kofi' }).first();
@@ -158,8 +224,12 @@ test('B: Kofi claims into an account that did not exist', async ({ page }) => {
   const db = connectDb(readFileSync(join(process.env.DEMO_DIR!, 'database-url'), 'utf8'));
   const claims = await db.select().from(submissions).where(eq(submissions.kind, 'claim'));
   await db.$client.end();
+  const kept = await chain().getHoldings(kofi.publicKey());
+  expect(kept?.get('TUSD')?.balance).toBe(2_0000000n);
   expect(claims).toMatchObject([{ status: 'succeeded' }]);
-  console.log(`Kofi (${kofi.publicKey()}), claim both tips: succeeded ${claims[0]!.txHash}`);
+  console.log(
+    `Kofi (${kofi.publicKey()}), claim all three, in XLM and TUSD: succeeded ${claims[0]!.txHash}`,
+  );
 });
 
 test('D: Mina raises, lowers, removes and revokes her limits', async ({ page }) => {
@@ -212,9 +282,11 @@ test('D: Mina raises, lowers, removes and revokes her limits', async ({ page }) 
   await tusd.getByRole('button', { name: 'Revoke' }).click();
   await page.getByRole('button', { name: 'Revoke TUSD' }).click();
   await expect(tusd).toContainText("Revoked. Commend can't move TUSD from this wallet");
+  await shoot(page, 'clay-sending-revoked');
   expect(wallet.signatures).toBe(1);
   const { token } = chain().network.currencies.find(({ code }) => code === 'TUSD')!;
   expect(await chain().allowance(wallet.key.publicKey(), token)).toBe(0n);
   // To someone else, because five tips a day to one person is the most a thread takes.
   await comment(page, '/tip @ada 1 TUSD for revoked', 'Your TUSD Tab is closed.');
+  await shoot(page, 'clay-practice-refused');
 });

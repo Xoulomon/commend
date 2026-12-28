@@ -34,6 +34,7 @@ pnpm install
 pnpm check         # format, lint, types
 pnpm test          # starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
+pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
 pnpm recount       # deletes the indexed events, reads them again and compares the totals
 cargo test --manifest-path contracts/tipjar/Cargo.toml
 scripts/ci.sh      # everything CI runs

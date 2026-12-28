@@ -23,6 +23,8 @@
   let isSettingUp = $state(false);
   let switching = $state(false);
   let newWallet = $state<Connected | null>(null);
+  /** The new wallet's agreement to the switch. */
+  let proof = $state<{ auth: string[]; until: number; signature: string } | null>(null);
 
   const waiting = $derived(receiving?.waiting ?? []);
   const canTake = (currency: string) => receiving?.accepts?.[currency] ?? false;
@@ -76,30 +78,42 @@
     success = null;
     await signing.run(async () => {
       await signing.send(wallets, connected, target, prepare(connected.address, body));
-      switching = false;
-      newWallet = null;
+      stopSwitching();
       await finish(0, words);
     });
   }
 
-  /** The new wallet signs a message, and then the old one signs the transaction that carries it. */
-  async function switchNow(old: Connected) {
+  /** The new wallet signs first, while it is the active one: most wallets sign only with that. */
+  async function prove() {
     const chosen = newWallet!;
     success = null;
     await signing.run(async () => {
       const body = { action: 'change', newWallet: chosen.address };
-      const { message, auth, until } = await prepare(old.address, body)<Proof>();
+      const { message, auth, until } = await prepare(receiving!.wallet!, body)<Proof>();
       await checkNetwork(wallets, chosen, target);
-      signing.doing = `Sign with the new wallet, ${shortAddress(chosen.address)}`;
+      signing.doing = `Waiting for the new wallet, ${shortAddress(chosen.address)}`;
       const signature = await signMessage(wallets, chosen, target, message);
-      signing.doing = `Now sign with the old wallet, ${shortAddress(old.address)}`;
-      const proof = { auth, until, signature };
-      await signing.send(wallets, old, target, prepare(old.address, { ...body, proof }));
+      proof = { auth, until, signature };
+    });
+  }
+  async function switchNow(old: Connected) {
+    const chosen = newWallet!;
+    await signing.run(async () => {
+      if (old.address !== receiving!.wallet) {
+        throw new Error(
+          "That isn't the wallet you have now. Make it the active one, then try again.",
+        );
+      }
+      const body = { action: 'change', newWallet: chosen.address, proof };
+      await signing.send(wallets, old, target, prepare(old.address, body));
       wallet.use(chosen);
-      switching = false;
-      newWallet = null;
+      stopSwitching();
       await finish(waiting.length, 'Switched to your new wallet.');
     });
+  }
+  function stopSwitching() {
+    switching = false;
+    newWallet = proof = null;
   }
 
   async function claim() {
@@ -279,9 +293,7 @@
               label="Connect the new wallet"
               onpick={(picked) => (newWallet = picked)}
             />
-            <button class="button" type="button" onclick={() => (switching = false)}>
-              Keep the old one
-            </button>
+            <button class="button" type="button" onclick={stopSwitching}> Keep the old one </button>
           </div>
         {:else if newWallet.address === receiving.wallet}
           <Status tone="fault">
@@ -292,26 +304,45 @@
           </button>
         {:else}
           <p>New wallet: <span class="mono">{shortAddress(newWallet.address)}</span></p>
-          <div class="row">
-            <WalletButton
-              options={wallets}
-              label="Switch now with the old wallet"
-              onpick={(old) => switchNow(old)}
-            />
-            <button
-              class="button"
-              type="button"
-              disabled={signing.isBusy}
-              onclick={() =>
-                act(
-                  { action: 'request' },
-                  newWallet!,
-                  'Asked for. You can finish the switch in 48 hours.',
-                )}
-            >
-              I've lost the old one
-            </button>
-          </div>
+          {#if proof}
+            <p>The new wallet agreed. Now make your old account active, and sign with it.</p>
+            <div class="row">
+              <WalletButton options={wallets} label="Sign with the old wallet" onpick={switchNow} />
+              <button
+                class="button"
+                type="button"
+                disabled={signing.isBusy}
+                onclick={stopSwitching}
+              >
+                Keep the old one
+              </button>
+            </div>
+          {:else}
+            <div class="row">
+              <button
+                class="button primary"
+                type="button"
+                disabled={signing.isBusy}
+                onclick={prove}
+              >
+                Switch now
+              </button>
+              <button
+                class="button"
+                type="button"
+                disabled={signing.isBusy}
+                onclick={() =>
+                  act(
+                    { action: 'request' },
+                    newWallet!,
+                    'Asked for. You can finish the switch in 48 hours.',
+                  )}
+              >
+                I've lost the old one
+              </button>
+            </div>
+            <p class="small">To switch now you sign with the new wallet, then with the old one.</p>
+          {/if}
         {/if}
       </div>
     {/if}

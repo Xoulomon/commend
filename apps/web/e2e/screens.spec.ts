@@ -1,39 +1,16 @@
 /** Every screen and state of PRD section 10 that this phase has: a picture at both sizes, and an
  * accessibility scan of each. Clay is the demo. Grass is the look-only site from stack.ts, whose
  * "mainnet" is the demo's contract on testnet, because nothing is on mainnet yet. */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
 import { connect as connectDb } from '@commend/core/db';
 import { expect, test, type Page } from '@playwright/test';
 import { sql } from 'drizzle-orm';
+import { shoot } from './shoot.ts';
 import { connect, installWallet, sampleKey, signIn, visit } from './wallet.ts';
 
-const folder = join(import.meta.dirname, '../../../docs/screens');
 const GRASS = 'http://localhost:3101';
-mkdirSync(folder, { recursive: true });
 
-/** Scans the page, then takes its picture on a phone and on a desktop. */
-async function shoot(page: Page, name: string) {
-  for (const width of [360, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.evaluate(() => document.fonts.ready);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-    const problems = violations.map(({ id, impact, nodes }) => ({
-      ...{ id, impact, where: nodes.map(({ target }) => target.join(' ')).slice(0, 3) },
-    }));
-    expect.soft(problems, `${name} at ${width}`).toEqual([]);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect.soft(overflow, `${name} at ${width} scrolls sideways`).toBeLessThanOrEqual(width);
-    // An open dialog covers the window, so the rest of the page would only be dimmed.
-    const fullPage = (await page.locator('dialog[open]').count()) === 0;
-    await page.screenshot({
-      ...{ path: join(folder, `${name}-${width}.png`), fullPage, animations: 'disabled' },
-    });
-  }
-}
 const main = (page: Page) => page.getByRole('main');
 
 test('clay, signed out', async ({ page }) => {
@@ -141,6 +118,9 @@ test('clay, receiving', async ({ page }) => {
 
 test('grass', async ({ page }) => {
   await signIn(page, 'tunde', '/testnet/settings/account');
+  await visit(page, `${GRASS}/mainnet`);
+  await expect(main(page)).toContainText('No tips here yet.');
+  await shoot(page, 'grass-home-empty');
   const db = connectDb(readFileSync(join(process.env.DEMO_DIR!, 'database-url'), 'utf8'));
   // The same tips again, as if they were on the other network. They are the contract's own.
   await db.execute(sql`

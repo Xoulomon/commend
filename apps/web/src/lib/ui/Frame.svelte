@@ -71,7 +71,7 @@
         <!-- A server route that redirects, so not a page to load in place. -->
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
         <a href={signIn} data-sveltekit-reload>
-          <span>Sign in<span class="with"> with GitHub</span></span>
+          <span>Sign in <span class="with">with GitHub</span></span>
         </a>
       {/if}
     </nav>

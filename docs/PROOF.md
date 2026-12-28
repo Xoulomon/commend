@@ -120,3 +120,36 @@ The first deployment, [`CBR2AVAMSTDXE7KTEDRLRYAUVF7KWWKWZ7QURPYGYO6ZZMXUOECTSOQH
 [`1e89c4daaa…`](https://stellar.expert/explorer/testnet/tx/1e89c4daaa122c9156a9d3f45c79868b77a3de965f9b77ba5c90b1d1bb512122). The owner's signature covered the current ledger number, which had
 moved on when the transaction landed. It passed every test, because tests sign and run in the same ledger. The
 contract above has the fix, and the test `a_signature_to_close_still_works_in_a_later_ledger` covers it.
+
+## The website, 28 December 2026
+
+One run of `pnpm --filter web test:e2e` from nothing: a new contract
+([`CARJD4I5…F6TJ`](https://stellar.expert/explorer/testnet/contract/CARJD4I5AIVAUL25N5SYN34Y7ZWZICE3VL7NJIUNVD5D5XOXOW2NF6TJ)), new accounts, 13 browser tests
+passed. A test signer answered in place of the wallet extension, through the messages that Varial (formerly Freighter)
+uses. **No real wallet app has signed yet.**
+
+### Limits changed four ways, and the next tip
+
+| Change in Settings                              | Transaction                                                                                                                 | Next `/tip` | Result                                                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Raise the per-tip cap from 10 to 12 TUSD        | [`9ea9cc1d34`](https://stellar.expert/explorer/testnet/tx/9ea9cc1d3440d4da1351a02dc527a9991d5d2e3d958493dbea7b3a5721561ee9) | 12 TUSD     | Paid: [`30c9304367`](https://stellar.expert/explorer/testnet/tx/30c9304367c44df88c37f496f28be37f30ef875f78fd4ae31ba7fbe6965592fd) |
+| Lower the daily cap to 19 TUSD, 18 already used | [`4ccbea264b`](https://stellar.expert/explorer/testnet/tx/4ccbea264b8745ac559e201f59a6462831984fc5a755d45ff51e6815dd0055eb) | 5 TUSD      | Refused, `AboveDailyCap`. No transaction                                                                                          |
+| Remove both caps                                | [`dbb0304b93`](https://stellar.expert/explorer/testnet/tx/dbb0304b93d9af2bc992859c855605262e855718840e1143f3f5fa13debdc7e1) | 20 TUSD     | Paid: [`634332d5b7`](https://stellar.expert/explorer/testnet/tx/634332d5b7c29d3216a852f8733461d05cd29f7de614a3353ff52a55f5cd72c9) |
+| Revoke                                          | [`ce035652bd`](https://stellar.expert/explorer/testnet/tx/ce035652bd3239ed8313b9b718aad35aaaf3b52e6c707d947b653870da515110) | 1 TUSD      | Refused, `TabMissing`. The allowance reads 0                                                                                      |
+
+### A claim into an account that didn't exist
+
+Account `GB7SYBJ6GDHLOY7UXB3DVAGIM2TA3J42DOCQDSOIOWO53CLR5FJYMJYX`. The RPC had no such account before.
+
+1. Commend sponsors the account: [`7a28c26f4a`](https://stellar.expert/explorer/testnet/tx/7a28c26f4a3164e5f3dd5708848f3336cede5d20d8ad4dc4c1c101c2818ff1db)
+2. The wallet, holding 0 XLM, links itself. Commend pays the fee: [`9d9c5e3cab`](https://stellar.expert/explorer/testnet/tx/9d9c5e3cab7ec8d430660860483b817413a172d2c68697a4c3568c803dcc96ed)
+3. All three waiting tips, in XLM and TUSD, are claimed together: [`f144817239`](https://stellar.expert/explorer/testnet/tx/f144817239c920085f7919c41bc78ccbb252e216dc95c25ebbe0cca177bcac75)
+
+### Other signatures from the browser
+
+- Open a Tab, one signature: [`16926ef8c3`](https://stellar.expert/explorer/testnet/tx/16926ef8c33fba60993f6c60b1a860b4ac07e29ddd79d1360508978a01fadf9b)
+- Tip from a wallet without a Tab, name hidden: [`ed48975a76`](https://stellar.expert/explorer/testnet/tx/ed48975a769aa2d455470436733dd4337cdc77052a8263ffcabc5c0294059f49)
+- Change wallet at once, signed by the new and the old one: [`ec49d6d99c`](https://stellar.expert/explorer/testnet/tx/ec49d6d99cde4dfd6542cddf38ebbb7730a63f554c1a67df8432ffeca5955582)
+
+The same calls made without a browser, against the contract at the top of this file: ask for the 48-hour switch
+[`b55d3c84a7`](https://stellar.expert/explorer/testnet/tx/b55d3c84a740eb752c6e58f343b0a337a13b1b5bef067cff400eea11f7950b3a), and cancel it [`6cd9bc5282`](https://stellar.expert/explorer/testnet/tx/6cd9bc528227df4d06a62d9848b69550d40aeddc11de83865a71ea42d3e32da5). Finishing one takes 48 hours and wasn't run.
