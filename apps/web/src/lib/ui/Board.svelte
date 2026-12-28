@@ -19,26 +19,14 @@
   }: {
     network: NetworkName;
     choice: Choice;
-    found: Found | Promise<Found>;
+    /** Null while it loads. */
+    found: Found | null;
     currencies: string[];
     onretry: () => void;
   } = $props();
 
-  // What is on the board stays there until its successor arrives, so that only changed digits flip.
-  // svelte-ignore state_referenced_locally
-  let shown = $state.raw(found instanceof Promise ? null : found);
-  $effect.pre(() => {
-    if (!(found instanceof Promise)) {
-      shown = found;
-      return;
-    }
-    let isStale = false;
-    void found.then((next) => {
-      if (!isStale) shown = next;
-    });
-    return () => (isStale = true);
-  });
-  const isLoading = $derived(shown === null || shown.choice.board !== choice.board);
+  // Another board's lines must not stand under this one's name while it loads.
+  const shown = $derived(found?.choice.board === choice.board ? found : null);
 
   const isNarrowed = $derived(Boolean(choice.currency || choice.owner || choice.search));
   // svelte-ignore state_referenced_locally
@@ -64,14 +52,21 @@
       ? resolve('/[network=network]/r/[owner]/[repo]', { network, owner: login, repo })
       : resolve('/[network=network]/u/[login]', { network, login });
   }
-  const BLANK = { id: '', rank: 0, name: '', avatarUrl: null, value: '00.00', latest: null };
+  const BLANK = {
+    id: '',
+    rank: 0,
+    name: '',
+    avatarUrl: null,
+    value: '00.00',
+    latest: '2000-01-10',
+  };
   const blankFigures = $derived(figuresOf({ ...BLANK, tippers: 0, tips: 0 }, choice.board));
   const signIn = $derived(
     `${resolve('/auth/github')}?to=${encodeURIComponent(to({ board: 'mine' }))}`,
   );
 </script>
 
-<section class="board" aria-label="Board" aria-busy={isLoading}>
+<section class="board" aria-label="Board" aria-busy={!shown}>
   <nav aria-label="Boards">
     {#each Object.entries(BOARDS) as [board, name] (board)}
       <!-- eslint-disable svelte/no-navigation-without-resolve -- `home` is resolved -->
@@ -133,7 +128,7 @@
           value={choice.currency}
           onchange={({ currentTarget }) => go({ currency: currentTarget.value })}
         >
-          <option value="">All, in dollars</option>
+          <option value="">All</option>
           {#each currencies as code (code)}<option>{code}</option>{/each}
         </select>
       </div>
@@ -165,7 +160,7 @@
     </div>
   </form>
 
-  {#if isLoading || !shown}
+  {#if !shown}
     <p class="unseen" role="status">Loading the board</p>
     <ol aria-hidden="true">
       {#each { length: 5 }, index (index)}

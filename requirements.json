@@ -409,57 +409,57 @@
     "id": "LB-1",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "apps/worker/recount.ts: 0 differences on testnet tips, also after refunds, and 3 after one tip was spoiled on purpose (docs/PROOF.md, 'Leaderboards'); packages/core/test/boards.test.ts"
   },
   {
     "id": "LB-2",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "board.spec.ts 'a view of the board is an address, and a search keeps the ranks'; apps/web/test/board.test.ts"
   },
   {
     "id": "LB-3",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "packages/core/test/boards.test.ts, ties and sorts; board.spec.ts reloads and finds the same rank"
   },
   {
     "id": "LB-4",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "board.spec.ts 'my repos asks for sign-in, and then lists what this person runs'; apps/web/test/board.test.ts. With the demo's sample people; GitHub's own answer needs the GitHub App"
   },
   {
     "id": "LB-5",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "apps/web/test/board.test.ts checks API, pages, badge and live stream; qr.spec.ts 'a hidden QR tip from someone signed in shows no account anywhere' searches 8 boards and pages"
   },
   {
     "id": "LB-6",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "board.spec.ts 'repository and person pages'; docs/screens/clay-repository-1280.png, clay-person-1280.png"
   },
   {
     "id": "LB-7",
     "priority": "P0",
     "phase": 6,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Not yet shown in a GitHub README: that needs a public address. The badge renders as an image on the repository page (docs/screens/clay-repository-1280.png), and escaping and caching are tested (apps/web/test/board.test.ts)"
   },
   {
     "id": "LB-8",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "board.spec.ts 'a tip lands on the board by itself: its slip slides in and the changed digits flip', also with reduced motion; docs/screens/tip-landing.gif"
   },
   {
     "id": "EXT-1",

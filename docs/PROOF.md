@@ -186,3 +186,53 @@ In the browser tests, what the code on the screen says is read back from its pic
 
 A transfer to the contract's `W…` address with an ID: [`8b16d72909`](https://stellar.expert/explorer/testnet/tx/8b16d729096f9dee9794b347a7e3c5a04908db864b5f402aaae868848f1502c4). The contract's balance rose by 5 XLM, the ID
 appeared only in the token's event, and the tipjar recorded nothing. See PRD section 6.
+
+## Leaderboards, 28 December 2026
+
+### Every board, recounted from the contract's events
+
+`apps/worker/recount.ts` deleted the indexed events of a demo, read them from Stellar again and added every board up from them.
+The tips came from the browser tests: comments, a team split, claims, wallet payments and QR payments, some with a hidden name.
+The contract knows no repositories or GitHub names, so those come from the database.
+
+```
+testnet, boards added up from 17 tips in the contract's events:
+  given mina TUSD                          4 tips, 38               same
+  given mina XLM                           5 tips, 20               same
+  received ada TUSD                        1 tips, 4                same
+  received ada XLM                         2 tips, 9                same
+  received kofi TUSD                       1 tips, 2                same
+  received kofi XLM                        2 tips, 7                same
+  received mina XLM                        1 tips, 3                same
+  received tunde TUSD                      3 tips, 33.5             same
+  received tunde XLM                       7 tips, 58.75            same
+  repositories mina/centre-court TUSD      5 tips, 39.5             same
+  repositories mina/centre-court XLM       12 tips, 77.75           same
+11 totals compared, 0 differences.
+```
+
+To check the check, one paid tip was marked as refunded in the demo's database. The recount reported 3 differences and exited
+with 1. With the tip restored it reported 0.
+
+### Refunded tips leave the boards
+
+On the 60-second test build, contract `CDUF4QJLHDBCS4GGSQE3MADSGHP5ZCR4PID46TR4JUBYNZL4JVTKDX4S`, Kofi's two unclaimed tips expired and went
+back: 4 XLM in [`9067521128`](https://stellar.expert/explorer/testnet/tx/9067521128a56057dac4b1566d8b01e1401833365a74132cdf097b46fed2c93b) and 3 XLM in [`0151d6d547`](https://stellar.expert/explorer/testnet/tx/0151d6d547248cd9cd494b9cd17ff2c456b95f230c12f834b66118d049a4e1c0). Kofi then had no line on any board, and the recount of 7 totals found 0 differences.
+
+### Speed with 50,000 tips
+
+`pnpm test:boards`, in a temporary Postgres on a laptop, over 20 reads:
+
+| Query                                | Median, ms | Slowest, ms |
+| ------------------------------------ | ---------- | ----------- |
+| Repositories, 30 days                | 21         | 49          |
+| Repositories, all time               | 100        | 108         |
+| Received, all time                   | 64         | 75          |
+| Given, all time, by value            | 52         | 60          |
+| Received, all time, USDC, searched   | 51         | 59          |
+| One repository                       | 101        | 114         |
+| Has anything changed? (live updates) | 30         | 31          |
+
+### A tip landing
+
+[`screens/tip-landing.gif`](screens/tip-landing.gif) is a real testnet payment of 40 XLM by QR code. The page was not reloaded.

@@ -150,8 +150,8 @@ test('my repos needs sign-in, and lists only public ones this person can adminis
 test('an unknown board is refused, and unknown filters fall back', async () => {
   expect((await get('/board/toString')).status).toBe(404);
   const read = (query: string) => readChoice(new URLSearchParams(query), ['XLM', 'USDC']);
-  const choice = read('board=received&period=7d&currency=usdc&owner=mina&top=20');
-  expect(queryOf(choice)).toBe('?board=received&period=7d&currency=USDC&owner=mina&top=20');
+  const choice = read('board=given&period=7d&currency=usdc&owner=mina&top=20');
+  expect(queryOf(choice)).toBe('?board=given&period=7d&currency=USDC&owner=mina&top=20');
   expect(queryOf(read('board=constructor&period=1y&sort=x&currency=DOGE&top=-5'))).toBe('?');
   expect(read('top=99999').top).toBe(100);
 });

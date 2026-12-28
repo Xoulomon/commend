@@ -4,7 +4,7 @@
     value,
     size = 'large',
     blank = false,
-  }: { value: string; size?: 'large' | 'lead' | 'row' | 'small'; blank?: boolean } = $props();
+  }: { value: string; size?: 'large' | 'leading' | 'listed' | 'small'; blank?: boolean } = $props();
 
   // svelte-ignore state_referenced_locally
   let shown = $state.raw({ now: value, was: value });
@@ -28,7 +28,7 @@
       {#if /\d/.test(now)}
         {#key now + was}
           <span class={['tile', { flips: was !== now }]} style:--turn="{(key % 12) * 40}ms">
-            <b>{blank ? '' : now}</b>
+            <b>{blank ? '\u00a0' : now}</b>
             {#if was !== now}
               <i class="old bottom"><b>{was}</b></i>
               <i class="old top"><b>{was}</b></i>
@@ -37,7 +37,7 @@
           </span>
         {/key}
       {:else}
-        <span class="mark">{now}</span>
+        <span class={['mark', { blank }]}>{now}</span>
       {/if}
     {/each}
   </span>
@@ -53,10 +53,10 @@
   .large {
     --size: 44px;
   }
-  .lead {
+  .leading {
     --size: 34px;
   }
-  .row {
+  .listed {
     --size: 28px;
   }
   .small {
@@ -64,10 +64,10 @@
   }
   @media (min-width: 768px) {
     .large,
-    .lead {
+    .leading {
       --size: 72px;
     }
-    .row {
+    .listed {
       --size: 44px;
     }
     .small {
@@ -108,6 +108,13 @@
     line-height: 1.12em;
     min-width: 0.2em;
     text-align: center;
+  }
+  .blank {
+    visibility: hidden;
+  }
+  /* Letters stand together, as in a word. */
+  .mark + .mark {
+    margin-left: calc(-1 * max(2px, 0.04em));
   }
   i {
     position: absolute;

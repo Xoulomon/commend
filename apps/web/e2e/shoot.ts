@@ -6,7 +6,8 @@ import { expect, type Page } from '@playwright/test';
 const folder = join(import.meta.dirname, '../../../docs/screens');
 mkdirSync(folder, { recursive: true });
 
-/** Scans the page at three widths, and takes its picture on a phone and on a desktop. */
+/** Scans the page at three widths, and takes its picture on a phone and on a desktop. The home page is
+ * pictured in between as well. */
 export async function shoot(page: Page, name: string) {
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -20,7 +21,7 @@ export async function shoot(page: Page, name: string) {
     expect.soft(problems, `${name} at ${width}`).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth);
     expect.soft(overflow, `${name} at ${width} scrolls sideways`).toBeLessThanOrEqual(width);
-    if (width === 768) continue;
+    if (width === 768 && !name.includes('-home')) continue;
     // An open dialog covers the window, so the rest of the page would only be dimmed.
     const fullPage = (await page.locator('dialog[open]').count()) === 0;
     await page.screenshot({

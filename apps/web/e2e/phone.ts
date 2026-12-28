@@ -1,7 +1,7 @@
 /** Stands in for a phone wallet: it reads the code from the picture on the screen, and pays exactly
  * what the code says. */
 import { loadNetworks } from '@commend/core/networks';
-import type { Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   Account,
   Asset,
@@ -12,8 +12,13 @@ import {
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
 import decodeQR from 'qr/decode.js';
+import { openTestnet } from '../../worker/testnet.ts';
+import { visit } from './wallet.ts';
 
 const { testnet } = loadNetworks({});
+const THREAD = 'https://github.com/mina/centre-court/pull/42';
+export const main = (page: Page) => page.getByRole('main');
+export const code = (page: Page) => page.getByRole('img', { name: /^QR code/ });
 
 /** The code's text, from its pixels. */
 export async function scan(code: Locator): Promise<string> {
@@ -72,4 +77,28 @@ export async function payLink(
   const { status } = await server.pollTransaction(hash, { attempts: 40 });
   if (status !== 'SUCCESS') throw new Error(`Payment ${hash}: ${status}`);
   return hash;
+}
+
+/** A new account on testnet, with play money. */
+export async function newPayer() {
+  const payer = Keypair.random();
+  await openTestnet(testnet).fund(payer.publicKey());
+  return payer;
+}
+
+/** Fills in the form, and returns the tip's ID and what the code says. */
+export async function ask(page: Page, to: string, amount: string, currency = 'XLM', refund = '') {
+  await visit(page, `/testnet/tip?thread=${THREAD}&to=${to}`);
+  await expect(page.getByRole('radio', { name: new RegExp(to) })).toBeChecked();
+  await page.getByLabel('Amount').fill(amount);
+  await page.getByLabel('Currency').selectOption(currency);
+  await page.getByRole('radio', { name: /QR code/ }).check();
+  await page.getByLabel('Where should we return this').fill(refund);
+  return async () => {
+    await page.getByRole('button', { name: 'Show the QR code' }).click();
+    await page.waitForURL(/\/testnet\/tip\/[\da-f-]{36}$/);
+    await expect(main(page)).toContainText('Waiting for your payment');
+    const link = await scan(code(page));
+    return { id: page.url().split('/').at(-1)!, link };
+  };
 }

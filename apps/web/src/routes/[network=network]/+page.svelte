@@ -15,13 +15,30 @@
 
   let { data } = $props();
   const { network } = $derived(data);
+  // What is there stays until its successor arrives, so that only changed digits flip.
+  // svelte-ignore state_referenced_locally
+  let latest = $state.raw(data.shown instanceof Promise ? null : data.shown);
+  $effect.pre(() => {
+    const next = data.shown;
+    if (!(next instanceof Promise)) {
+      latest = next;
+      return;
+    }
+    let isStale = false;
+    void next.then((value) => {
+      if (!isStale) latest = value;
+    });
+    return () => (isStale = true);
+  });
+  const shown = $derived(latest?.network === network ? latest : null);
+  const tips = $derived(shown?.tips);
   // A real tip when there is one. Otherwise the thread says that it is an example.
   const real = $derived(
-    data.tips?.find(({ from, isHidden, note }) => from && !isHidden && note) ??
-      data.tips?.find(({ from, isHidden }) => from && !isHidden) ??
+    tips?.find(({ from, isHidden, note }) => from && !isHidden && note) ??
+      tips?.find(({ from, isHidden }) => from && !isHidden) ??
       null,
   );
-  const shown = $derived(
+  const example = $derived(
     real ?? {
       ...{ from: 'mina', to: 'tunde', amount: '5', currency: 'USDC', note: 'the careful review' },
       ...{ isHidden: false, state: 'paid' as const },
@@ -30,7 +47,7 @@
   $effect(() =>
     follow(
       network,
-      untrack(() => data.stamp),
+      untrack(() => shown?.stamp ?? null),
     ),
   );
 </script>
@@ -53,7 +70,7 @@
   </div>
 {/if}
 
-<div class="halves">
+<div class="home">
   <div class="section stack first">
     <div>
       <h1>Tip the people behind a pull request.</h1>
@@ -65,7 +82,7 @@
       <Board
         {network}
         choice={data.choice}
-        found={data.board}
+        found={shown?.board ?? null}
         currencies={data.currencies}
         onretry={() => invalidate(TIPS)}
       />
@@ -74,70 +91,93 @@
 
   <section class="section stack latest" aria-labelledby="latest">
     <h2 id="latest">Latest tips</h2>
-    {#if data.tips === null}
+    {#if tips === undefined}
+      <p>Loading</p>
+    {:else if tips === null}
       <Status tone="fault">The latest tips didn't load. Your tips aren't affected.</Status>
       <button class="button" type="button" onclick={() => invalidate(TIPS)}>Try again</button>
-    {:else if data.tips.length === 0}
+    {:else if tips.length === 0}
       <p>No tips here yet. Send the first one.</p>
       <a class="button" href={resolve('/[network=network]/tip', { network })}>Tip someone</a>
     {:else}
-      <Slips tips={data.tips} {network} />
+      <Slips {tips} {network} />
+    {/if}
+  </section>
+
+  <section class="section how" aria-labelledby="how">
+    <h2 id="how">How a tip happens</h2>
+    <ol class="thread">
+      <li>
+        <h3>Someone comments</h3>
+        <div class="comment">
+          <Avatar login={example.from ?? 'a'} />
+          <p>
+            <b>{example.from}</b>
+            <code>
+              /tip @{example.to}
+              {example.amount}
+              {example.currency}{example.note ? ` for ${example.note}` : ''}
+            </code>
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>The bot checks and replies</h3>
+        <div class="comment">
+          <Avatar login="c" />
+          <p>
+            <b>{APP_NAME.toLowerCase()}</b>
+            {sender(example)} tipped @{example.to}
+            {example.amount}
+            {example.currency}{example.note ? ` for "${example.note}"` : ''}.
+            {example.state === 'paid' ? 'Paid.' : `@${example.to}, it's waiting for you.`}
+          </p>
+        </div>
+      </li>
+      <li>
+        <h3>Anyone can check the receipt</h3>
+        <div class="receipt">
+          {#if real}
+            <TipSlip tip={real} {network} />
+          {:else}
+            <Slip><p>An example. Real tips appear here once someone sends one.</p></Slip>
+          {/if}
+        </div>
+      </li>
+    </ol>
+    {#if data.install}
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- on GitHub -->
+      <a class="button primary" href={data.install}>Add {APP_NAME} to a repository</a>
+    {:else if data.isDemo}
+      <a class="button primary" href={resolve('/[network=network]/practice', { network })}>
+        Try it on the practice thread
+      </a>
     {/if}
   </section>
 </div>
 
-<section class="section how" aria-labelledby="how">
-  <h2 id="how">How a tip happens</h2>
-  <ol class="thread">
-    <li>
-      <h3>Someone comments</h3>
-      <div class="comment">
-        <Avatar login={shown.from ?? 'a'} />
-        <p>
-          <b>{shown.from}</b>
-          <code>
-            /tip @{shown.to}
-            {shown.amount}
-            {shown.currency}{shown.note ? ` for ${shown.note}` : ''}
-          </code>
-        </p>
-      </div>
-    </li>
-    <li>
-      <h3>The bot checks and replies</h3>
-      <div class="comment">
-        <Avatar login="c" />
-        <p>
-          <b>{APP_NAME.toLowerCase()}</b>
-          {sender(shown)} tipped @{shown.to}
-          {shown.amount}
-          {shown.currency}{shown.note ? ` for "${shown.note}"` : ''}.
-          {shown.state === 'paid' ? 'Paid.' : `@${shown.to}, it's waiting for you.`}
-        </p>
-      </div>
-    </li>
-    <li>
-      <h3>Anyone can check the receipt</h3>
-      <div class="receipt">
-        {#if real}
-          <TipSlip tip={real} {network} />
-        {:else}
-          <Slip><p>An example. Real tips appear here once someone sends one.</p></Slip>
-        {/if}
-      </div>
-    </li>
-  </ol>
-  {#if data.install}
-    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- on GitHub -->
-    <a class="button primary" href={data.install}>Add {APP_NAME} to a repository</a>
-  {:else if data.isDemo}
-    <a class="button primary" href={resolve('/[network=network]/practice', { network })}>
-      Try it on the practice thread
-    </a>
-  {/if}
-</section>
-
 <style>
+  .home > * {
+    min-width: 0;
+  }
+  .home > * + * {
+    border-top: var(--painted);
+  }
+  /* The slips keep to their side of the centre line, all the way down. */
+  @media (min-width: 1024px) {
+    .home {
+      display: grid;
+      grid-template: auto 1fr / 2fr 1fr;
+    }
+    .home > .latest {
+      grid-area: 1 / 2 / span 2;
+      border-top: 0;
+      border-left: var(--painted);
+    }
+    .how {
+      grid-area: 2 / 1;
+    }
+  }
   h1 {
     font-size: 28px;
   }
@@ -179,13 +219,12 @@
       font-size: 16px;
     }
     .thread > li {
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 200px 1fr;
       gap: 24px;
-      padding: 28px 0;
+      padding: 24px 0;
     }
-    .comment,
     .comment code {
-      font-size: 20px;
+      font-size: 16px;
     }
   }
 </style>

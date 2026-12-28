@@ -135,9 +135,10 @@ test('grass', async ({ page }) => {
       from commands where network = 'testnet' and source = 'comment' and error_code is null
       returning id, comment_id, command_index)
     insert into tips (network, command_id, chain_tip_id, tipper_user_id, hidden,
-      receiver_github_id, amount, reason, state, expires_at)
+      receiver_github_id, amount, reason, state, expires_at, usd_cents)
     select 'mainnet', copied.id, tips.chain_tip_id, tips.tipper_user_id, tips.hidden,
-      tips.receiver_github_id, tips.amount, tips.reason, tips.state, tips.expires_at
+      tips.receiver_github_id, tips.amount, tips.reason, tips.state, tips.expires_at,
+      tips.usd_cents
     from tips join commands on commands.id = tips.command_id
     join copied on copied.comment_id = commands.comment_id + 100000
       and copied.command_index = commands.command_index

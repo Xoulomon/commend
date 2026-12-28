@@ -7,7 +7,7 @@ thread, then pays her on Stellar from the maintainer's own wallet, inside limits
 
 **Status:** the contract and the worker behind it work on testnet, with transactions listed in
 [docs/PROOF.md](docs/PROOF.md). The GitHub bot is built and tested against a simulated GitHub. The website
-runs in the demo, where a tip can also be paid by QR code from any Stellar wallet. [PRD.md](PRD.md) is the
+runs in the demo, with live leaderboards, and a tip can also be paid by QR code from a Stellar wallet. [PRD.md](PRD.md) is the
 full plan, [requirements.json](requirements.json) shows what is proven.
 
 ## How to run
@@ -36,7 +36,8 @@ pnpm test          # starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
 pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
-pnpm recount       # deletes the indexed events, reads them again and compares the totals
+pnpm test:boards   # times the leaderboards with 50,000 tips in a temporary database; about 30 seconds
+pnpm recount       # deletes the indexed events, reads them again and compares the totals and every board with them
 cargo test --manifest-path contracts/tipjar/Cargo.toml
 scripts/ci.sh      # everything CI runs
 node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back

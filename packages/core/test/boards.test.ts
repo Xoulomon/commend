@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { boardStamp, readBoard, readLine, type BoardFilter } from '../boards.ts';
 import type { Db } from '../db.ts';
+import { enqueue } from '../jobs.ts';
 import { commands, installations, repos, tips, users } from '../schema.ts';
 import { createTestDb } from './postgres.ts';
 
@@ -126,6 +127,10 @@ test('a tip without a price still counts as a tip', async () => {
   await tip(two, ada, ben);
   expect(await lines()).toEqual(['org/two 1 1.00 2', 'org/one 0 null 1']);
   expect((await read()).unpriced).toBe(2);
+  // Nobody is told that a price is missing while the worker still looks for it.
+  const [first] = await db.select().from(tips).limit(1);
+  await enqueue(db, 'price_tip', 'testnet', { tipId: first!.id });
+  expect((await read()).unpriced).toBe(1);
   // In one currency its amount is known all the same.
   expect(await lines({ currency: 'XLM', sort: 'value' })).toEqual([
     ...['org/two 1 2 2', 'org/one 0 1 1'],

@@ -5,9 +5,9 @@ import type { Board, BoardFilter, Sort } from '@commend/core/boards';
 export const TIPS = 'app:tips';
 
 export const BOARDS: Record<Board, string> = {
-  repositories: 'Repositories',
   received: 'Received',
   given: 'Given',
+  repositories: 'Repositories',
   mine: 'My repos',
 };
 export const PERIODS = { '7d': '7 days', '30d': '30 days', all: 'All time' } as const;
@@ -33,7 +33,7 @@ export interface Choice {
   top: number;
 }
 const DEFAULTS: Choice = {
-  ...{ board: 'repositories', period: '30d', sort: 'tippers' },
+  ...{ board: 'received', period: '30d', sort: 'tippers' },
   ...{ currency: '', owner: '', search: '', top: STEP },
 };
 

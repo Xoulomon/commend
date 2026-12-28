@@ -5,47 +5,19 @@ import { muxedAddress } from '@commend/core/deposits';
 import { deposits, tips, users } from '@commend/core/schema';
 import { loadNetworks } from '@commend/core/networks';
 import { people } from '@commend/fixtures/github';
-import { expect, test, type Page } from '@playwright/test';
-import { Keypair } from '@stellar/stellar-sdk';
+import { expect, test } from '@playwright/test';
 import { eq, isNull, sql } from 'drizzle-orm';
-import { openTestnet } from '../../worker/testnet.ts';
-import { fieldsOf, payLink, scan } from './phone.ts';
+import { ask, code, fieldsOf, main, newPayer, payLink, scan } from './phone.ts';
 import { shoot } from './shoot.ts';
-import { sampleKey, signIn, visit } from './wallet.ts';
+import { sampleKey, signIn } from './wallet.ts';
 
 const { testnet } = loadNetworks({});
-const THREAD = 'https://github.com/mina/centre-court/pull/42';
-const main = (page: Page) => page.getByRole('main');
-const code = (page: Page) => page.getByRole('img', { name: /^QR code/ });
 
 let db: Db;
 test.beforeAll(() => {
   db = connectDb(readFileSync(join(process.env.DEMO_DIR!, 'database-url'), 'utf8'));
 });
 test.afterAll(() => db.$client.end());
-
-async function newPayer() {
-  const payer = Keypair.random();
-  await openTestnet(testnet).fund(payer.publicKey());
-  return payer;
-}
-
-/** Fills in the form, and returns the tip's ID and what the code says. */
-async function ask(page: Page, to: string, amount: string, currency = 'XLM', refund = '') {
-  await visit(page, `/testnet/tip?thread=${THREAD}&to=${to}`);
-  await expect(page.getByRole('radio', { name: new RegExp(to) })).toBeChecked();
-  await page.getByLabel('Amount').fill(amount);
-  await page.getByLabel('Currency').selectOption(currency);
-  await page.getByRole('radio', { name: /QR code/ }).check();
-  await page.getByLabel('Where should we return this').fill(refund);
-  return async () => {
-    await page.getByRole('button', { name: 'Show the QR code' }).click();
-    await page.waitForURL(/\/testnet\/tip\/[\da-f-]{36}$/);
-    await expect(main(page)).toContainText('Waiting for your payment');
-    const link = await scan(code(page));
-    return { id: page.url().split('/').at(-1)!, link };
-  };
-}
 
 /** Every row of every table, as text. */
 async function dump(): Promise<{ table: string; row: string }[]> {
@@ -167,12 +139,26 @@ test('a hidden QR tip from someone signed in shows no account anywhere', async (
   for (const [name, text] of Object.entries(pages)) {
     for (const secret of [...secrets, 'ada']) expect(text, name).not.toContain(secret);
   }
-  const home = await get('/testnet');
+  // Ada has a line of her own as a receiver, so her name may be here. What leads to this tip may not.
+  const boards = ['received', 'given', 'repositories'].map(
+    (board) => `/api/testnet/leaderboard/${board}?period=all&top=100`,
+  );
+  const places = [
+    ...['/testnet', '/testnet?board=given&period=all', '/testnet/u/tunde', ...boards],
+    ...['/testnet/r/mina/centre-court', '/badge/testnet/mina/centre-court.svg'],
+  ];
+  const seen = await Promise.all(places.map(get));
+  const given = JSON.parse(await get(boards[1]!)) as { rows: { name: string }[] };
   await stranger.close();
-  for (const secret of [payer.publicKey(), ada!.id, fieldsOf(link).memo!]) {
-    expect(home).not.toContain(secret);
+  for (const [index, text] of seen.entries()) {
+    const own = [payer.publicKey(), ada!.id, fieldsOf(link).memo!, operationIds[0]!.id];
+    for (const secret of own) expect(text, places[index]).not.toContain(secret);
   }
-  console.log(`Searched ${rows.length} rows, 4 answers about ${id} and the home page: no account`);
+  expect(given.rows.map(({ name }) => name)).toContain('mina');
+  expect(given.rows.map(({ name }) => name)).not.toContain('ada');
+  console.log(
+    `Searched ${rows.length} rows, 4 answers about ${id} and ${places.length} boards and pages: no account`,
+  );
 });
 
 test('a wrong amount is explained, and a payment without a memo is only recorded', async ({

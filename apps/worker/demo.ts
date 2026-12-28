@@ -26,7 +26,7 @@ const COMMENTS = [
   '/tip @tunde 5 XLM for the careful fix',
   '/tip @kofi 3 XLM for the review',
   '/tip @ada 4 TUSD for catching the race',
-  '/tip team 10 XLM',
+  '/tip team 12 XLM',
 ];
 
 const newDemo = (): Demo => {

@@ -25,7 +25,7 @@
   const [owner, repo] = $derived((name ?? '').split('/'));
 </script>
 
-<li class={{ lead: rank === 1 }}>
+<li class={{ leader: rank === 1 }}>
   <span class="rank"><span class="unseen">Rank </span>{rank}</span>
   {#if name === null}
     <span class="gap"></span>
@@ -39,7 +39,7 @@
     </a>
   {/if}
   <span class="figure">
-    <Digits value={ranked.text} size={rank === 1 ? 'lead' : 'row'} blank={name === null} />
+    <Digits value={ranked.text} size={rank === 1 ? 'leading' : 'listed'} blank={name === null} />
     <span class="label">{ranked.label}</span>
   </span>
   <span class="others">
@@ -114,6 +114,13 @@
     gap: 6px;
     align-items: center;
   }
+  /* There a date speaks for itself. */
+  @media (max-width: 767px) {
+    .others .latest .label {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
   @media (min-width: 768px) {
     li {
       grid-template-columns: 28px 1fr auto auto;
@@ -147,23 +154,23 @@
     .others .latest {
       min-width: 64px;
     }
-    .lead {
+    .leader {
       grid-template-columns: 28px 1fr auto;
       grid-template-rows: auto auto;
       padding-block: 20px;
     }
-    .lead b {
+    .leader b {
       font-size: 44px;
       font-weight: 800;
     }
-    .lead .figure {
+    .leader .figure {
       grid-area: 1 / 3 / span 2;
     }
-    .lead .others {
+    .leader .others {
       grid-area: 2 / 2;
       gap: 28px;
     }
-    .lead .others > span {
+    .leader .others > span {
       flex-direction: row;
       align-items: center;
       gap: 8px;

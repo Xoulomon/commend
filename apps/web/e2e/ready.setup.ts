@@ -12,7 +12,7 @@ test('the demo has a contract, open Tabs and its first tips', async ({ page }) =
     await page.goto('/testnet');
     await expect(page.getByRole('main')).not.toContainText('setting itself up', { timeout: 500 });
     await expect(page.locator('.latest li')).toHaveCount(5, { timeout: 500 });
-    await expect(page.locator('.latest')).not.toContainText('On its way', { timeout: 500 });
+    await expect(page.locator('section.latest')).not.toContainText('On its way', { timeout: 500 });
   }).toPass({ timeout: 180_000, intervals: [2000] });
 
   await test.step('one more waits for Kofi, in the other currency', async () => {

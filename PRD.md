@@ -731,7 +731,9 @@ The admin secret is never given to the app.
 | Repositories | Tips made in each public repository | Repository page |
 | Received | People by tips received | Person page |
 | Given | People by tips sent, hidden tips excluded | Person page |
-| My repos | Repositories the signed-in user can administer, including those with no tips | Repository settings |
+| My repos | Public repositories the signed-in user can administer, including those with no tips | Repository settings |
+
+The home page opens on Received, because Commend is about people. A private repository, or one that Commend was removed from, appears on no board and has no page or badge, for its administrators too. Its settings stay in reach.
 
 ### What counts
 
@@ -743,12 +745,12 @@ The admin secret is never given to the app.
 
 | Column | Definition |
 | --- | --- |
-| Tippers (default) | Distinct signed-in tippers who gave at least $0.05 in total. On the Given board this is distinct **people tipped** |
+| Tippers (default) | Distinct signed-in tippers who gave at least $0.05 in total. On the Given board this is distinct **people tipped**, with the same minimum for each |
 | Value | Sum of USD value at the time of each tip. If one currency is selected, the sum in that currency |
 | Tips | Number of tips |
 | Latest | Time of the newest tip |
 
-Ties are broken by value, then count, then name. Hidden tips add to value and count, not to tippers.
+Ties are broken by value, then count, then name, then GitHub ID. Ranks are worked out before the text search, so a search never changes anyone's rank. Hidden tips add to value and count, not to tippers. Someone who deleted their account has no line, but the tips still count for the repository.
 
 **Why distinct tippers comes first:** one person can move money between two of their own accounts all day. Finding many separate accounts over 30 days old is harder. It is not impossible, and the page says "Rankings can be gamed. We count distinct tippers to make it harder."
 
@@ -758,7 +760,7 @@ Period (7 days, 30 days, all time; default 30 days), currency, repository owner,
 
 ### Prices
 
-Read XLM and EUR prices from an on-chain oracle listed in Stellar's docs. Treat a price older than one hour as missing and retry for about seven minutes. After that the value stays empty, because a later price would not be the one "at the time of the tip". Count USDC and USDT0 as one dollar for display. Label values "at the time of the tip".
+Read XLM and EUR prices from an on-chain oracle listed in Stellar's docs. Treat a price older than one hour as missing and retry for about seven minutes. After that the value stays empty, because a later price would not be the one "at the time of the tip". The board says how many tips have no value, but only once the retries are over. Count USDC and USDT0 as one dollar for display. Label values "at the time of the tip".
 
 ---
 
@@ -778,7 +780,7 @@ Write plainly. Buttons say what happens. Tennis shapes the look, not the words: 
 The leaderboard **is** the home page. The first screen has one line of explanation, the board and its filters.
 
 - Line: "Tip the people behind a pull request. Comment `/tip @name 5 USDC` and Commend pays them on Stellar."
-- Board: up to 10 rows, then "Show more".
+- Board: up to 10 rows, then "Show more", 10 at a time up to 100.
 - Beside it on wide screens, below it on phones: the five latest tips as score slips.
 - Below: one annotated pull request thread showing command, bot reply and receipt, using real tip data when available, with one button, "Add Commend to a repository".
 
@@ -790,7 +792,7 @@ The leaderboard **is** the home page. The first screen has one line of explanati
 
 ### Repository and person pages (`/[network]/r/[owner]/[repo]`, `/[network]/u/[login]`)
 
-Name, the four figures as large digits, tips as slips, and "Tip someone here" or "Tip @login". The repository page includes the badge with "Copy Markdown". Private repositories return 404 to everyone else.
+Name, the four figures as large digits, tips as slips, and "Tip someone here" or "Tip @login". The repository page includes the badge with "Copy Markdown". A private repository, an unknown name and a person with nothing public to show all return the same 404, so the answer gives nothing away.
 
 ### Tip someone (`/[network]/tip`)
 

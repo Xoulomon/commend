@@ -3,7 +3,7 @@ import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Db } from './db.ts';
 import type { NetworkName } from './networks.ts';
 import { showAmount } from './replies.ts';
-import { commands, repos, tips, users } from './schema.ts';
+import { commands, jobs, repos, tips, users } from './schema.ts';
 import { isPublic } from './web-tips.ts';
 
 export type Board = 'repositories' | 'received' | 'given' | 'mine';
@@ -39,6 +39,10 @@ export interface BoardRow {
  * using this has to join `commands` and `repos`. */
 export const isCounted = (network: NetworkName) =>
   and(eq(tips.network, network), inArray(tips.state, ['held', 'paid']), isPublic)!;
+
+/** No price came in time. While its job is there, the worker is still looking. */
+const isUnpriced = sql`${tips.usdCents} is null and not exists (
+  select from ${jobs} where ${jobs.key} = 'price_tip:' || ${tips.network} || ':' || ${tips.id})`;
 
 /** Someone counts as a tipper once they have given this much, so dust can't buy a rank. */
 const LEAST_CENTS = 5;
@@ -94,7 +98,7 @@ export async function readBoard(
     with pairs as (
       select ${key} as key, ${other} as other, sum(${tips.usdCents}) as cents,
         sum(${tips.amount}) as amount, count(*) as tips,
-        count(*) - count(${tips.usdCents}) as unpriced, max(${tips.createdAt}) as latest
+        count(*) filter (where ${isUnpriced}) as unpriced, max(${tips.createdAt}) as latest
       from ${tips}
       join ${commands} on ${commands.id} = ${tips.commandId}
       join ${repos} on ${repos.id} = ${commands.repoId}

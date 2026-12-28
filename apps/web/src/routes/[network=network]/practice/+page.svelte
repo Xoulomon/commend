@@ -17,7 +17,7 @@
   };
   const examples = [
     '/tip @tunde 5 XLM',
-    '/tip team 10 XLM',
+    '/tip team 12 XLM',
     '/tip @kofi 25 XLM',
     '/tip @bob 5 XLM',
   ];
