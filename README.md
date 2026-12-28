@@ -21,7 +21,8 @@ worker and each network.
 
 ## Development
 
-You need Node 22.18 or later, pnpm, Docker, and Rust with the `wasm32v1-none` target.
+You need Node 22.18 or later, pnpm, Docker, Rust with the `wasm32v1-none` target,
+and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
 
 ```sh
 pnpm install

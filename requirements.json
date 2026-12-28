@@ -1,8 +1,32 @@
 [
-  { "id": "OPS-1", "priority": "P0", "phase": 0, "status": "todo", "evidence": "" },
-  { "id": "OPS-2", "priority": "P0", "phase": 0, "status": "todo", "evidence": "" },
-  { "id": "OPS-3", "priority": "P0", "phase": 0, "status": "todo", "evidence": "" },
-  { "id": "OPS-4", "priority": "P0", "phase": 0, "status": "todo", "evidence": "" },
+  {
+    "id": "OPS-1",
+    "priority": "P0",
+    "phase": 0,
+    "status": "passing",
+    "evidence": "Clean git clone: pnpm install, check, test (17 tests) and build pass through scripts/ci.sh"
+  },
+  {
+    "id": "OPS-2",
+    "priority": "P0",
+    "phase": 0,
+    "status": "passing",
+    "evidence": "Nothing is pushed yet; scripts/ci.sh runs the same steps as .github/workflows/ci.yml and passes locally in a clean clone"
+  },
+  {
+    "id": "OPS-3",
+    "priority": "P0",
+    "phase": 0,
+    "status": "passing",
+    "evidence": "Test: networks.test.ts 'no other source file holds a passphrase, issuer, contract ID or explorer link'"
+  },
+  {
+    "id": "OPS-4",
+    "priority": "P0",
+    "phase": 0,
+    "status": "passing",
+    "evidence": "docker compose stop worker: /healthz turned 503 with worker red after 29 s and recovered on restart. Tests: health.test.ts"
+  },
   { "id": "CON-1", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
   { "id": "CON-2", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
   { "id": "CON-3", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },

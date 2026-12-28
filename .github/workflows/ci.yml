@@ -34,4 +34,6 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
-      - run: cargo build --release --target wasm32v1-none
+      # soroban-sdk refuses to build a deployable contract without the Stellar CLI.
+      - uses: stellar/stellar-cli@v30.1.0
+      - run: stellar contract build
