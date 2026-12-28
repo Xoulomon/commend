@@ -3,7 +3,7 @@ import { Refused, type Chain, type ChainTab, type ChainTip, type Leg } from '@co
 import { receiveComment, verifyCommand } from '@commend/core/commands';
 import type { Db } from '@commend/core/db';
 import { loadNetworks } from '@commend/core/networks';
-import { commands, repos, submissions, tabs, tips } from '@commend/core/schema';
+import { commands, installations, repos, submissions, tabs, tips } from '@commend/core/schema';
 import { fakeGitHub, people, samplePullRequest, sampleRepo } from '@commend/fixtures/github';
 import { asc, eq } from 'drizzle-orm';
 
@@ -85,7 +85,8 @@ export class FakeLedger {
         new Map(ids.flatMap((id) => (this.tips.has(id) ? [[id, this.tips.get(id)!]] : []))),
       send: async (envelope) => {
         this.sent.push(envelope);
-        return this.onSend(envelope) === 'accept' ? this.include(envelope) : 'PENDING';
+        const status = this.onSend(envelope) === 'accept' ? this.include(envelope) : 'PENDING';
+        return { status, reason: null };
       },
       getTransaction: async (hash) => {
         const result = this.results.get(hash);
@@ -105,6 +106,10 @@ let nextComment = 1;
 
 /** A repository, and Mina's Tab unless told otherwise. */
 export async function seed(db: Db, withTab = true) {
+  const { installationId, owner } = sampleRepo;
+  await db
+    .insert(installations)
+    .values({ githubInstallationId: installationId, accountLogin: owner });
   const [repo] = await db
     .insert(repos)
     .values({ ...sampleRepo, isPrivate: false })

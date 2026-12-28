@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   Account,
   Address,
@@ -10,12 +11,15 @@ import {
   StrKey,
   Transaction,
   TransactionBuilder,
+  authorizeEntry,
+  buildAuthorizationEntryPreimage,
+  inspectAuthEntry,
   nativeToScVal,
   rpc,
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import type { Currency, Network } from './networks.ts';
+import type { Currency, Env, Network, Networks } from './networks.ts';
 
 /** In the order of the contract's `Error` enum, which starts at 1. */
 const CONTRACT_ERRORS = [
@@ -76,6 +80,15 @@ export interface Prepared {
   envelope: string;
   validUntil: Date;
 }
+/** What a Tab's owner signs for. A null cap is off. */
+export interface Limits {
+  budget: bigint;
+  perTipCap: bigint | null;
+  dailyCap: bigint | null;
+  liveUntilLedger: number;
+}
+/** A currency the account can hold: its balance, or null without a trustline. */
+export type Holdings = Map<string, { balance: bigint; isFrozen: boolean } | null>;
 export type TxResult =
   | { status: 'SUCCESS' | 'FAILED'; ledger: number }
   /** Not in any ledger up to the one that closed at `closedAt`. */
@@ -84,6 +97,10 @@ export type TxResult =
 export type Chain = ReturnType<typeof openChain>;
 
 const VALID_SECONDS = 60;
+/** People need longer: they read, unlock a wallet and sign. */
+const WALLET_VALID_SECONDS = 300;
+/** How far ahead of the operator's other work a sponsorship takes its sequence number. */
+const SEQUENCE_GAP = 10_000n;
 const DAY_MS = 86_400_000;
 /** The most we bid for inclusion, in stroops. The network charges only what it needs. */
 const FEE = `${Number(BASE_FEE) * 100}`;
@@ -92,19 +109,49 @@ const LEDGERS_PER_DAY = 17_280;
 const EXTEND_BELOW = 30 * LEDGERS_PER_DAY;
 const EXTEND_TO = 120 * LEDGERS_PER_DAY;
 const MAX_KEYS = 200;
+const NO_HASH = '0'.repeat(64);
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const symbol = (name: string) => xdr.ScVal.scvSymbol(name);
 const u64 = (value: number) => nativeToScVal(value, { type: 'u64' });
 const i128 = (value: bigint) => nativeToScVal(value, { type: 'i128' });
 const address = (value: string) => new Address(value).toScVal();
+const optional = <T>(value: T | null, toScVal: (value: T) => xdr.ScVal) =>
+  value === null ? xdr.ScVal.scvVoid() : toScVal(value);
 const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, 'hex'));
 
+const accountId = (publicKey: string) => Keypair.fromPublicKey(publicKey).xdrPublicKey();
+const accountKey = (publicKey: string) =>
+  xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: accountId(publicKey) }));
 const tipKey = (id: string) => xdr.ScVal.scvVec([symbol('Tip'), bytes(id)]);
 const walletKey = (githubId: number) => xdr.ScVal.scvVec([symbol('Wallet'), u64(githubId)]);
 const relinkKey = (githubId: number) => xdr.ScVal.scvVec([symbol('Relink'), u64(githubId)]);
 const tabKey = (owner: string, token: string) =>
   xdr.ScVal.scvVec([symbol('Tab'), address(owner), address(token)]);
+
+const limitArgs = ({ budget, perTipCap, dailyCap, liveUntilLedger }: Limits) => [
+  i128(budget),
+  optional(perTipCap, i128),
+  optional(dailyCap, i128),
+  xdr.ScVal.scvU32(liveUntilLedger),
+];
+
+/** The ID that the contract gives a tip sent straight from a wallet. */
+export const walletTipId = (payer: string, nonce: string) =>
+  createHash('sha256')
+    .update('wallet')
+    .update(address(payer).toXdr())
+    .update(Buffer.from(nonce, 'hex'))
+    .digest('hex');
+
+/** One for each network that has a contract, and an operator to sign for it. */
+export function openChains(networks: Networks, secrets: Env): Chain[] {
+  return [networks.testnet, networks.mainnet].flatMap((network) => {
+    const secret = network && secrets[`${network.name.toUpperCase()}_OPERATOR_SECRET`];
+    if (!network?.contractId || !secret) return [];
+    return [openChain(network, network.contractId, Keypair.fromSecret(secret))];
+  });
+}
 
 /** One network's contract, seen through one RPC server and signed for by the operator. */
 export function openChain(network: Network, contractId: string, operator: Keypair) {
@@ -203,15 +250,37 @@ export function openChain(network: Network, contractId: string, operator: Keypai
     };
   }
 
-  /** The operator's account, read directly because the SDK reports any failure as "not found". */
-  async function operatorAccount(): Promise<Account> {
-    const key = xdr.LedgerKey.account(
-      new xdr.LedgerKeyAccount({ accountId: operator.xdrPublicKey() }),
-    );
-    const [entry] = (await entries([key])).entries;
-    if (entry?.val.type !== 'account') throw new Error('The operator account is not funded');
-    return new Account(operator.publicKey(), entry.val.value.seqNum.toString());
+  /** Read directly, because the SDK reports any failure as "not found". */
+  async function sequenceOf(publicKey: string): Promise<bigint | null> {
+    const [entry] = (await entries([accountKey(publicKey)])).entries;
+    return entry?.val.type === 'account' ? BigInt(entry.val.value.seqNum.toString()) : null;
   }
+
+  async function operatorAccount(): Promise<Account> {
+    const sequence = await sequenceOf(operator.publicKey());
+    if (sequence === null) throw new Error('The operator account is not funded');
+    return new Account(operator.publicKey(), `${sequence}`);
+  }
+
+  /** Calls a function that only reads. The source has to be given, but need not exist. */
+  async function view<T>(of: string, call: string, ...args: xdr.ScVal[]): Promise<T> {
+    const operation = new Contract(of).call(call, ...args);
+    const { simulation } = await simulate(operation, new Account(operator.publicKey(), '0'), 0);
+    return scValToNative(simulation.result!.retval);
+  }
+
+  const allowance = (owner: string, token: string) =>
+    view<bigint>(token, 'allowance', address(owner), address(contractId));
+
+  /** For a wallet to sign. Its hash is what the server later recognises it by. */
+  const unsigned = (transaction: Transaction, validUntil: number): Prepared => ({
+    txHash: Buffer.from(transaction.hash()).toString('hex'),
+    envelope: transaction.toXdr(),
+    validUntil: new Date(validUntil * 1000),
+  });
+
+  const invocation = (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) =>
+    Operation.invokeHostFunction({ func, auth });
 
   return {
     network,
@@ -295,10 +364,214 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       return sign(rpc.assembleTransaction(draft, simulation).build(), validUntil);
     },
 
-    /** Safe to repeat: the same envelope can be in the ledger only once. */
-    async send(envelope: string): Promise<string> {
-      const transaction = TransactionBuilder.fromXDR(envelope, network.passphrase);
-      return (await ask(() => server.sendTransaction(transaction))).status;
+    /** Safe to repeat: the same envelope can be in the ledger only once. The reason is Stellar's
+     * name for what is wrong, such as txInsufficientBalance. */
+    async send(envelope: string): Promise<{ status: string; reason: string | null }> {
+      const transaction = TransactionBuilder.fromXdr(envelope, network.passphrase);
+      const { status, errorResult } = await ask(() => server.sendTransaction(transaction));
+      return { status, reason: errorResult?.result.type ?? null };
+    },
+
+    /** Builds a contract call for a wallet to sign as the transaction's source, which also covers
+     * the calls inside it. Where the contract wants the operator too, that is signed here. */
+    async prepareForWallet(wallet: string, operation: xdr.Operation): Promise<Prepared> {
+      const [sequence, time] = await Promise.all([sequenceOf(wallet), now()]);
+      if (sequence === null) throw new Refused('AccountMissing');
+      const source = () => new Account(wallet, `${sequence}`);
+      const validUntil = time + WALLET_VALID_SECONDS;
+      let { draft, simulation } = await simulate(operation, source(), validUntil);
+      const auth = simulation.result?.auth ?? [];
+      const isOurs = (entry: xdr.SorobanAuthorizationEntry) =>
+        inspectAuthEntry(entry).address === operator.publicKey();
+      const [call] = draft.operations;
+      if (auth.some(isOurs) && call?.type === 'invokeHostFunction') {
+        const until = simulation.latestLedger + (2 * WALLET_VALID_SECONDS) / 5;
+        const signed = await Promise.all(
+          auth.map((entry) =>
+            isOurs(entry) ? authorizeEntry(entry, operator, until, network.passphrase) : entry,
+          ),
+        );
+        // Again with the signature, so that the cost of checking it is included.
+        const complete = invocation(call.func, signed);
+        ({ draft, simulation } = await simulate(complete, source(), validUntil));
+      }
+      return unsigned(rpc.assembleTransaction(draft, simulation).build(), validUntil);
+    },
+
+    /** Changing wallets needs both of them. The new one signs this message first, and then the
+     * current one signs the transaction that carries it. */
+    async askNewWallet(current: string, operation: xdr.Operation, newWallet: string) {
+      const sequence = await sequenceOf(current);
+      if (sequence === null) throw new Refused('AccountMissing');
+      const { simulation } = await simulate(operation, new Account(current, `${sequence}`), 0);
+      const auth = simulation.result?.auth ?? [];
+      const entry = auth.find((each) => inspectAuthEntry(each).address === newWallet);
+      if (!entry) throw new Error('The contract did not ask for the new wallet');
+      const until = simulation.latestLedger + (2 * WALLET_VALID_SECONDS) / 5;
+      const message = buildAuthorizationEntryPreimage(entry, until, network.passphrase);
+      return {
+        auth: auth.map((each) => each.toXdr('base64')),
+        until,
+        message: message.toXdr('base64'),
+      };
+    },
+
+    async withNewWallet(
+      operation: xdr.Operation,
+      newWallet: string,
+      proof: { auth: string[]; until: number; signature: string },
+    ): Promise<xdr.Operation> {
+      const signature = Buffer.from(proof.signature, 'base64');
+      const signer = async () => ({ signature, publicKey: newWallet });
+      const auth = await Promise.all(
+        proof.auth.map((each) => {
+          const entry = xdr.SorobanAuthorizationEntry.fromXdr(each, 'base64');
+          if (inspectAuthEntry(entry).address !== newWallet) return entry;
+          return authorizeEntry(entry, signer, proof.until, network.passphrase);
+        }),
+      ).catch(() => {
+        throw new Refused('BadSignature');
+      });
+      const { body } = operation;
+      if (body.type !== 'invokeHostFunction') throw new Error('Not a contract call');
+      return invocation(body.value.hostFunction, auth);
+    },
+
+    /** Gives a wallet an account and trustlines, with their reserves lent by the operator. Tips sent
+     * while the person is signing don't spoil it, because its sequence number is far ahead. */
+    async prepareSponsorship(wallet: string, currencies: Currency[]): Promise<Prepared> {
+      const [sequence, existing, time] = await Promise.all([
+        sequenceOf(operator.publicKey()),
+        sequenceOf(wallet),
+        now(),
+      ]);
+      if (sequence === null) throw new Error('The operator account is not funded');
+      const validUntil = time + WALLET_VALID_SECONDS;
+      const builder = new TransactionBuilder(
+        new Account(operator.publicKey(), `${sequence + SEQUENCE_GAP}`),
+        { fee: FEE, networkPassphrase: network.passphrase },
+      )
+        .setMinAccountSequence(`${sequence}`)
+        .setTimebounds(0, validUntil)
+        .addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: wallet }));
+      if (existing === null) {
+        builder.addOperation(
+          Operation.createAccount({ destination: wallet, startingBalance: '0' }),
+        );
+      }
+      for (const { code, issuer } of currencies) {
+        const asset = new Asset(code, issuer!);
+        builder.addOperation(Operation.changeTrust({ asset, source: wallet }));
+      }
+      builder.addOperation(Operation.endSponsoringFutureReserves({ source: wallet }));
+      return unsigned(builder.build(), validUntil);
+    },
+
+    /** What a prepared sponsorship lends reserves for. */
+    readSponsorship(envelope: string): { isNew: boolean; lines: number } {
+      const { operations } = TransactionBuilder.fromXdr(envelope, network.passphrase);
+      const having = (type: string) => operations.filter((each) => each.type === type).length;
+      return { isNew: having('createAccount') > 0, lines: having('changeTrust') };
+    },
+
+    /** Lets a wallet hold a currency. The wallet pays for this one itself. */
+    async prepareTrustline(wallet: string, { code, issuer }: Currency): Promise<Prepared> {
+      const [sequence, time] = await Promise.all([sequenceOf(wallet), now()]);
+      if (sequence === null) throw new Refused('AccountMissing');
+      const validUntil = time + WALLET_VALID_SECONDS;
+      const transaction = new TransactionBuilder(new Account(wallet, `${sequence}`), {
+        fee: FEE,
+        networkPassphrase: network.passphrase,
+      })
+        .addOperation(Operation.changeTrust({ asset: new Asset(code, issuer!) }))
+        .setTimebounds(0, validUntil)
+        .build();
+      return unsigned(transaction, validUntil);
+    },
+
+    /** The hash of whatever a wallet sent back. Null if it can't be read. */
+    hashOf(envelope: string): string | null {
+      try {
+        const transaction = TransactionBuilder.fromXdr(envelope, network.passphrase);
+        return Buffer.from(transaction.hash()).toString('hex');
+      } catch {
+        return null;
+      }
+    },
+
+    /** Takes only the wallet's signature from what came back, and puts it on the transaction we
+     * prepared. Then the operator signs too, or pays the fee, where that was the arrangement. */
+    complete(
+      ours: string,
+      theirs: string,
+      wallet: string,
+      operatorPart: 'none' | 'signs' | 'pays',
+    ) {
+      const transaction = TransactionBuilder.fromXdr(ours, network.passphrase) as Transaction;
+      const signer = Keypair.fromPublicKey(wallet);
+      const hash = transaction.hash();
+      const signature = TransactionBuilder.fromXdr(theirs, network.passphrase).signatures.find(
+        (each) => signer.verify(hash, each.signature.toBytes()),
+      );
+      if (!signature) throw new Refused('BadSignature');
+      transaction.addDecoratedSignature(signature);
+      if (operatorPart === 'signs') transaction.sign(operator);
+      if (operatorPart !== 'pays') return transaction.toXdr();
+      const bumped = TransactionBuilder.buildFeeBumpTransaction(
+        operator.publicKey(),
+        FEE,
+        transaction,
+        network.passphrase,
+      );
+      bumped.sign(operator);
+      return bumped.toXdr();
+    },
+
+    /** What a wallet holds. Null when the account doesn't exist yet. */
+    async getHoldings(wallet: string): Promise<Holdings | null> {
+      const lines = network.currencies.filter(({ issuer }) => issuer);
+      const keys = lines.map(({ code, issuer }) =>
+        xdr.LedgerKey.trustline(
+          new xdr.LedgerKeyTrustLine({
+            accountId: accountId(wallet),
+            asset: new Asset(code, issuer!).toTrustLineXdrObject(),
+          }),
+        ),
+      );
+      const answer = await entries([accountKey(wallet), ...keys]);
+      const found = new Map(answer.entries.map(({ key, val }) => [key.toXdr('base64'), val]));
+      const account = found.get(accountKey(wallet).toXdr('base64'));
+      if (account?.type !== 'account') return null;
+      const holdings: Holdings = new Map([
+        ['XLM', { balance: BigInt(account.value.balance.toString()), isFrozen: false }],
+      ]);
+      lines.forEach(({ code, issuer }, index) => {
+        const line = found.get(keys[index]!.toXdr('base64'));
+        if (issuer === wallet) return;
+        holdings.set(
+          code,
+          line?.type === 'trustline'
+            ? {
+                balance: BigInt(line.value.balance.toString()),
+                isFrozen: (line.value.flags & 1) === 0,
+              }
+            : null,
+        );
+      });
+      return holdings;
+    },
+
+    allowance,
+
+    /** Where the ledger is, and how fast it has been moving, for turning dates into ledgers. */
+    async getPace(): Promise<{ ledger: number; closedAt: Date; secondsPerLedger: number }> {
+      const answer = await ask(() => server.getTransaction(NO_HASH));
+      const seconds = answer.latestLedgerCloseTime - answer.oldestLedgerCloseTime;
+      return {
+        ledger: answer.latestLedger,
+        closedAt: new Date(answer.latestLedgerCloseTime * 1000),
+        secondsPerLedger: seconds / (answer.latestLedger - answer.oldestLedger),
+      };
     },
 
     async getTransaction(hash: string): Promise<TxResult> {
@@ -342,29 +615,18 @@ export function openChain(network: Network, contractId: string, operator: Keypai
     /** US dollars with 14 decimals, from the on-chain oracle. */
     async getPrice(of: 'xlm' | 'eur'): Promise<{ price: bigint; at: Date } | null> {
       const asset = xdr.ScVal.scvVec([symbol('Other'), symbol(of.toUpperCase())]);
-      const { simulation } = await simulate(
-        new Contract(network.oracles[of]).call('lastprice', asset),
-        // Reading needs a source account but not a real one.
-        new Account(operator.publicKey(), '0'),
-        0,
+      const value = await view<{ price: bigint; timestamp: bigint } | null>(
+        network.oracles[of],
+        'lastprice',
+        asset,
       );
-      const value = simulation.result && scValToNative(simulation.result.retval);
       return value && { price: value.price, at: new Date(Number(value.timestamp) * 1000) };
     },
 
     /** Why a token refused to pay from a Tab: the contract can't tell these apart. */
     async explainTokenRefusal(owner: string, currency: Currency, amount: bigint) {
       const { issuer, code, token } = currency;
-      const read = async (call: string, ...args: xdr.ScVal[]): Promise<bigint> => {
-        const { simulation } = await simulate(
-          new Contract(token).call(call, ...args),
-          new Account(operator.publicKey(), '0'),
-          0,
-        );
-        return scValToNative(simulation.result!.retval);
-      };
-      const allowance = await read('allowance', address(owner), address(contractId));
-      if (allowance < amount) return 'ApprovalMissing';
+      if ((await allowance(owner, token)) < amount) return 'ApprovalMissing';
       if (!issuer || !StrKey.isValidEd25519PublicKey(owner)) return 'LowBalance';
       // A frozen or missing trustline reads the same to the person: the money can't be spent.
       const asset = new Asset(code, issuer);
@@ -389,6 +651,34 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       ),
 
     refund: (tipId: string) => contract.call('refund', bytes(tipId)),
+    claim: (tipIds: string[]) => contract.call('claim', xdr.ScVal.scvVec(tipIds.map(bytes))),
+
+    openTab: (owner: string, githubId: number, token: string, limits: Limits) =>
+      contract.call(
+        'open_tab',
+        ...[address(owner), u64(githubId), address(token), ...limitArgs(limits)],
+      ),
+    setLimits: (owner: string, token: string, limits: Limits) =>
+      contract.call('set_limits', address(owner), address(token), ...limitArgs(limits)),
+    closeTab: (owner: string, token: string) =>
+      contract.call('close_tab', address(owner), address(token)),
+
+    /** Straight from a wallet. If nobody claims it, it goes back to the payer. */
+    tip: (payer: string, nonce: string, receiver: number, token: string, amount: bigint) =>
+      contract.call(
+        'tip',
+        ...[address(payer), bytes(nonce), u64(receiver), address(token), i128(amount)],
+        address(payer),
+      ),
+
+    linkWallet: (githubId: number, wallet: string) =>
+      contract.call('link_wallet', u64(githubId), address(wallet)),
+    changeWallet: (githubId: number, newWallet: string) =>
+      contract.call('change_wallet', u64(githubId), address(newWallet)),
+    requestRelink: (githubId: number, newWallet: string) =>
+      contract.call('request_relink', u64(githubId), address(newWallet)),
+    cancelRelink: (githubId: number) => contract.call('cancel_relink', u64(githubId)),
+    finishRelink: (githubId: number) => contract.call('finish_relink', u64(githubId)),
   };
 }
 

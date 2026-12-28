@@ -19,8 +19,8 @@ import { updateThreadComment } from '@commend/core/replies';
 import { processWebhook } from '@commend/core/webhooks';
 import { indexEvents, reconcile } from './indexer.ts';
 import { giveUpOnTips, resumeSubmissions, submitTips } from './submitter.ts';
-import type { Context } from './sync.ts';
-import { expireWaiting, extendStorage, priceTip, refundExpired } from './upkeep.ts';
+import type { Context } from '@commend/core/sync';
+import { claimTips, expireWaiting, extendStorage, priceTip, refundExpired } from './upkeep.ts';
 
 export interface WorkerOptions {
   db: Db;
@@ -47,7 +47,10 @@ const RECURRING = {
 const restOf = (kind: JobKind): number | undefined => RECURRING[kind as keyof typeof RECURRING];
 
 /** These send transactions, so each network runs them one at a time and nothing else waits. */
-const SENDING: JobKind[] = ['submit_tip', 'resume_submissions', 'refund_expired', 'extend_storage'];
+const SENDING: JobKind[] = [
+  ...(['submit_tip', 'claim_tips', 'resume_submissions'] as const),
+  ...(['refund_expired', 'extend_storage'] as const),
+];
 const OTHER: JobKind[] = [
   ...(['process_webhook', 'verify_command', 'update_thread_comment'] as const),
   ...(['index_events', 'reconcile', 'price_tip', 'expire_waiting'] as const),
@@ -80,6 +83,8 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
         return verifyCommand(db, github, commandId!);
       case 'submit_tip':
         return submitTips(context, commandId!);
+      case 'claim_tips':
+        return claimTips(context, Number(job.payload.githubId));
       case 'price_tip':
         return priceTip(context, job.payload.tipId!);
       case 'resume_submissions':

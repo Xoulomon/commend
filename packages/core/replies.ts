@@ -1,5 +1,5 @@
 /** What the bot writes on a thread: PRD section 10, "Bot wording". */
-import { and, asc, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { withLock, type Db, type Tx } from './db.ts';
 import type { GitHub } from './github.ts';
 import { formatAmount, minimumTip } from './money.ts';
@@ -227,9 +227,10 @@ export async function writeThread(
   if (rows.length === 0) return null;
   const ids = rows.map(({ command }) => command.id);
   const legs = await db
-    .select({ tip: tips, receiver: users.login })
+    // Whoever deleted their account here is `ghost`, as on GitHub.
+    .select({ tip: tips, receiver: sql<string>`coalesce(${users.login}, 'ghost')` })
     .from(tips)
-    .innerJoin(users, eq(users.githubId, tips.receiverGithubId))
+    .leftJoin(users, eq(users.githubId, tips.receiverGithubId))
     .where(inArray(tips.commandId, ids))
     .orderBy(desc(tips.amount), asc(tips.receiverGithubId));
   const failing = await db

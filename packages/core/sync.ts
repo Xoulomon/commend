@@ -1,8 +1,8 @@
-import type { Chain, ChainTip } from '@commend/core/chain';
-import type { Db, Tx } from '@commend/core/db';
-import { enqueue } from '@commend/core/jobs';
-import { tabs, tips, walletLinks } from '@commend/core/schema';
-import { transition, type TipState } from '@commend/core/states';
+import type { Chain, ChainTip } from './chain.ts';
+import type { Db, Tx } from './db.ts';
+import { enqueue } from './jobs.ts';
+import { tabs, tips, walletLinks } from './schema.ts';
+import { transition, type TipState } from './states.ts';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 export interface Context {

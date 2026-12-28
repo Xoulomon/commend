@@ -7,7 +7,7 @@ import { commands, tabs, tips, users, walletLinks } from '@commend/core/schema';
 import { transition } from '@commend/core/states';
 import { and, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { submitOther } from './submitter.ts';
-import type { Context } from './sync.ts';
+import { syncFromLedger, type Context } from '@commend/core/sync';
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Oracle prices have 14 decimals and tips 7; a cent is a hundredth of a dollar. */
@@ -90,6 +90,41 @@ export async function expireWaiting(db: Db, network: NetworkName): Promise<void>
     for (const { id, state } of expired) {
       await transition(tx, id, state, 'cancelled', { errorCode: 'WaitedTooLong' });
     }
+  });
+}
+
+/** The contract pays at most this many at once. */
+const CLAIMS_AT_ONCE = 20;
+
+/** Pays everything waiting for one person into their linked wallet. A claim is all or nothing, so
+ * currencies the wallet can't take are left for later instead of holding up the rest. */
+export async function claimTips(context: Context, githubId: number): Promise<void> {
+  const { db, chain } = context;
+  const wallet = await chain.getWallet(githubId);
+  if (!wallet || wallet.relink) return;
+  const holdings = await chain.getHoldings(wallet.address);
+  const rows = await db
+    .select({ id: tips.chainTipId, currency: commands.currency })
+    .from(tips)
+    .innerJoin(commands, eq(commands.id, tips.commandId))
+    .where(
+      and(
+        eq(tips.network, chain.network.name),
+        eq(tips.receiverGithubId, githubId),
+        eq(tips.state, 'held'),
+      ),
+    );
+  const payable = rows.filter(({ currency }) => holdings?.get(currency)?.isFrozen === false);
+  const onChain = await chain.getTips(payable.map(({ id }) => id!));
+  const held = [...onChain].filter(([, tip]) => tip.status === 'Held').map(([id]) => id);
+  for (let from = 0; from < held.length; from += CLAIMS_AT_ONCE) {
+    const batch = held.slice(from, from + CLAIMS_AT_ONCE);
+    await submitOther(context, 'claim', () => chain.prepare(chain.claim(batch)));
+  }
+  // Now, instead of when the indexer next looks, because someone is watching the page.
+  await syncFromLedger(context, {
+    ...{ tipIds: new Set(payable.map(({ id }) => id!)), githubIds: new Set([githubId]) },
+    tabs: new Map(),
   });
 }
 

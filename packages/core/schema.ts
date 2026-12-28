@@ -35,7 +35,10 @@ export const tipState = pgEnum('tip_state', [
   'rejected',
   'cancelled',
 ]);
-export const submissionStatus = pgEnum('submission_status', ['pending', 'succeeded', 'failed']);
+/** `prepared` is waiting for someone's wallet, and may never be sent. */
+export const submissionStatus = pgEnum('submission_status', [
+  ...(['prepared', 'pending', 'succeeded', 'failed'] as const),
+]);
 
 /** Money in base units: 39 digits hold any i128. */
 const amount = () => numeric({ precision: 39, scale: 0, mode: 'bigint' });
@@ -171,6 +174,10 @@ export const submissions = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     network: network(),
     kind: text().notNull(),
+    /** The wallet that signs. Null for the operator's own. */
+    signer: text(),
+    /** Whose wallet or Tab this changes. Never set for a tip, which could be a hidden one. */
+    githubId: githubId(),
     txHash: text().notNull(),
     envelope: text().notNull(),
     validUntil: time().notNull(),
@@ -304,6 +311,8 @@ export const sponsorships = pgTable(
     network: network(),
     githubId: githubId().notNull(),
     address: text().notNull(),
+    /** The XLM lent for reserves, which counts towards the daily limit. */
+    reserve: amount().notNull(),
     txHash: text().notNull(),
     createdAt: createdAt(),
   },

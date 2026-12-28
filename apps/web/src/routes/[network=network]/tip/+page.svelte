@@ -1,0 +1,344 @@
+<script lang="ts">
+  import { goto, replaceState } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { onMount } from 'svelte';
+  import { call, post } from '#lib/api.ts';
+  import { networkLabel } from '#lib/format.ts';
+  import { Signing } from '#lib/signing.svelte.ts';
+  import { wallet } from '#lib/wallet.svelte.ts';
+  import Avatar from '#lib/ui/Avatar.svelte';
+  import Signs from '#lib/ui/Signs.svelte';
+  import Slip from '#lib/ui/Slip.svelte';
+  import Status from '#lib/ui/Status.svelte';
+  import Switch from '#lib/ui/Switch.svelte';
+  import WalletButton from '#lib/ui/WalletButton.svelte';
+
+  let { data } = $props();
+  const { network } = $derived(data);
+  interface Found {
+    thread: string;
+    currency: string;
+    people: { login: string; reason: string }[];
+  }
+
+  let link = $state('');
+  let found = $state<Found | null>(null);
+  let isLooking = $state(false);
+  let threadProblem = $state<string | null>(null);
+  let receiver = $state('');
+  let amount = $state('');
+  // svelte-ignore state_referenced_locally
+  let currency = $state(data.currencies[0] ?? 'XLM');
+  let note = $state('');
+  let hidden = $state(false);
+  const signing = new Signing();
+
+  const presets = $derived(currency === 'XLM' ? ['5', '10', '25'] : ['2', '5', '10']);
+  const reason = $derived(found?.people.find(({ login }) => login === receiver)?.reason);
+  const isReady = $derived(Boolean(receiver && amount.trim() && wallet.current));
+
+  onMount(() => {
+    const given = page.url.searchParams.get('thread');
+    if (given) {
+      link = given;
+      void look(page.url.searchParams.get('to') ?? '');
+    }
+  });
+
+  async function look(wanted = '') {
+    isLooking = true;
+    threadProblem = null;
+    found = null;
+    receiver = '';
+    try {
+      const query = encodeURIComponent(link.trim());
+      found = await call<Found>('GET', `/api/${network}/thread?url=${query}`);
+      if (data.currencies.includes(found.currency)) currency = found.currency;
+      const match = found.people.find(({ login }) => login === wanted);
+      receiver = match?.login ?? (found.people.length === 1 ? found.people[0]!.login : '');
+      const address = `${resolve('/[network=network]/tip', { network })}?thread=${query}`;
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
+      await replaceState(address, {});
+    } catch (error) {
+      threadProblem = (error as Error).message;
+    } finally {
+      isLooking = false;
+    }
+  }
+
+  async function send(event: SubmitEvent) {
+    event.preventDefault();
+    const from = wallet.current!;
+    await signing.run(async () => {
+      const { prepared } = await signing.send(data.wallets, from, data.target, () =>
+        post<{ tipId: string; envelope: string }>(`/api/${network}/tips`, {
+          ...{ thread: link.trim(), receiver, amount: amount.trim(), currency },
+          ...{ note: note.trim() || null, hidden, wallet: from.address },
+        }),
+      );
+      await goto(resolve('/[network=network]/tip/[id]', { network, id: prepared.tipId }));
+    });
+  }
+</script>
+
+<svelte:head><title>Tip someone</title></svelte:head>
+
+<div class="halves">
+  <form class="steps" onsubmit={send}>
+    <h1 class="section">Tip someone</h1>
+    <section>
+      <h2><span>1</span> Which thread?</h2>
+      <div class="field">
+        <label for="thread">A GitHub issue or pull request link</label>
+        <div class="with-button">
+          <input
+            id="thread"
+            type="url"
+            bind:value={link}
+            placeholder="https://github.com/owner/repo/pull/42"
+            aria-invalid={threadProblem !== null}
+            onkeydown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              void look();
+            }}
+          />
+          <button
+            class="button"
+            type="button"
+            disabled={!link.trim() || isLooking}
+            aria-busy={isLooking}
+            onclick={() => look()}
+          >
+            {isLooking ? 'Looking' : 'Find people'}
+          </button>
+        </div>
+      </div>
+      {#if threadProblem}<Status tone="fault">{threadProblem}</Status>{/if}
+      {#if data.isDemo && !found && !threadProblem}
+        <button
+          class="link"
+          type="button"
+          onclick={() => {
+            link = 'https://github.com/mina/centre-court/pull/42';
+            void look();
+          }}
+        >
+          Use the sample pull request
+        </button>
+      {/if}
+    </section>
+
+    <section>
+      <h2><span>2</span> Who?</h2>
+      {#if !found}
+        <p>The people who worked on it appear here.</p>
+      {:else if found.people.length === 0}
+        <Status tone="fault">
+          No one on this thread can be tipped yet. Bots and accounts under 30 days old don't count.
+        </Status>
+      {:else}
+        <fieldset>
+          <legend class="unseen">Who gets the tip</legend>
+          {#each found.people as { login, reason: why } (login)}
+            <label>
+              <input type="radio" name="receiver" value={login} bind:group={receiver} />
+              <Avatar {login} />
+              <b>{login}</b>
+              <span>{why}</span>
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
+    </section>
+
+    <section>
+      <h2><span>3</span> How much?</h2>
+      <div class="money">
+        <div class="field">
+          <label for="amount">Amount</label>
+          <input id="amount" class="figure" inputmode="decimal" bind:value={amount} />
+        </div>
+        <div class="field">
+          <label for="currency">Currency</label>
+          <select id="currency" bind:value={currency}>
+            {#each data.currencies as code (code)}<option>{code}</option>{/each}
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        {#each presets as preset (preset)}
+          <button class="link" type="button" onclick={() => (amount = preset)}>
+            {preset}
+            {currency}
+          </button>
+        {/each}
+      </div>
+      <div class="field">
+        <label for="note">Note, if you like. Public, up to 120 characters</label>
+        <input id="note" maxlength="120" bind:value={note} />
+      </div>
+      <Switch bind:checked={hidden} label="Hide my name" />
+      {#if hidden}
+        <p>
+          Your name is hidden. Stellar is a public ledger, so your wallet address may still be
+          traced.
+        </p>
+      {/if}
+    </section>
+
+    <section>
+      <h2><span>4</span> How will you pay?</h2>
+      <WalletButton options={data.wallets} primary={false} />
+      <p class="small">
+        {networkLabel(network)}. One signature, no Tab needed. If nobody claims it in 30 days, it
+        comes back to this wallet.
+      </p>
+      <button
+        class="button primary"
+        disabled={!isReady || signing.isBusy}
+        aria-busy={signing.isBusy}
+      >
+        {amount.trim() && receiver
+          ? `Send ${amount.trim()} ${currency}${network === 'mainnet' ? ' of real money' : ''}`
+          : 'Send the tip'}
+      </button>
+      <Signs {signing} />
+    </section>
+  </form>
+
+  <div class="section draft" aria-hidden="true">
+    <div>
+      <Slip>
+        <p class="draft-figure">{amount.trim() || '0'} <span>{currency}</span></p>
+        <p class="line">{hidden ? 'Anonymous' : data.user ? `@${data.user.login}` : 'A guest'}</p>
+        <p class="line">{receiver ? `to @${receiver}` : 'to'}</p>
+        <p class="line">{reason ?? ''}</p>
+        <p class="line">{note}</p>
+        <p class="line">{found?.thread ?? ''}</p>
+      </Slip>
+      <p class="small">The slip you're writing. It counts once you sign.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  h1 {
+    padding-bottom: 0;
+  }
+  section {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding: 24px var(--pad);
+  }
+  section + section {
+    border-top: 1px solid var(--line);
+  }
+  section > .field {
+    justify-self: stretch;
+  }
+  h2 {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+  }
+  h2 span {
+    font-size: 44px;
+    min-width: 22px;
+  }
+  .with-button {
+    display: grid;
+    gap: 12px;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    justify-self: stretch;
+  }
+  fieldset label {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 0 12px;
+    align-items: center;
+    padding: 10px 4px;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
+  }
+  fieldset label:hover {
+    background: var(--court-deep);
+  }
+  fieldset span {
+    grid-column: 3;
+  }
+  fieldset b {
+    font: 700 28px/1 var(--condensed);
+  }
+  input[type='radio'] {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 2px solid var(--line);
+    border-radius: 3px;
+  }
+  input[type='radio']:checked {
+    background: var(--line);
+    box-shadow: inset 0 0 0 4px var(--court);
+  }
+  .money {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    justify-self: stretch;
+    max-width: 420px;
+  }
+  .money select {
+    min-height: 54px;
+  }
+  .draft {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    section {
+      padding-block: 32px;
+    }
+    .with-button {
+      grid-template-columns: 1fr auto;
+    }
+    fieldset label {
+      grid-template-columns: auto auto 1fr auto;
+    }
+    fieldset span {
+      grid-column: 4;
+    }
+  }
+  @media (min-width: 1024px) {
+    .draft {
+      display: block;
+    }
+    .draft > div {
+      position: sticky;
+      top: 32px;
+      display: grid;
+      gap: 16px;
+    }
+  }
+  .draft-figure {
+    font: 800 72px/0.95 var(--condensed);
+    padding-bottom: 8px;
+    border-bottom: 3px solid var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .draft-figure span {
+    font-size: 44px;
+  }
+  .line {
+    min-height: 40px;
+    padding: 8px 0;
+    border-bottom: 1px solid #c9cfcb;
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -10,6 +10,8 @@ export interface JobPayloads {
   update_thread_comment: { commandId: string; cause: string };
   verify_command: { commandId: string };
   submit_tip: { commandId: string };
+  /** Pays everything that is waiting for one person. */
+  claim_tips: { githubId: string };
   price_tip: { tipId: string };
   resume_submissions: object;
   index_events: object;

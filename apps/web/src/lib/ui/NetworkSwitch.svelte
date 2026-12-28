@@ -19,6 +19,7 @@
   async function agree() {
     localStorage.setItem(KEY, '1');
     asking = false;
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by whoever passes it
     await goto(hrefs.mainnet!);
   }
 </script>

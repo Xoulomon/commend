@@ -182,6 +182,7 @@ small,
 }
 .stack {
   display: grid;
+  align-content: start;
   gap: 16px;
   justify-items: start;
 }
@@ -310,7 +311,7 @@ small,
 .label {
   font-weight: 600;
 }
-.field input,
+.field input:where(:not([type='checkbox'])),
 .field select,
 .field textarea {
   width: 100%;
@@ -339,7 +340,7 @@ small,
   color: var(--ink-soft);
   opacity: 1;
 }
-.field input:hover,
+.field input:where(:not([type='checkbox'])):hover,
 .field select:hover,
 .field textarea:hover {
   border-color: var(--ink);

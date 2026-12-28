@@ -608,13 +608,13 @@ Every table marked **N** has a non-null `network` column (`testnet` or `mainnet`
 | `commands` **N** | source (`comment`, `web`, `qr`), comment_id, command_index, repo_id, thread_number, target and tipper_user_id (comments only), currency, total (null if the command couldn't be read), note, error_code (when no tip could be created) |
 | `tips` **N** | id, chain_tip_id (unique per network), command_id, tipper_user_id (null if hidden), hidden, receiver_github_id, amount, usd_cents (nullable), reason, state, error_code, error_limit and error_left (the cap that stopped it, for the reply), expires_at |
 | `tip_events` | tip_id, from_state, to_state, detail, at |
-| `submissions` **N** | kind, tx_hash (unique), envelope, valid_until, status, ledger |
+| `submissions` **N** | kind, tx_hash (unique), envelope, valid_until, status (`prepared` until a wallet has signed it), signer and github_id (wallet transactions only), ledger |
 | `deposit_requests` **N** | tip_id, memo (unique per network), expected_amount, refund_address, shown_until |
 | `deposits` **N** | operation_id (unique per network), memo, currency, amount, from_address, matched_tip_id |
 | `chain_events` **N** | event_id (unique per network), ledger, type, data |
 | `cursors` **N** | stream name, position |
 | `thread_comments` | repo_id, thread_number, github_comment_id |
-| `sponsorships` **N** | github_id, address, tx_hash |
+| `sponsorships` **N** | github_id, address, reserve, tx_hash |
 | `jobs` | kind, key (unique, so work is queued once), payload, run_at, attempts, locked_until, last_error |
 | `worker_heartbeats` | worker (primary key), at. Read by `/healthz` |
 
@@ -646,11 +646,11 @@ Pages and endpoints carry the network in the path: `/testnet/…` and `/mainnet/
 | `GET /badge/[network]/[owner]/[repo].svg` | public | README badge |
 | `GET /healthz` | public | Health |
 
-`POST /transactions` accepts only an envelope whose hash matches one the server prepared. Otherwise it would be an open relay spending our fees.
+`POST /transactions` accepts only an envelope whose hash matches one the server prepared. Otherwise it would be an open relay spending our fees. The operator pays the fee for at most 10 wallet changes a day per person.
 
 ### Jobs
 
-`process_webhook`, `verify_command`, `submit_tip`, `resume_submissions`, `watch_deposits`, `index_events`, `reconcile`, `price_tip`, `expire_waiting`, `refund_expired`, `extend_storage`, `update_thread_comment`.
+`process_webhook`, `verify_command`, `submit_tip`, `resume_submissions`, `watch_deposits`, `index_events`, `reconcile`, `price_tip`, `expire_waiting`, `refund_expired`, `claim_tips`, `extend_storage`, `update_thread_comment`.
 
 The indexer uses an event only to learn what changed, then reads the current value from the ledger. Replaying old events is therefore harmless.
 
@@ -798,7 +798,7 @@ QR view: large code, then address, memo and amount, each with Copy, and a live s
 
 | Error | Wording |
 | --- | --- |
-| Private or unknown thread | "We can't see that thread. It may be private, or the link may be wrong." |
+| Private or unknown thread, or a repository without Commend | "We can't see that thread. It may be private, or the link may be wrong, or Commend isn't on that repository yet." |
 | Nobody eligible | "No one on this thread can be tipped yet. Bots and accounts under 30 days old don't count." |
 
 ### Receipt (`/[network]/tip/[id]`)
@@ -882,7 +882,7 @@ Two sets of numbered steps with a download button each. Chrome, Brave and Edge: 
 
 ### Practice thread (`/testnet/practice`)
 
-A pull request thread drawn in Commend's own style, not a copy of GitHub's interface. Banner: "This thread is made up. The Stellar testnet payments are real." The visitor types a command as a sample maintainer and sees reactions, reply and receipt.
+A pull request thread drawn in Commend's own style, not a copy of GitHub's interface. Banner: "This thread is made up. The Stellar testnet payments are real." The visitor types a command as a sample maintainer, or as the sample person they signed in as, and sees reactions, reply and receipt. It exists only in demo mode.
 
 ### Bot wording
 
@@ -1095,7 +1095,7 @@ It saves its accounts in a volume, so a restart is quick. If the faucet or RPC f
 
 ### What is simulated, stated on the page and in the README
 
-Only GitHub: sample people, a sample pull request and sign-in as a sample person. Commands go through the same webhook handler, parser, worker and contract as the live app. All Stellar transactions are real testnet transactions.
+Only GitHub: sample people, a sample pull request and sign-in as a sample person. Each sample person also has a throwaway testnet wallet that the demo server keeps and signs with, so nobody has to install one. It is offered beside the real wallets, only in demo mode. Commands go through the same webhook handler, parser, worker and contract as the live app. All Stellar transactions are real testnet transactions.
 
 ### Two-minute path for judges
 

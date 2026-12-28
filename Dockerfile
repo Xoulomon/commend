@@ -14,6 +14,8 @@ COPY --chown=node:node packages packages
 COPY --chown=node:node apps/web apps/web
 COPY --chown=node:node apps/worker apps/worker
 COPY --chown=node:node contracts/tipjar/tipjar.wasm contracts/tipjar/
+# The website shows this file at /security.
+COPY --chown=node:node docs/SECURITY.md docs/
 RUN pnpm --filter web build
 
 ENV NODE_ENV=production

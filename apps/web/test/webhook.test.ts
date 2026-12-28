@@ -11,7 +11,7 @@ let send: (body: string, headers: Record<string, string>) => Promise<Response>;
 beforeAll(async () => {
   db = await createTestDb();
   Object.assign(process.env, {
-    ...{ APP_URL: 'http://localhost:3000', GITHUB_APP_ID: '1', GITHUB_PRIVATE_KEY: 'unused' },
+    ...{ APP_URL: 'http://localhost:3000' },
     GITHUB_WEBHOOK_SECRET: SECRET,
     DATABASE_URL: `${process.env.TEST_POSTGRES}/${db.$client.options.database}`,
   });

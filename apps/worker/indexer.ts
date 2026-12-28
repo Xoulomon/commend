@@ -1,7 +1,7 @@
 import type { ChainEvent } from '@commend/core/chain';
 import { chainEvents, cursors, tabs, tips, walletLinks } from '@commend/core/schema';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { syncFromLedger, type Context, type Touched } from './sync.ts';
+import { syncFromLedger, type Context, type Touched } from '@commend/core/sync';
 
 const PAGE = 100;
 const nothing = (): Touched => ({ tipIds: new Set(), githubIds: new Set(), tabs: new Map() });

@@ -88,7 +88,8 @@ describe.concurrent('from webhook to reply', { timeout: 20_000 }, () => {
     await shows('@tunde 1 XLM. Paid.', "@ada, it's waiting for you", '@mina split 9 XLM: @tunde 3');
     expect(github.comments.size).toBe(1);
     expect(text().match(/testnet, no real value/g)).toHaveLength(3);
-    expect(await db.$count(threadComments)).toBe(1);
+    // The comment is on GitHub a moment before its ID is saved.
+    await vi.waitFor(async () => expect(await db.$count(threadComments)).toBe(1));
   });
 
   test('refusals and unreadable commands are answered and get 😕', async (context) => {

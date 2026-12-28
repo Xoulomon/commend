@@ -1,13 +1,12 @@
-import { openChain, type Chain } from '@commend/core/chain';
+import { openChains } from '@commend/core/chain';
 import { loadConfig } from '@commend/core/config';
 import { connect } from '@commend/core/db';
 import type { GitHub } from '@commend/core/github';
 import { beat, HEARTBEAT_MS } from '@commend/core/health';
 import { appGitHub } from '@commend/core/octokit';
 import { readDemo } from '@commend/core/demo';
-import type { Env, Networks } from '@commend/core/networks';
+import type { Env } from '@commend/core/networks';
 import { fakeGitHub } from '@commend/fixtures/github';
-import { Keypair } from '@stellar/stellar-sdk';
 import { sendSampleTips, setUpDemo } from './demo.ts';
 import { pause, runWorker } from './worker.ts';
 
@@ -29,19 +28,6 @@ async function heartbeat(): Promise<void> {
   }
 }
 
-/** A network is on when it has a contract and an operator to sign for it. */
-function openChains(networks: Networks, secrets: Env): Chain[] {
-  return [networks.testnet, networks.mainnet].flatMap((network) => {
-    if (!network) return [];
-    const secret = secrets[`${network.name.toUpperCase()}_OPERATOR_SECRET`];
-    if (!network.contractId || !secret) {
-      console.warn(`${network.name} is off: it needs a contract ID and an operator secret`);
-      return [];
-    }
-    return [openChain(network, network.contractId, Keypair.fromSecret(secret))];
-  });
-}
-
 function realGitHub(): GitHub {
   if (config.github) return appGitHub(config.github);
   console.warn('GitHub is off: the GITHUB_ variables are not set');
@@ -56,8 +42,9 @@ async function work(): Promise<void> {
   const { signal } = stop;
   const { appUrl } = config;
   if (!config.demo) {
-    const chains = openChains(config.networks, env);
     const { networks } = config;
+    const chains = openChains(networks, env);
+    if (chains.length === 0) console.warn('No network has a contract ID and an operator secret');
     return runWorker({ db, chains, github: realGitHub(), networks, appUrl, signal });
   }
   const networks = await setUpDemo(env, signal).catch((error) => {

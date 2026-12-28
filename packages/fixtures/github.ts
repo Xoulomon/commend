@@ -17,7 +17,10 @@ export const people = {
   sam: person(4, 'sam'),
 };
 
-export const sampleRepo = { githubRepoId: FIRST_ID, owner: 'mina', name: 'centre-court' };
+export const sampleRepo = {
+  ...{ githubRepoId: FIRST_ID, installationId: FIRST_ID },
+  ...{ owner: 'mina', name: 'centre-court' },
+};
 export const samplePullRequest = 42;
 
 const sampleThread: Thread = {

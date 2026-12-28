@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { openChain, type Chain } from '@commend/core/chain';
 import { receiveComment } from '@commend/core/commands';
 import { loadConfig } from '@commend/core/config';
@@ -5,7 +6,7 @@ import type { Db } from '@commend/core/db';
 import { readDemo, writeDemo, type Demo } from '@commend/core/demo';
 import { UNIT } from '@commend/core/money';
 import { explorerUrl, type Env, type Networks } from '@commend/core/networks';
-import { commands, repos, submissions, tips } from '@commend/core/schema';
+import { commands, installations, repos, submissions, tips } from '@commend/core/schema';
 import { people, samplePullRequest, sampleRepo } from '@commend/fixtures/github';
 import { Asset, Keypair, Operation } from '@stellar/stellar-sdk';
 import { and, asc, eq, inArray } from 'drizzle-orm';
@@ -36,10 +37,15 @@ const newDemo = (): Demo => {
       TESTNET_OPERATOR_SECRET: secret(),
       TESTNET_DEPOSIT_SECRET: secret(),
       DEMO_TUSD_ISSUER: issuer.publicKey(),
+      SESSION_SECRET: randomBytes(32).toString('hex'),
+      GITHUB_WEBHOOK_SECRET: randomBytes(32).toString('hex'),
+      TOKEN_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     },
     accounts: {
       ...{ admin: secret(), issuer: issuer.secret() },
-      ...{ mina: secret(), tunde: secret(), ada: secret() },
+      ...{ mina: secret(), tunde: secret(), ada: secret(), sam: secret() },
+      // Never funded, so that signing in as Kofi shows how a new wallet is set up.
+      kofi: secret(),
     },
     setup: { step: 'Creating accounts', error: null, ready: false },
   };
@@ -93,7 +99,9 @@ export async function setUpDemo(env: Env, signal: AbortSignal): Promise<Networks
   } else {
     await step('Funding accounts from the testnet faucet', () =>
       Promise.all(
-        [operator, deposit, ...Object.values(keys)].map((key) => testnet.fund(key.publicKey())),
+        [operator, deposit, ...Object.values(keys)]
+          .filter((key) => key !== keys.kofi)
+          .map((key) => testnet.fund(key.publicKey())),
       ),
     );
     await step('Deploying the contract', async () => {
@@ -167,6 +175,11 @@ export async function sendSampleTips(
   signal: AbortSignal,
 ) {
   const started = performance.now();
+  const { installationId, owner } = sampleRepo;
+  await db
+    .insert(installations)
+    .values({ githubInstallationId: installationId, accountLogin: owner })
+    .onConflictDoNothing();
   await db
     .insert(repos)
     .values({ ...sampleRepo, isPrivate: false })

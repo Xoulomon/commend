@@ -4,11 +4,12 @@ import { enqueue } from '@commend/core/jobs';
 import type { NetworkName } from '@commend/core/networks';
 import { commands, submissions, tabs, tips, users } from '@commend/core/schema';
 import { transition } from '@commend/core/states';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { applyTips, type Context } from './sync.ts';
+import { checkWalletTransaction } from '@commend/core/wallet-transactions';
+import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { applyTips, type Context } from '@commend/core/sync';
 
 type Submission = typeof submissions.$inferSelect;
-type Kind = 'tip' | 'refund' | 'extend';
+type Kind = 'tip' | 'refund' | 'claim' | 'extend';
 
 /** While waiting, the same envelope is sent again after this many looks, in case it was dropped. */
 const RESEND_EVERY = 8;
@@ -148,7 +149,7 @@ async function settle(context: Context, submission: Submission): Promise<boolean
       return record(context, submission, onChain.size > 0, null);
     }
     if (poll % RESEND_EVERY === 0) {
-      const status = await chain.send(submission.envelope);
+      const { status } = await chain.send(submission.envelope);
       // Not a verdict: a node also answers ERROR when the transaction is already in the ledger.
       if (status === 'ERROR') console.warn(`${submission.txHash} was not accepted; still checking`);
     }
@@ -199,20 +200,39 @@ async function settlePending(context: Context): Promise<void> {
     .select()
     .from(submissions)
     .where(
-      and(eq(submissions.network, context.chain.network.name), eq(submissions.status, 'pending')),
+      and(
+        eq(submissions.network, context.chain.network.name),
+        eq(submissions.status, 'pending'),
+        // Those that wallets signed don't use the operator's sequence numbers, so nothing waits
+        // for them.
+        isNull(submissions.signer),
+      ),
     )
     .orderBy(asc(submissions.createdAt));
   for (const submission of pending) await settle(context, submission);
 }
 
-/** Finishes whatever a stopped worker left behind. */
-export const resumeSubmissions = (context: Context) =>
-  withNetworkLock(context.db, context.chain.network.name, () => settlePending(context));
+/** Finishes whatever a stopped worker or website left behind. */
+export async function resumeSubmissions(context: Context): Promise<void> {
+  const network = context.chain.network.name;
+  await withNetworkLock(context.db, network, () => settlePending(context));
+  const fromWallets = await context.db
+    .select()
+    .from(submissions)
+    .where(
+      and(
+        eq(submissions.network, network),
+        eq(submissions.status, 'pending'),
+        isNotNull(submissions.signer),
+      ),
+    );
+  for (const submission of fromWallets) await checkWalletTransaction(context, submission);
+}
 
 /** Refunds and storage extensions, which are as safe to repeat as tips are. */
 export async function submitOther(
   context: Context,
-  kind: 'refund' | 'extend',
+  kind: 'refund' | 'claim' | 'extend',
   prepare: () => Promise<Prepared | null>,
 ): Promise<boolean> {
   const network = context.chain.network.name;
