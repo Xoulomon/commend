@@ -5,6 +5,10 @@ export const UNIT = 10n ** BigInt(DECIMALS);
 /** The smallest tip or team share, from PRD section 6. The contract enforces it. */
 export const minimumTip = (currency: string) => (currency === 'XLM' ? UNIT / 10n : UNIT / 100n);
 
+/** Testnet's limits. Mainnet's are set in phase 8, by hand and with an offline key. */
+export const TESTNET_MAX_TIP = 1_000n * UNIT;
+export const TESTNET_ESCROW_CAP = 100_000n * UNIT;
+
 export type Amount = { ok: true; units: bigint } | { ok: false; error: 'BadAmount' | 'TooPrecise' };
 
 /** Reads a plain positive decimal such as "5" or "0.25". Twelve whole digits exceed any supply. */

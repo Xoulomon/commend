@@ -17,6 +17,7 @@ export default async function setup() {
   try {
     process.env.TEST_POSTGRES = `postgres://postgres@${docker('port', id, '5432/tcp')}`;
     await waitUntilReady(process.env.TEST_POSTGRES);
+    await createTemplate(process.env.TEST_POSTGRES);
   } catch (error) {
     teardown();
     throw error;
@@ -38,13 +39,23 @@ async function waitUntilReady(url: string) {
   }
 }
 
-/** A new, migrated database, so test files can't affect each other. */
+async function run(statement: string) {
+  const admin = postgres(process.env.TEST_POSTGRES!, { max: 1 });
+  await admin.unsafe(statement);
+  await admin.end();
+}
+
+/** Migrated once. Copying it takes milliseconds. */
+async function createTemplate(url: string) {
+  await run('create database template_commend');
+  const db = connect(`${url}/template_commend`);
+  await runMigrations(db);
+  await db.$client.end();
+}
+
+/** A new, migrated database, so tests can't affect each other. */
 export async function createTestDb(): Promise<Db> {
   const name = `test_${randomUUID().replaceAll('-', '')}`;
-  const admin = postgres(process.env.TEST_POSTGRES!, { max: 1 });
-  await admin.unsafe(`create database ${name}`);
-  await admin.end();
-  const db = connect(`${process.env.TEST_POSTGRES}/${name}`);
-  await runMigrations(db);
-  return db;
+  await run(`create database ${name} template template_commend`);
+  return connect(`${process.env.TEST_POSTGRES}/${name}`);
 }

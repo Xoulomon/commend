@@ -212,6 +212,9 @@ export function openChain(network: Network, contractId: string, operator: Keypai
     network,
     contractId,
 
+    /** Between two looks for a transaction. Ledgers close about every five seconds. */
+    pause: () => sleep(1000),
+
     async getTips(ids: string[]): Promise<Map<string, ChainTip>> {
       const { entries } = await read(ids.map(tipKey));
       const tips = new Map<string, ChainTip>();

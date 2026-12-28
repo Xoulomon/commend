@@ -10,8 +10,7 @@ import { applyTips, type Context } from './sync.ts';
 type Submission = typeof submissions.$inferSelect;
 type Kind = 'tip' | 'refund' | 'extend';
 
-const POLL_MS = 1000;
-/** While waiting, the same envelope is sent again this often, in case it was dropped. */
+/** While waiting, the same envelope is sent again after this many looks, in case it was dropped. */
 const RESEND_EVERY = 8;
 
 /** Step 1. Only one worker at a time uses a network's operator account, so sequence numbers never
@@ -148,7 +147,7 @@ async function settle(context: Context, submission: Submission): Promise<boolean
       // Not a verdict: a node also answers ERROR when the transaction is already in the ledger.
       if (status === 'ERROR') console.warn(`${submission.txHash} was not accepted; still checking`);
     }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    await chain.pause();
   }
 }
 

@@ -13,12 +13,8 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { minimumTip, TESTNET_ESCROW_CAP, TESTNET_MAX_TIP } from '../packages/core/money.ts';
 import { explorerUrl, loadNetworks } from '../packages/core/networks.ts';
-
-const UNIT = 10_000_000n;
-const MAX_TIP = 1_000n * UNIT;
-const ESCROW_CAP = 100_000n * UNIT;
-const MIN_TIP = { xlm: UNIT / 10n, stablecoin: UNIT / 100n };
 
 const root = join(import.meta.dirname, '..');
 const keys = join(root, '.stellar-keys');
@@ -84,15 +80,22 @@ const deployed = stellar(
 const contract = deployed.output;
 console.log(`Deployed ${contract} in ${deployed.hash}`);
 
-const limits = network.currencies.map(({ code, issuer, token }) => ({
+const limits = network.currencies.map(({ code, token }) => ({
   code,
   token,
-  min: issuer ? MIN_TIP.stablecoin : MIN_TIP.xlm,
+  min: minimumTip(code),
 }));
 for (const { code, token, min } of limits) {
   const { hash } = invoke(
     ...([contract, 'set_token', '--token', token, '--enabled', 'true'] as const),
-    ...['--min_tip', `${min}`, '--max_tip', `${MAX_TIP}`, '--escrow_cap', `${ESCROW_CAP}`],
+    ...[
+      '--min_tip',
+      `${min}`,
+      '--max_tip',
+      `${TESTNET_MAX_TIP}`,
+      '--escrow_cap',
+      `${TESTNET_ESCROW_CAP}`,
+    ],
   );
   console.log(`Listed ${code} in ${hash}`);
 }
@@ -108,9 +111,9 @@ expect('roles', JSON.parse(invoke(contract, 'get_config').output), {
 for (const { code, token, min } of limits) {
   expect(code, JSON.parse(invoke(contract, 'get_token', '--token', token).output), {
     enabled: true,
-    escrow_cap: `${ESCROW_CAP}`,
+    escrow_cap: `${TESTNET_ESCROW_CAP}`,
     escrowed: '0',
-    max_tip: `${MAX_TIP}`,
+    max_tip: `${TESTNET_MAX_TIP}`,
     min_tip: `${min}`,
   });
 }
