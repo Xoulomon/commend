@@ -5,7 +5,8 @@ import type { Network } from './networks.ts';
 
 export interface Arrival {
   operationId: string;
-  /** Only an ID, or a text with nothing else in it: many wallets offer just that. */
+  /** A memo of type ID or text, since many wallets send what people type as text, or the ID inside an
+   * `M…` address. Null when there is none, and when two of them disagree. */
   memo: string | null;
   /** One we list. Anything else is ignored. */
   currency: string;
@@ -13,6 +14,7 @@ export interface Arrival {
 }
 
 type Asset = Pick<Horizon.HorizonApi.BalanceChange, 'asset_type' | 'asset_code' | 'asset_issuer'>;
+type Move = Asset & { amount: string; to_muxed_id?: string; destination_muxed_id?: string };
 /** Every kind of operation that Horizon counts as a payment. */
 type Operation = (
   | Horizon.HorizonApi.PaymentOperationResponse
@@ -47,9 +49,9 @@ function unitsOf(amount: string): bigint {
   return parsed.units;
 }
 
-/** What one operation brought to `account`, by currency. */
+/** What one operation brought to `account`, by currency, and the IDs in the addresses it used. */
 async function creditsOf(network: Network, account: string, operation: Operation) {
-  let moved: (Asset & { amount: string })[] = [];
+  let moved: Move[] = [];
   switch (operation.type as string) {
     case 'payment':
     case 'path_payment_strict_receive':
@@ -79,12 +81,16 @@ async function creditsOf(network: Network, account: string, operation: Operation
     // `create_account` is how this account itself was made.
   }
   const credits = new Map<string, bigint>();
+  const ids = new Set<string>();
   for (const each of moved) {
     const currency = currencyOf(network, each);
     const units = unitsOf(each.amount);
-    if (currency && units > 0n) credits.set(currency, (credits.get(currency) ?? 0n) + units);
+    if (!currency || units === 0n) continue;
+    credits.set(currency, (credits.get(currency) ?? 0n) + units);
+    const id = each.to_muxed_id ?? each.destination_muxed_id;
+    if (id) ids.add(id);
   }
-  return credits;
+  return { credits, ids };
 }
 
 /** The next page of the account's payments, oldest first. */
@@ -96,13 +102,11 @@ export async function readPayments(network: Network, account: string, cursor: st
   for (const operation of records) {
     if (!operation.transaction_successful) continue;
     const { memo_type: type, memo } = operation.transaction ?? {};
-    const credits = await creditsOf(network, account, operation);
+    const { credits, ids } = await creditsOf(network, account, operation);
+    if (memo && (type === 'id' || type === 'text')) ids.add(memo);
+    const [only = null] = ids.size === 1 ? ids : [];
     for (const [currency, amount] of credits) {
-      const isReadable = type === 'id' || type === 'text';
-      arrivals.push({
-        ...{ operationId: operation.id, currency, amount },
-        memo: isReadable && memo ? memo : null,
-      });
+      arrivals.push({ operationId: operation.id, memo: only, currency, amount });
     }
   }
   return {

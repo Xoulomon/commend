@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { MuxedAccount } from '@stellar/stellar-sdk';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { paymentLink } from '../deposits.ts';
+import { muxedAddress, paymentLink } from '../deposits.ts';
 import { readPayments } from '../horizon.ts';
 import { depositNonce } from '../ids.ts';
 import { loadNetworks } from '../networks.ts';
@@ -76,18 +77,15 @@ test('money that arrives in any way is seen', async () => {
     record('path_payment_strict_receive', { ...inUsdc, ...toUs, amount: '0.0100000' }, id('2')),
     record('path_payment_strict_send', { ...inUsdc, ...toUs, amount: '1.9999999' }, id('3')),
     record('account_merge', { account: PAYER, into: US }, id('4')),
-    record(
-      'invoke_host_function',
-      {
-        asset_balance_changes: [
-          { ...native, ...transfer, amount: '1.0000000' },
-          { ...native, ...transfer, amount: '2.0000000' },
-          { ...inUsdc, ...transfer, amount: '3.0000000' },
-          { ...native, ...transfer, to: PAYER, amount: '9.0000000' },
-        ],
-      },
-      id('5'),
-    ),
+    record('invoke_host_function', {
+      asset_balance_changes: [
+        // Contract calls can't have a memo, so the ID comes with the address.
+        { ...native, ...transfer, amount: '1.0000000', destination_muxed_id: '5' },
+        { ...native, ...transfer, amount: '2.0000000' },
+        { ...inUsdc, ...transfer, amount: '3.0000000', destination_muxed_id: '5' },
+        { ...native, ...transfer, to: PAYER, amount: '9.0000000' },
+      ],
+    }),
   ];
   expect(await read(...given)).toEqual({
     arrivals: [
@@ -118,14 +116,30 @@ test('what is not a payment to us, or not in a listed currency, is ignored', asy
   expect(arrivals).toEqual([]);
 });
 
-test('a memo counts as an ID or as text, and never as a hash', async () => {
-  const pay = (transaction: object) =>
-    record('payment', { ...native, ...toUs, amount: '1.0000000' }, transaction);
+test('a memo counts as an ID, as text or inside the address, and never as a hash', async () => {
+  const pay = (transaction: object, muxed?: string) =>
+    record(
+      'payment',
+      { ...native, ...toUs, amount: '1.0000000', ...(muxed && { to_muxed_id: muxed }) },
+      transaction,
+    );
   const { arrivals } = await read(
     pay({ memo_type: 'text', memo: '123456789012' }),
     pay({ memo_type: 'hash', memo: 'gghm9bn7YDLMYqJE79weuCIMqcIYqRZyAUrpTyAzhVA=' }),
     pay({ memo_type: 'none' }),
     pay({ memo_type: 'text', memo: '' }),
+    pay({ memo_type: 'none' }, '123456789012'),
+    pay(id('123456789012'), '123456789012'),
+    // Two that disagree. We don't guess which one was meant.
+    pay(id('123456789012'), '999999999999'),
   );
-  expect(arrivals.map(({ memo }) => memo)).toEqual(['123456789012', null, null, null]);
+  expect(arrivals.map(({ memo }) => memo)).toEqual([
+    ...['123456789012', null, null, null],
+    ...['123456789012', '123456789012', null],
+  ]);
+});
+
+test('the address code holds our account and the memo', () => {
+  const muxed = MuxedAccount.fromAddress(muxedAddress(US, '123456789012'), '0');
+  expect([muxed.baseAccount().accountId(), muxed.id()]).toEqual([US, '123456789012']);
 });

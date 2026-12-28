@@ -2,13 +2,15 @@ import { tips } from '@commend/core/schema';
 import { and, eq } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 import { answer, refuse } from '#lib/server/api.ts';
+import { stampOf } from '#lib/server/payment.ts';
 
 const LOOK_MS = 1000;
-const FINAL = ['paid', 'refunded', 'failed', 'rejected', 'cancelled'];
+/** Not `cancelled`, because a late payment by QR code still counts. */
+const FINAL = ['paid', 'refunded', 'failed', 'rejected'];
 /** Long enough for any payment. After that the browser reconnects by itself. */
 const LONGEST_MS = 5 * 60_000;
 
-/** Sends a tip's state each time it changes, until it can't change any more. */
+/** Says each time there is something new about a tip, until nothing more can happen to it. */
 export const GET: RequestHandler = ({ params, request }) =>
   answer(params.network, async ({ db }) => {
     if (!/^[\da-f-]{36}$/.test(params.id)) return refuse(404, 'NoSuchTip', 'There is no such tip.');
@@ -18,11 +20,11 @@ export const GET: RequestHandler = ({ params, request }) =>
     const body = new ReadableStream<Uint8Array>({
       async pull(controller) {
         while (!request.signal.aborted && Date.now() - started < LONGEST_MS) {
-          const [tip] = await db.select({ state: tips.state }).from(tips).where(row);
-          if (!tip || (last && FINAL.includes(last))) break;
-          if (tip.state !== last) {
-            last = tip.state;
-            controller.enqueue(new TextEncoder().encode(`data: ${tip.state}\n\n`));
+          const stamp = await stampOf(db, row);
+          if (!stamp || (last && FINAL.includes(last.split(':')[0]!))) break;
+          if (stamp !== last) {
+            last = stamp;
+            controller.enqueue(new TextEncoder().encode(`data: ${stamp}\n\n`));
             return;
           }
           await new Promise((resolve) => setTimeout(resolve, LOOK_MS));

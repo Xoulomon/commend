@@ -109,6 +109,8 @@ export interface TipView {
   txHash: string | null;
   /** Why it wasn't sent, as a code for `explain`. */
   problem: string | null;
+  /** Paid by QR code. */
+  isQr: boolean;
 }
 
 const GONE = 'Deleted user';
@@ -155,6 +157,7 @@ export async function listTips(db: Db, where: SQL | undefined, limit = 50) {
       usd: cents === null ? null : `${cents / 100n}.${`${cents % 100n}`.padStart(2, '0')}`,
       txHash,
       problem: tip.errorCode,
+      isQr: command.source === 'qr',
     };
     return { view, tip, currency: command.currency };
   });

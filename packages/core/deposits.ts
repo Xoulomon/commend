@@ -1,5 +1,6 @@
 /** Tips paid by QR code: someone pays our deposit account, and we pass it on to the contract. */
 import { randomInt } from 'node:crypto';
+import { Account, MuxedAccount } from '@stellar/stellar-sdk';
 import { and, eq, sql } from 'drizzle-orm';
 import { Refused, walletTipId } from './chain.ts';
 import type { Tx } from './db.ts';
@@ -41,6 +42,11 @@ export function paymentLink(
   const query = fields.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
   return `web+stellar:pay?${query}`;
 }
+
+/** Our account and the memo as one `M…` address. Wallets that can't read a payment link can scan
+ * this, and then nobody can forget the memo. */
+export const muxedAddress = (address: string, memo: string) =>
+  new MuxedAccount(new Account(address, '0'), memo).accountId();
 
 /** Twelve digits, and never a zero in front that a wallet could drop. */
 const newMemo = () => `${randomInt(10 ** 11, 10 ** 12)}`;

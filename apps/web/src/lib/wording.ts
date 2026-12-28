@@ -19,7 +19,11 @@ const WORDS: Record<string, string> = {
   NothingToSetUp: 'This wallet is ready already.',
   NothingWaiting: 'We set up a new wallet once a tip is waiting for you.',
   NotPrepared: "We didn't prepare that transaction, so we won't send it.",
+  NotPaid: 'No payment arrived within 60 minutes. If you sent one with this memo, it still counts.',
   Paused: 'New tips and Tabs are paused. Claiming, refunds and revoking still work.',
+  QrOff: "This server can't take that currency by QR code. Pay from a connected wallet instead.",
+  RefundUnusable:
+    "That refund address can't receive this currency. Check it, or leave the field empty.",
   RelinkNotReady: 'The switch can be finished 48 hours after it was requested.',
   RelinkPending: 'A switch to another wallet is already waiting.',
   SponsorLimit: "We've set up as many new wallets as we can today. Please try again tomorrow.",

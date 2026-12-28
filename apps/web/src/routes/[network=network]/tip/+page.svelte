@@ -31,12 +31,18 @@
   // svelte-ignore state_referenced_locally
   let currency = $state(data.currencies[0] ?? 'XLM');
   let note = $state('');
-  let hidden = $state(false);
+  // A guest has no name to show.
+  // svelte-ignore state_referenced_locally
+  let hidden = $state(!data.user);
+  let method = $state<'wallet' | 'qr'>('wallet');
+  let refund = $state('');
   const signing = new Signing();
 
   const presets = $derived(currency === 'XLM' ? ['5', '10', '25'] : ['2', '5', '10']);
   const reason = $derived(found?.people.find(({ login }) => login === receiver)?.reason);
-  const isReady = $derived(Boolean(receiver && amount.trim() && wallet.current));
+  const isReady = $derived(
+    Boolean(receiver && amount.trim() && (method === 'qr' || wallet.current)),
+  );
 
   onMount(() => {
     const given = page.url.searchParams.get('thread');
@@ -69,15 +75,23 @@
 
   async function send(event: SubmitEvent) {
     event.preventDefault();
-    const from = wallet.current!;
+    const ask = <T,>(payment: { pay: string; wallet?: string; refund?: string | null }) =>
+      post<T>(`/api/${network}/tips`, {
+        ...{ thread: link.trim(), receiver, amount: amount.trim(), currency },
+        ...{ note: note.trim() || null, hidden, ...payment },
+      });
     await signing.run(async () => {
-      const { prepared } = await signing.send(data.wallets, from, data.target, () =>
-        post<{ tipId: string; envelope: string }>(`/api/${network}/tips`, {
-          ...{ thread: link.trim(), receiver, amount: amount.trim(), currency },
-          ...{ note: note.trim() || null, hidden, wallet: from.address },
-        }),
-      );
-      await goto(resolve('/[network=network]/tip/[id]', { network, id: prepared.tipId }));
+      let tipId: string;
+      if (method === 'qr') {
+        ({ tipId } = await ask<{ tipId: string }>({ pay: 'qr', refund: refund.trim() || null }));
+      } else {
+        const from = wallet.current!;
+        const { prepared } = await signing.send(data.wallets, from, data.target, () =>
+          ask<{ tipId: string; envelope: string }>({ pay: 'wallet', wallet: from.address }),
+        );
+        tipId = prepared.tipId;
+      }
+      await goto(resolve('/[network=network]/tip/[id]', { network, id: tipId }));
     });
   }
 </script>
@@ -190,19 +204,62 @@
 
     <section>
       <h2><span>4</span> How will you pay?</h2>
-      <WalletButton options={data.wallets} primary={false} />
-      <p class="small">
-        {networkLabel(network)}. One signature, no Tab needed. If nobody claims it in 30 days, it
-        comes back to this wallet.
-      </p>
+      <fieldset>
+        <legend class="unseen">How to pay</legend>
+        <label>
+          <input type="radio" name="method" value="wallet" bind:group={method} />
+          <b>Connected wallet</b>
+          <span>One signature in this browser</span>
+        </label>
+        <label>
+          <input type="radio" name="method" value="qr" bind:group={method} />
+          <b>QR code</b>
+          <span>From any wallet, such as one on your phone</span>
+        </label>
+      </fieldset>
+      {#if method === 'wallet'}
+        <WalletButton options={data.wallets} primary={false} />
+        <p class="small">
+          {networkLabel(network)}. No Tab needed. If nobody claims it in 30 days, it comes back to
+          this wallet.
+        </p>
+      {:else}
+        <div class="field">
+          <label for="refund">
+            Where should we return this if {receiver ? `@${receiver}` : 'nobody'}
+            {receiver ? 'never claims it' : 'claims it'}?
+          </label>
+          <input
+            id="refund"
+            class="mono"
+            bind:value={refund}
+            placeholder="G…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="refund-help"
+          />
+          <p id="refund-help" class="small">
+            Use your own wallet, not an exchange address. If you skip this, the tip stays available
+            to them with no refund.
+          </p>
+        </div>
+        <p class="small">
+          {networkLabel(network)}. For the seconds before we send it on, Commend's own account holds
+          your payment.
+        </p>
+      {/if}
       <button
         class="button primary"
         disabled={!isReady || signing.isBusy}
         aria-busy={signing.isBusy}
       >
-        {amount.trim() && receiver
-          ? `Send ${amount.trim()} ${currency}${network === 'mainnet' ? ' of real money' : ''}`
-          : 'Send the tip'}
+        {#if method === 'qr'}
+          Show the QR code
+        {:else}
+          {amount.trim() && receiver
+            ? `Send ${amount.trim()} ${currency}${network === 'mainnet' ? ' of real money' : ''}`
+            : 'Send the tip'}
+        {/if}
       </button>
       <Signs {signing} />
     </section>
@@ -218,7 +275,9 @@
         <p class="line">{note}</p>
         <p class="line">{found?.thread ?? ''}</p>
       </Slip>
-      <p class="small">The slip you're writing. It counts once you sign.</p>
+      <p class="small">
+        The slip you're writing. It counts once you {method === 'qr' ? 'pay' : 'sign'}.
+      </p>
     </div>
   </div>
 </div>
@@ -272,6 +331,10 @@
   }
   fieldset span {
     grid-column: 3;
+  }
+  fieldset input + b,
+  fieldset input + b + span {
+    grid-column: 2 / -1;
   }
   fieldset b {
     font: 700 28px/1 var(--condensed);
