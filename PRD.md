@@ -239,7 +239,7 @@ In-app wallet with recovery phrases, passkey smart wallets, email notifications,
 
 | ID | Pri | Phase | Requirement | Accepted when |
 | --- | --- | --- | --- | --- |
-| EXT-1 | P0 | 7 | Tip buttons on GitHub pull requests and issues: one beside the title for the author, one beside each commenter and reviewer | They appear once each, survive in-page navigation, and never appear for the viewer or bots |
+| EXT-1 | P0 | 7 | Tip buttons on GitHub pull requests and issues: one beside the title for the author, one beside each commenter and reviewer, but not beside events such as a merge | They appear once each, survive in-page navigation, and never appear for the viewer or bots |
 | EXT-2 | P0 | 7 | Connect the extension from a page on Commend | One approval stores a token that expires after 7 days |
 | EXT-3 | P0 | 7 | Tip panel with amount, currency, note, receiver status and remaining limits | Values match the contract for that repository's network |
 | EXT-4 | P0 | 7 | Send posts a `/tip` comment as the user | The comment creates one tip through the normal webhook path |
@@ -610,6 +610,7 @@ Every table marked **N** has a non-null `network` column (`testnet` or `mainnet`
 | --- | --- |
 | `users` | id, github_id (unique), login, avatar_url, github_created_at, github_token_encrypted, github_refresh_token_encrypted, github_token_expires_at, deleted_at |
 | `sessions` | token_hash, user_id, kind (`web` or `extension`), expires_at |
+| `extension_posts` | user_id, request_id (together unique), comment_url. Written before posting, so one press of Send can't post two comments |
 | `installations` | github_installation_id, account_login, suspended_at |
 | `repos` | github_repo_id (unique), installation_id, owner, name, is_private, network, default_currency |
 | `webhook_deliveries` | delivery_id (primary key), event, payload (emptied once processed), processed_at |
@@ -683,7 +684,6 @@ The indexer uses an event only to learn what changed, then reads the current val
 | `TESTNET_RPC_URL`, `TESTNET_HORIZON_URL`, `TESTNET_CONTRACT_ID`, `TESTNET_OPERATOR_SECRET`, `TESTNET_DEPOSIT_SECRET` | |
 | `MAINNET_…` | Same five names. Mainnet is off, and its switch disabled, until all are set |
 | `TOKEN_ENCRYPTION_KEY` | 32 random bytes; encrypts stored GitHub tokens. Demo mode generates one |
-| `EXTENSION_IDS` | Allowed extension origins |
 | `EXTENSION_APP_URL` | Build time only: the site a release build talks to |
 | `SPONSOR_DAILY_LIMIT_XLM` | Default 15 |
 | `PUBLIC_WALLETCONNECT_PROJECT_ID` | Without it, WalletConnect is hidden |
@@ -709,6 +709,8 @@ The admin secret is never given to the app.
 - Permissions: `storage`, `github.com` and Commend's own address. Nothing else, and no remote code.
 - The token is kept in the browser's session storage, so closing the browser disconnects it. It is stored only as a hash on our side.
 - The background worker accepts a token only from Commend's connect page.
+- The server doesn't check which extension is calling: Firefox gives each installation a random address, and nothing but the token opens these endpoints. No browser sends it by itself, unlike a cookie.
+- If the answer to Send is lost, the panel doesn't know whether the comment was posted. It says so and asks again with the same request ID, which never posts twice.
 - The panel lives in a closed shadow root, so GitHub's page can't restyle or read it.
 - GitHub is a single-page app: rescan on navigation and page changes, at most once per frame, and mark handled names.
 - Everything that depends on GitHub's markup stays in one file. If nothing matches, no buttons appear and the page is untouched. The popup still works, because it reads the thread from the address and lets the person type a name.
@@ -858,11 +860,11 @@ Per day           30.00        12.50 used today, resets 00:00 UTC
 | Panel part | Content |
 | --- | --- |
 | Who | Avatar, @name, `owner/repo#42` |
-| Status | "Paid straight away" or "Held until they add a wallet" |
+| Status | "Paid straight away", "Held until they add a wallet", "Held until their wallet accepts USDC" or "Held until they finish changing wallets" |
 | Amount | 2, 5, 10 or your own for stablecoins; 5, 10, 25 or your own for XLM |
 | Currency | The repository's default first, then others with an open Tab |
 | Note | Optional, "Public. Up to 120 characters" |
-| Limits | "27.50 USDC left today, 10 per tip" |
+| Limits | "27.50 USDC left today, 10 per tip", or "left in your Tab" when that is the smaller |
 | Button | "Send 5 USDC", or on mainnet "Send 5 USDC of real money" |
 
 | State | Wording |
@@ -872,7 +874,9 @@ Per day           30.00        12.50 used today, resets 00:00 UTC
 | No Tab | "Open a Tab to send this. You can post it now and we'll keep it for 24 hours." |
 | Over a limit | "That's over your limit of 10 USDC per tip." Link: "Change limits" |
 | App missing | "Commend isn't on this repository yet." Link: "Add it" |
-| Offline | "Couldn't reach Commend. Nothing was posted." |
+| Tab closed | "Your XLM Tab is closed, so this can't be sent." Link: "Open a Tab" |
+| Offline | "Couldn't reach Commend. Nothing was posted." Button: "Try again" |
+| Answer lost | "We lost the connection, so we don't know if it was posted. Checking again won't post it twice." Button: "Check again" |
 | Sign-in expired | "Sign in to Commend again to keep tipping." |
 
 - **Popup:** the same form for the open thread, "Tip someone else", "Sending limits" and "Disconnect". Away from a thread: "Open a pull request or issue on GitHub, then press Tip beside someone's name."

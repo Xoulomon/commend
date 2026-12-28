@@ -1,6 +1,7 @@
 import { REPOSITORY } from '@commend/core/app';
 import { EXTENSION_VERSION } from '@commend/core/extension';
 import { logError } from './api.ts';
+import { app } from './app.ts';
 
 export interface ReleaseFile {
   name: string;
@@ -23,10 +24,17 @@ export async function findRelease(): Promise<Release | null> {
   if (kept && kept.until > Date.now()) return kept.release;
   let release: Release | null = null;
   try {
+    // Unnamed callers share 60 questions an hour with everyone at the same address, which on a host
+    // can be many. Naming our App gives us our own allowance.
+    const { github } = app().config;
+    const login = Buffer.from(`${github?.clientId}:${github?.clientSecret}`).toString('base64');
     const answer = await fetch(
       `https://api.github.com/repos/${REPOSITORY}/releases/tags/extension-v${EXTENSION_VERSION}`,
       {
-        headers: { accept: 'application/vnd.github+json', 'user-agent': 'commend' },
+        headers: {
+          ...{ accept: 'application/vnd.github+json', 'user-agent': 'commend' },
+          ...(github?.clientId && { authorization: `Basic ${login}` }),
+        },
         signal: AbortSignal.timeout(5000),
       },
     );

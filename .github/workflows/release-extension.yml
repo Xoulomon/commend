@@ -1,0 +1,33 @@
+name: Release the extension
+on:
+  push:
+    tags: ['extension-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # Repository variables. The script refuses to build without them, or with a local address.
+      EXTENSION_APP_URL: ${{ vars.EXTENSION_APP_URL }}
+      TEST_PULL_URL: ${{ vars.TEST_PULL_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter extension check
+      - run: pnpm exec vitest run apps/extension
+      - run: scripts/release-extension.sh
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" --verify-tag
+          --title "Browser extension ${GITHUB_REF_NAME#extension-v}" --notes-file notes.md
+          commend-extension-*.zip SHA256SUMS
+        working-directory: apps/extension/.output
+        env:
+          GH_TOKEN: ${{ github.token }}
