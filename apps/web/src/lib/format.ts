@@ -12,3 +12,5 @@ export function onBoard(amount: string): string {
 }
 export const networkLabel = (network: string) =>
   network === 'mainnet' ? 'Mainnet: real money' : 'Testnet: play money';
+export const count = (number: number, one: string, many: string) =>
+  `${number} ${number === 1 ? one : many}`;

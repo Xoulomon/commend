@@ -4,7 +4,7 @@
     value,
     size = 'large',
     blank = false,
-  }: { value: string; size?: 'large' | 'small'; blank?: boolean } = $props();
+  }: { value: string; size?: 'large' | 'lead' | 'row' | 'small'; blank?: boolean } = $props();
 
   // svelte-ignore state_referenced_locally
   let shown = $state.raw({ now: value, was: value });
@@ -53,12 +53,25 @@
   .large {
     --size: 44px;
   }
-  .small {
+  .lead {
+    --size: 34px;
+  }
+  .row {
     --size: 28px;
   }
+  .small {
+    --size: 20px;
+  }
   @media (min-width: 768px) {
-    .large {
+    .large,
+    .lead {
       --size: 72px;
+    }
+    .row {
+      --size: 44px;
+    }
+    .small {
+      --size: 28px;
     }
   }
   .tiles {

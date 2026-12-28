@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import { call } from '#lib/api.ts';
+  import Badge from '#lib/ui/Badge.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import Status from '#lib/ui/Status.svelte';
 
@@ -76,6 +77,9 @@
     <button class="button" disabled={!isChanged || isSaving} aria-busy={isSaving}>Save</button>
   </form>
   {#if said}<Status tone={said.tone}>{said.text}</Status>{/if}
+  {#if !repo.isPrivate}
+    <Badge owner={repo.owner} repo={repo.name} network={repo.network} />
+  {/if}
 </section>
 
 <Dialog bind:open={asking} title="Use real money">

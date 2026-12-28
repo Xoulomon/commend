@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { figuresOf } from '#lib/figures.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import BoardRow from '#lib/ui/BoardRow.svelte';
   import CopyButton from '#lib/ui/CopyButton.svelte';
@@ -13,10 +14,13 @@
   let off = $state(false);
   let left = $state('82.50');
   let open = $state(false);
-  const others = [
-    { label: 'tips', value: '7' },
-    { label: 'tippers', value: '3' },
-  ];
+  const figures = figuresOf(
+    {
+      ...{ id: '1', rank: 1, name: '', avatarUrl: null, tippers: 3, tips: 7 },
+      ...{ value: '1204.50', latest: '2026-12-28T12:00:00Z' },
+    },
+    'repositories',
+  );
 </script>
 
 <svelte:head><title>Kit</title></svelte:head>
@@ -38,14 +42,9 @@
             Change the digits
           </button>
           <ol class="board list wide">
-            <BoardRow rank={1} name="tunde" figure={{ label: 'XLM', value: '45.00' }} {others} />
-            <BoardRow
-              rank={2}
-              name="a-very-long-github-login-name-here"
-              figure={{ label: 'XLM', value: '1,204.50' }}
-              {others}
-            />
-            <BoardRow rank={3} name="" figure={{ label: 'XLM', value: '00.00' }} {others} blank />
+            <BoardRow rank={1} name="mina/centre-court" {figures} sort="value" />
+            <BoardRow rank={2} name="a-very-long-github-login-name-here" {figures} sort="value" />
+            <BoardRow rank={3} {figures} sort="value" />
           </ol>
         </div>
         <div class="section stack">

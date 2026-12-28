@@ -1,5 +1,6 @@
 /** What pages and endpoints show. Amounts leave the server as decimal strings, never as numbers. */
-import type { Currency } from '@commend/core/networks';
+import { isCounted } from '@commend/core/boards';
+import type { Currency, NetworkName } from '@commend/core/networks';
 import { showAmount } from '@commend/core/replies';
 import {
   chainEvents,
@@ -196,19 +197,24 @@ export async function readReceiving({ db, chain }: Open, user: User): Promise<Re
   };
 }
 
-/** Everyone's latest finished tips on public threads. */
-export const latestTips = async (db: Db, network: 'testnet' | 'mainnet', limit = 5) =>
-  (
-    await listTips(
-      db,
-      and(
-        eq(tips.network, network),
-        sql`${tips.state} in ('held', 'paid', 'refunded')`,
-        sql`${isPublic}`,
-      ),
-      limit,
-    )
-  ).map(({ view }) => view);
+/** The newest tips that count, on everyone's threads or only those that also match `where`. */
+export const latestTips = async (db: Db, network: NetworkName, limit = 5, where?: SQL) =>
+  (await listTips(db, and(isCounted(network), where), limit)).map(({ view }) => view);
 
-export const isLinked = (db: Db, network: 'testnet' | 'mainnet', githubId: number) =>
+/** A repository that anyone may see. GitHub ignores case in names, and so does this. */
+export async function findRepo(db: Db, owner: string, name: string) {
+  const [repo] = await db
+    .select()
+    .from(repos)
+    .where(
+      and(
+        eq(sql`lower(${repos.owner})`, owner.toLowerCase()),
+        eq(sql`lower(${repos.name})`, name.toLowerCase()),
+        isPublic,
+      ),
+    );
+  return repo ?? null;
+}
+
+export const isLinked = (db: Db, network: NetworkName, githubId: number) =>
   db.$count(walletLinks, and(eq(walletLinks.network, network), eq(walletLinks.githubId, githubId)));

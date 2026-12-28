@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:crash": "node apps/worker/test/crash.ts",
+    "test:boards": "node packages/core/test/boards.speed.ts",
     "test:deposits": "node apps/worker/test/catch-up.ts",
     "build": "pnpm --filter web build && pnpm --filter extension build",
     "db:generate": "drizzle-kit generate --config packages/core/drizzle.config.ts",

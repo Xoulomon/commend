@@ -22,11 +22,11 @@
     children: Snippet;
   } = $props();
 
-  /** The same page on the other court, unless it is about one tip or one demo thread. */
+  /** The same page on the other court, unless it is about one tip, person or repository. */
   function onNetwork(name: NetworkName): string {
     const { id } = page.route;
     const [, , ...rest] = page.url.pathname.split('/');
-    const isShared = id?.startsWith('/[network=network]') && !id.includes('[id]');
+    const isShared = id?.startsWith('/[network=network]') && !id.slice(18).includes('[');
     return resolve(`/${name}${isShared && rest.length ? `/${rest.join('/')}` : ''}` as '/');
   }
   const signIn = $derived(
