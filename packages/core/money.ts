@@ -1,3 +1,5 @@
+import type { NetworkName } from './networks.ts';
+
 /** Every currency here has 7 decimals. Amounts are base units, never floating point. */
 const DECIMALS = 7;
 export const UNIT = 10n ** BigInt(DECIMALS);
@@ -5,9 +7,12 @@ export const UNIT = 10n ** BigInt(DECIMALS);
 /** The smallest tip or team share, from PRD section 6. The contract enforces it. */
 export const minimumTip = (currency: string) => (currency === 'XLM' ? UNIT / 10n : UNIT / 100n);
 
-/** Testnet's limits. Mainnet's are set in phase 8, by hand and with an offline key. */
-export const TESTNET_MAX_TIP = 1_000n * UNIT;
-export const TESTNET_ESCROW_CAP = 100_000n * UNIT;
+/** What the admin sets in the contract, from the table in PRD section 6. */
+export function contractLimits(network: NetworkName, currency: string) {
+  const [maxTip, escrowCap] =
+    network === 'testnet' ? [1_000n, 100_000n] : currency === 'XLM' ? [100n, 1_000n] : [25n, 250n];
+  return { minTip: minimumTip(currency), maxTip: maxTip * UNIT, escrowCap: escrowCap * UNIT };
+}
 
 export type Amount = { ok: true; units: bigint } | { ok: false; error: 'BadAmount' | 'TooPrecise' };
 

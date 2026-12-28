@@ -65,7 +65,8 @@ const TESTNET = {
   },
 } satisfies Omit<Network, 'contractId'>;
 
-const MAINNET = {
+/** Exported for `scripts/deploy.ts`, which runs before there is a contract to configure. */
+export const MAINNET = {
   name: 'mainnet',
   passphrase: 'Public Global Stellar Network ; September 2015',
   currencies: [
@@ -87,18 +88,15 @@ const MAINNET = {
       token: 'CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV',
       price: 'eur',
     },
-    {
-      code: 'USDT0',
-      issuer: 'GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q',
-      token: 'CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF',
-      price: 'usd',
-    },
   ],
   oracles: {
     xlm: 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN',
     eur: 'CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC',
   },
 } satisfies Omit<Network, 'contractId' | 'rpcUrl' | 'horizonUrl'>;
+
+/** For the deploy script. The app takes its address from the environment. */
+export const MAINNET_PUBLIC_RPC = 'https://mainnet.sorobanrpc.com';
 
 const MAINNET_VARIABLES = [
   'MAINNET_RPC_URL',
@@ -117,6 +115,7 @@ export function loadNetworks(env: Env): Networks {
     currencies: [...TESTNET.currencies, ...demoCurrency(env)],
   };
   if (!MAINNET_VARIABLES.every((name) => env[name])) return { testnet, mainnet: null };
+  checkNothingIsShared(env);
   return {
     testnet,
     mainnet: {
@@ -126,6 +125,21 @@ export function loadNetworks(env: Env): Networks {
       contractId: contractId(env, 'MAINNET_CONTRACT_ID'),
     },
   };
+}
+
+/** A key or contract used twice would let a mistake on testnet touch real money. */
+function checkNothingIsShared(env: Env) {
+  const seen = new Map<string, string>();
+  for (const network of ['TESTNET', 'MAINNET']) {
+    for (const what of ['CONTRACT_ID', 'OPERATOR_SECRET', 'DEPOSIT_SECRET']) {
+      const name = `${network}_${what}`;
+      const value = env[name];
+      if (!value) continue;
+      const other = seen.get(value);
+      if (other) throw new Error(`${other} and ${name} are the same. Each needs its own`);
+      seen.set(value, name);
+    }
+  }
 }
 
 /** Demo mode issues its own test dollar, so that nobody needs a faucet for one. */

@@ -43,6 +43,8 @@ const WORDS: Record<string, string> = {
   TokenNotAllowed: "Commend doesn't support that currency here.",
   TooLate: 'That took more than five minutes, so it expired. Nothing changed. Please try again.',
   TooManyChanges: "That's a lot of wallet changes for one day. Please try again tomorrow.",
+  TooManyRequests:
+    'That was 10 tips from your connection in an hour, which is the limit without signing in. Sign in, or try again later.',
   Unconfirmed:
     "GitHub didn't confirm the comment, so it may or may not be there. Look at the thread before you send another.",
   WaitedTooLong: 'It was never signed, or no Tab was opened in time. No money moved.',

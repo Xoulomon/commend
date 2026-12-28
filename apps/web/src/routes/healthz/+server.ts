@@ -4,10 +4,11 @@ import { checkHealth } from '@commend/core/health';
 import { app } from '#lib/server/app.ts';
 
 export async function GET() {
-  const { config, db } = app();
+  const { config, db, chains } = app();
   const health = await checkHealth(
     db,
     config.networks,
+    chains,
     config.demo ? readDemo(process.env) : undefined,
   );
   return json(health, {

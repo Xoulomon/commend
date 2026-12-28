@@ -1,13 +1,17 @@
 import { rpc } from '@stellar/stellar-sdk';
 import { sql } from 'drizzle-orm';
+import type { Chain } from './chain.ts';
 import type { Db } from './db.ts';
 import type { Demo } from './demo.ts';
+import { UNIT } from './money.ts';
 import type { Network, Networks } from './networks.ts';
 import { workerHeartbeats } from './schema.ts';
 
 export const HEARTBEAT_MS = 10_000;
 const STALE_SECONDS = 30;
 const TIMEOUT_MS = 5_000;
+/** A tip costs the operator about 0.07 XLM, and one for a team of ten about 0.7. */
+const LOW_FUNDS = 5n * UNIT;
 
 export type Check =
   { status: 'ok'; detail?: string } | { status: 'red'; detail: string } | { status: 'off' };
@@ -26,15 +30,21 @@ export async function beat(db: Db): Promise<void> {
 }
 
 /** `demo` is undefined outside demo mode, and null before its setup has begun. */
-export async function checkHealth(db: Db, networks: Networks, demo?: Demo | null): Promise<Health> {
+export async function checkHealth(
+  db: Db,
+  networks: Networks,
+  chains: Chain[],
+  demo?: Demo | null,
+): Promise<Health> {
+  const chainOn = (network: Network) => chains.find((chain) => chain.network.name === network.name);
   const [database, worker, testnet, mainnet] = await Promise.all([
     run('Database is unreachable', async () => {
       await db.execute(sql`select 1`);
     }),
     run('Heartbeat could not be read', () => checkWorker(db)),
-    run('RPC is unreachable', () => checkRpc(networks.testnet)),
+    run('RPC is unreachable', () => checkNetwork(networks.testnet, chainOn(networks.testnet))),
     networks.mainnet
-      ? run('RPC is unreachable', () => checkRpc(networks.mainnet!))
+      ? run('RPC is unreachable', () => checkNetwork(networks.mainnet!, chainOn(networks.mainnet!)))
       : ({ status: 'off' } as const),
   ]);
   const checks: Health['checks'] = { database, worker, testnet, mainnet };
@@ -76,7 +86,7 @@ async function checkWorker(db: Db): Promise<Check> {
   return row.age > STALE_SECONDS ? { status: 'red', detail } : { status: 'ok', detail };
 }
 
-async function checkRpc(network: Network): Promise<Check> {
+async function checkNetwork(network: Network, chain: Chain | undefined): Promise<Check> {
   const server = new rpc.Server(network.rpcUrl, {
     allowHttp: network.rpcUrl.startsWith('http://'),
   });
@@ -84,5 +94,10 @@ async function checkRpc(network: Network): Promise<Check> {
   if (passphrase !== network.passphrase) {
     return { status: 'red', detail: 'RPC belongs to a different network' };
   }
-  return status === 'healthy' ? { status: 'ok' } : { status: 'red', detail: 'RPC is not healthy' };
+  if (status !== 'healthy') return { status: 'red', detail: 'RPC is not healthy' };
+  // Without XLM for fees every tip would wait and then fail.
+  if (chain && (await chain.getOperatorFunds()) < LOW_FUNDS) {
+    return { status: 'red', detail: 'The operator account is almost out of XLM' };
+  }
+  return { status: 'ok' };
 }

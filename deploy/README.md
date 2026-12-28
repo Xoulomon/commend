@@ -17,13 +17,16 @@ railway environment edit \
   --service-config worker deploy.startCommand 'node apps/worker/main.ts'
 ```
 
+`ADDRESS_HEADER` names the header in which Railway puts the visitor's address. Without it all guests would look like one
+and share a single limit of 10 tips an hour.
+
 Both services get the same variables. Secrets go in through standard input, so none shows up in a process list:
 
 ```sh
 APP_URL=https://…
 for service in web worker; do
   railway variable set --skip-deploys --service $service \
-    APP_URL=$APP_URL ORIGIN=$APP_URL 'DATABASE_URL=${{Postgres.DATABASE_URL}}'
+    APP_URL=$APP_URL ORIGIN=$APP_URL ADDRESS_HEADER=x-real-ip 'DATABASE_URL=${{Postgres.DATABASE_URL}}'
   for name in SESSION_SECRET TOKEN_ENCRYPTION_KEY GITHUB_APP_ID GITHUB_APP_SLUG GITHUB_PRIVATE_KEY \
     GITHUB_WEBHOOK_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET TESTNET_CONTRACT_ID TESTNET_OPERATOR_SECRET; do
     node --env-file=.env -e 'process.stdout.write(process.env[process.argv[1]])' $name |

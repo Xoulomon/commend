@@ -19,6 +19,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
+import { formatAmount, UNIT } from './money.ts';
 import type { Currency, Env, Network, Networks } from './networks.ts';
 
 /** In the order of the contract's `Error` enum, which starts at 1. */
@@ -114,6 +115,11 @@ const LEDGERS_PER_DAY = 17_280;
 /** The contract's own rule: below a month of life, extend to four. */
 const EXTEND_BELOW = 30 * LEDGERS_PER_DAY;
 const EXTEND_TO = 120 * LEDGERS_PER_DAY;
+/** The contract's code costs about 24 XLM to renew for 90 days, and the contract itself bills that to
+ * whoever calls it in its last month. The weekly job gets there first, so it is never a tipper. */
+const RENEW_CONTRACT_DAYS = 45;
+/** No call here should cost more than 1 XLM, so a higher bill is a fault and nobody should sign it. */
+const MOST_FEE = 5n * UNIT;
 const MAX_KEYS = 200;
 const NO_HASH = '0'.repeat(64);
 
@@ -246,8 +252,10 @@ export function openChain(
     };
   }
 
-  /** The time of the newest ledger, by which the network judges time limits. */
-  const now = async () => Number((await ask(() => server.getLatestLedger())).closeTime);
+  /** The time of the newest ledger, by which the network judges time limits. Asking for a transaction
+   * that doesn't exist is the small way to learn it: `getLatestLedger` sends the whole ledger. */
+  const now = async () =>
+    Number((await ask(() => server.getTransaction(NO_HASH))).latestLedgerCloseTime);
 
   async function simulate(operation: xdr.Operation, source: Account, validUntil: number) {
     const draft = new TransactionBuilder(source, {
@@ -259,6 +267,8 @@ export function openChain(
       .build();
     const simulation = await upToDate(() => server.simulateTransaction(draft));
     if (rpc.Api.isSimulationError(simulation)) throw refusal(simulation, contractId);
+    const cost = BigInt(simulation.minResourceFee);
+    if (cost > MOST_FEE) throw new Error(`The fee would be ${formatAmount(cost)} XLM`);
     return { draft, simulation };
   }
 
@@ -311,6 +321,24 @@ export function openChain(
     const operation = new Contract(of).call(call, ...args);
     const { simulation } = await simulate(operation, new Account(operator.publicKey(), '0'), 0);
     return scValToNative(simulation.result!.retval);
+  }
+
+  /** The contract's own entry and its code, if their rent runs out before `days` have passed. */
+  async function contractKeysDue(days: number): Promise<xdr.LedgerKey[]> {
+    const instanceKey = contract.getFootprint();
+    const [instance] = (await entries([instanceKey])).entries;
+    const value = instance?.val.type === 'contractData' ? instance.val.value.val : null;
+    if (value?.type !== 'scvContractInstance') throw new Error('The contract is not on the ledger');
+    const { executable } = value.value;
+    if (executable.type !== 'contractExecutableWasm') throw new Error('The contract has no code');
+    const hash = executable.wasmHash;
+    const codeKey = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
+    const answer = await entries([instanceKey, codeKey]);
+    return answer.entries
+      .filter(
+        ({ liveUntilLedgerSeq: until }) => until! < answer.latestLedger + days * LEDGERS_PER_DAY,
+      )
+      .map(({ key }) => key);
   }
 
   const allowance = (owner: string, token: string) =>
@@ -405,13 +433,16 @@ export function openChain(
       return sign(rpc.assembleTransaction(draft, simulation).build(), validUntil);
     },
 
-    /** Prepares to lengthen the life of held tips and linked wallets that have under a month left.
-     * Null when there are none. */
+    /** Prepares to lengthen the life of held tips and linked wallets that have under a month left, and
+     * of the contract itself. Null when nothing is due. */
     async prepareExtension(tipIds: string[], githubIds: number[]): Promise<Prepared | null> {
       const { latest, entries } = await read([...tipIds.map(tipKey), ...githubIds.map(walletKey)]);
-      const due = entries
-        .filter(({ liveUntil }) => liveUntil !== undefined && liveUntil < latest + EXTEND_BELOW)
-        .slice(0, MAX_KEYS / 2);
+      const due = [
+        ...(await contractKeysDue(RENEW_CONTRACT_DAYS)),
+        ...entries
+          .filter(({ liveUntil }) => liveUntil !== undefined && liveUntil < latest + EXTEND_BELOW)
+          .map(({ key }) => key),
+      ].slice(0, MAX_KEYS / 2);
       if (due.length === 0) return null;
       const [account, time] = await Promise.all([operatorAccount(), now()]);
       const validUntil = time + VALID_SECONDS;
@@ -420,7 +451,7 @@ export function openChain(
         networkPassphrase: network.passphrase,
       })
         .addOperation(Operation.extendFootprintTtl({ extendTo: EXTEND_TO }))
-        .setSorobanData(new SorobanDataBuilder().setReadOnly(due.map(({ key }) => key)).build())
+        .setSorobanData(new SorobanDataBuilder().setReadOnly(due).build())
         .setTimebounds(0, validUntil)
         .build();
       const simulation = await ask(() => server.simulateTransaction(draft));
@@ -615,6 +646,18 @@ export function openChain(
 
     allowance,
 
+    /** What the operator can still spend, without the reserves it keeps for itself and for the wallets
+     * it set up. */
+    async getOperatorFunds(): Promise<bigint> {
+      const [entry] = (await entries([accountKey(operator.publicKey())])).entries;
+      if (entry?.val.type !== 'account') return 0n;
+      const { balance, numSubEntries, ext } = entry.val.value;
+      const v2 = ext.type === 'v1' && ext.v1.ext.type === 'v2' ? ext.v1.ext.v2 : null;
+      const lent = (v2?.numSponsoring ?? 0) - (v2?.numSponsored ?? 0);
+      const spendable = balance - (UNIT / 2n) * BigInt(2 + numSubEntries + lent);
+      return spendable > 0n ? spendable : 0n;
+    },
+
     /** Where the ledger is, and how fast it has been moving, for turning dates into ledgers. */
     async getPace(): Promise<{ ledger: number; closedAt: Date; secondsPerLedger: number }> {
       const answer = await ask(() => server.getTransaction(NO_HASH));
@@ -739,6 +782,23 @@ export function openChain(
     cancelRelink: (githubId: number) => contract.call('cancel_relink', u64(githubId)),
     finishRelink: (githubId: number) => contract.call('finish_relink', u64(githubId)),
   };
+}
+
+/** What it would cost to put a contract's code on the ledger. Needs no key and sends nothing. */
+export async function uploadCost(
+  { rpcUrl, passphrase }: Pick<Network, 'rpcUrl' | 'passphrase'>,
+  source: string,
+  wasm: Buffer,
+): Promise<bigint> {
+  const draft = new TransactionBuilder(new Account(source, '0'), {
+    ...{ fee: BASE_FEE, networkPassphrase: passphrase },
+  })
+    .addOperation(Operation.uploadContractWasm({ wasm }))
+    .setTimeout(VALID_SECONDS)
+    .build();
+  const simulation = await new rpc.Server(rpcUrl).simulateTransaction(draft);
+  if (rpc.Api.isSimulationError(simulation)) throw new Error(simulation.error);
+  return BigInt(simulation.minResourceFee);
 }
 
 /** The first line of a failed simulation is `HostError: Error(Contract, #9)`. A token's own error

@@ -38,7 +38,9 @@ export async function submitTips(context: Context, commandId: string): Promise<v
     const waiting = await db
       .select()
       .from(tips)
-      .where(and(eq(tips.commandId, commandId), eq(tips.state, 'submitting')))
+      .where(
+        and(eq(tips.network, network), eq(tips.commandId, commandId), eq(tips.state, 'submitting')),
+      )
       .orderBy(desc(tips.amount), asc(tips.id));
     if (waiting.length === 0) return;
 

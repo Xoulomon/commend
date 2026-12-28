@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { minimumTip, TESTNET_ESCROW_CAP, TESTNET_MAX_TIP } from '@commend/core/money';
+import { contractLimits } from '@commend/core/money';
 import type { Currency, Network } from '@commend/core/networks';
 import {
   Account,
@@ -138,15 +138,17 @@ export function openTestnet(network: Network) {
       return value as string;
     },
 
-    list: (contractId: string, admin: Keypair, { code, token }: Currency) =>
-      run(admin, [
+    list(contractId: string, admin: Keypair, { code, token }: Currency) {
+      const { minTip, maxTip, escrowCap } = contractLimits('testnet', code);
+      return run(admin, [
         new Contract(contractId).call(
           'set_token',
           address(token),
           xdr.ScVal.scvBool(true),
-          ...[minimumTip(code), TESTNET_MAX_TIP, TESTNET_ESCROW_CAP].map(i128),
+          ...[minTip, maxTip, escrowCap].map(i128),
         ),
-      ]),
+      ]);
+    },
 
     linkWallet: (contractId: string, operator: Keypair, githubId: number, wallet: Keypair) =>
       run(

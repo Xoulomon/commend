@@ -25,6 +25,20 @@ describe('networks', () => {
     });
   });
 
+  test('no key or contract may serve twice, and the error names only the variables', () => {
+    const twice = (one: string, other: string) =>
+      expect(() => loadNetworks({ ...MAINNET_ENV, [one]: 'S-same', [other]: 'S-same' })).toThrow(
+        `${one} and ${other} are the same. Each needs its own`,
+      );
+    twice('TESTNET_OPERATOR_SECRET', 'MAINNET_OPERATOR_SECRET');
+    twice('TESTNET_DEPOSIT_SECRET', 'MAINNET_OPERATOR_SECRET');
+    twice('MAINNET_OPERATOR_SECRET', 'MAINNET_DEPOSIT_SECRET');
+    const { MAINNET_CONTRACT_ID } = MAINNET_ENV;
+    expect(() =>
+      loadNetworks({ ...MAINNET_ENV, TESTNET_CONTRACT_ID: MAINNET_CONTRACT_ID }),
+    ).toThrow('TESTNET_CONTRACT_ID and MAINNET_CONTRACT_ID are the same');
+  });
+
   test('secrets never reach the network objects', () => {
     const loaded = JSON.stringify(loadNetworks(MAINNET_ENV));
     expect(loaded).not.toContain(MAINNET_ENV.MAINNET_OPERATOR_SECRET);

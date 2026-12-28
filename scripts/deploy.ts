@@ -1,30 +1,51 @@
 /**
- * Builds the tipjar, deploys it to testnet, lists the currencies with the limits in PRD section 6,
- * and reads everything back from the ledger.
+ * Builds the tipjar, deploys it, lists the currencies with the limits in PRD section 6, and reads
+ * everything back from the ledger.
  *
- *   node scripts/deploy.ts                  the real contract
+ *   node scripts/deploy.ts                  to testnet
  *   node scripts/deploy.ts --short-expiry   a test build whose tips expire after 60 seconds
  *
- * Needs the Stellar CLI and two identities in .stellar-keys: commend-admin and commend-operator.
+ * Mainnet takes three steps, because the admin key never touches this machine:
+ *
+ *   node scripts/deploy.ts --mainnet --admin G…                  shows the cost and sends nothing
+ *   node scripts/deploy.ts --mainnet --admin G… --send           deploys, and prints what the admin runs
+ *   node scripts/deploy.ts --mainnet --admin G… --check C…       compares every setting with the PRD
+ *
+ * Needs the Stellar CLI and, in .stellar-keys, commend-admin and commend-operator for testnet or
+ * commend-mainnet-operator and commend-mainnet-deposit. MAINNET_RPC_URL can replace the public RPC.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { minimumTip, TESTNET_ESCROW_CAP, TESTNET_MAX_TIP } from '../packages/core/money.ts';
-import { explorerUrl, loadNetworks } from '../packages/core/networks.ts';
+import { uploadCost } from '../packages/core/chain.ts';
+import { contractLimits, formatAmount } from '../packages/core/money.ts';
+import {
+  explorerUrl,
+  loadNetworks,
+  MAINNET,
+  MAINNET_PUBLIC_RPC,
+} from '../packages/core/networks.ts';
 
 const root = join(import.meta.dirname, '..');
 const keys = join(root, '.stellar-keys');
-const network = loadNetworks({}).testnet;
-const connection = [
-  ...['--config-dir', keys],
-  ...['--rpc-url', network.rpcUrl, '--network-passphrase', network.passphrase],
-];
-const { values: options } = parseArgs({ options: { 'short-expiry': { type: 'boolean' } } });
+const { values: options } = parseArgs({
+  options: {
+    ...{ mainnet: { type: 'boolean' }, send: { type: 'boolean' }, check: { type: 'string' } },
+    ...{ admin: { type: 'string' }, 'short-expiry': { type: 'boolean' } },
+  },
+});
+const isMainnet = options.mainnet ?? false;
 const shortExpiry = options['short-expiry'] ?? false;
+if (isMainnet && shortExpiry) throw new Error('The short-expiry build is only for testnet');
+
+const network = isMainnet
+  ? { ...MAINNET, rpcUrl: process.env.MAINNET_RPC_URL || MAINNET_PUBLIC_RPC }
+  : loadNetworks({}).testnet;
+const connection = ['--rpc-url', network.rpcUrl, '--network-passphrase', network.passphrase];
+const local = ['--config-dir', keys, ...connection];
 
 /** Returns what the command printed, and the hash of the last transaction it sent. */
 function stellar(...args: string[]): { output: string; hash: string | undefined } {
@@ -49,15 +70,20 @@ function build(): { wasm: string; hash: string; size: number } {
   const marked = stellar('contract', 'info', 'meta', '--wasm', wasm).output.includes('test_build');
   if (marked !== shortExpiry) throw new Error('The build has the wrong tip expiry');
   const code = readFileSync(wasm);
+  if (isMainnet && !code.equals(readFileSync(join(root, 'contracts/tipjar/tipjar.wasm')))) {
+    throw new Error('This build is not the committed one, which is what was proven on testnet');
+  }
   return { wasm, hash: createHash('sha256').update(code).digest('hex'), size: code.length };
 }
 
-function invoke(contract: string, ...call: string[]) {
-  return stellar(
-    ...['contract', 'invoke', '--id', contract, '--source', 'commend-admin', ...connection],
-    ...['--', ...call],
+/** Reads only, so any account may be the source. */
+const read = (contract: string, source: string, ...call: string[]) =>
+  JSON.parse(
+    stellar(
+      ...['contract', 'invoke', '--id', contract, '--source-account', source, '--send', 'no'],
+      ...[...local, '--', ...call],
+    ).output,
   );
-}
 
 function expect(what: string, actual: unknown, expected: unknown) {
   if (!isDeepStrictEqual(actual, expected)) {
@@ -66,56 +92,78 @@ function expect(what: string, actual: unknown, expected: unknown) {
   console.log(`  ${what}: ${JSON.stringify(actual)}`);
 }
 
+const setToken = ({ code, token }: { code: string; token: string }) => {
+  const { minTip, maxTip, escrowCap } = contractLimits(network.name, code);
+  return [
+    ...['set_token', '--token', token, '--enabled', 'true', '--min_tip', `${minTip}`],
+    ...['--max_tip', `${maxTip}`, '--escrow_cap', `${escrowCap}`],
+  ];
+};
+
+function readBack(contract: string, admin: string, operator: string, hash: string) {
+  console.log('Read back from the ledger:');
+  const onChain = stellar('contract', 'info', 'hash', '--contract-id', contract, ...connection);
+  expect('code', onChain.output, hash);
+  expect('roles', read(contract, operator, 'get_config'), { admin, operator, paused: false });
+  for (const { code, token } of network.currencies) {
+    const { minTip, maxTip, escrowCap } = contractLimits(network.name, code);
+    const listed = read(contract, operator, 'get_token', '--token', token);
+    if (!listed) throw new Error(`${code} isn't listed yet`);
+    const { escrowed, ...limits } = listed as Record<string, unknown>;
+    expect(code, limits, {
+      ...{ enabled: true, escrow_cap: `${escrowCap}` },
+      ...{ max_tip: `${maxTip}`, min_tip: `${minTip}` },
+    });
+    console.log(`    held now: ${formatAmount(BigInt(escrowed as string))}`);
+  }
+  console.log(explorerUrl(network.name, 'contract', contract));
+}
+
 const address = (name: string) => stellar('keys', 'address', name, '--config-dir', keys).output;
-const admin = address('commend-admin');
-const operator = address('commend-operator');
+const operatorKey = isMainnet ? 'commend-mainnet-operator' : 'commend-operator';
+const operator = address(operatorKey);
+const admin = isMainnet ? (options.admin ?? '') : address('commend-admin');
+if (!/^G[A-Z2-7]{55}$/.test(admin)) throw new Error('--admin has to be a G… address');
+if (isMainnet && [operator, address('commend-mainnet-deposit')].includes(admin)) {
+  throw new Error('The admin has to be a key of its own, kept off this machine');
+}
 
 const { wasm, hash, size } = build();
 console.log(`Built ${hash}, ${size} bytes${shortExpiry ? ', TEST BUILD' : ''}`);
 
-const deployed = stellar(
-  ...['contract', 'deploy', '--wasm', wasm, '--source', 'commend-admin', ...connection],
-  ...['--', '--admin', admin, '--operator', operator],
-);
-const contract = deployed.output;
-console.log(`Deployed ${contract} in ${deployed.hash}`);
-
-const limits = network.currencies.map(({ code, token }) => ({
-  code,
-  token,
-  min: minimumTip(code),
-}));
-for (const { code, token, min } of limits) {
-  const { hash } = invoke(
-    ...([contract, 'set_token', '--token', token, '--enabled', 'true'] as const),
-    ...[
-      '--min_tip',
-      `${min}`,
-      '--max_tip',
-      `${TESTNET_MAX_TIP}`,
-      '--escrow_cap',
-      `${TESTNET_ESCROW_CAP}`,
-    ],
+if (options.check) {
+  readBack(options.check, admin, operator, hash);
+} else if (isMainnet && !options.send) {
+  const cost = await uploadCost(network, operator, readFileSync(wasm));
+  console.log(
+    `Uploading the code would cost ${formatAmount(cost)} XLM, nearly all of it 120 days of rent`,
   );
-  console.log(`Listed ${code} in ${hash}`);
+  console.log(`Would deploy from ${operator}\nwith admin ${admin}. Nothing was sent.`);
+} else {
+  const deployed = stellar(
+    ...['contract', 'deploy', '--wasm', wasm, '--source', operatorKey, ...local],
+    ...['--', '--admin', admin, '--operator', operator],
+  );
+  const contract = deployed.output;
+  console.log(`Deployed ${contract} in ${deployed.hash}`);
+  console.log(`${network.name.toUpperCase()}_CONTRACT_ID=${contract}`);
+  if (isMainnet) {
+    console.log('\nNow the admin runs these, with the name or address of the admin key:');
+    for (const currency of network.currencies) {
+      const quoted = connection.map((part) => (part.includes(' ') ? `'${part}'` : part));
+      console.log(
+        `\nstellar contract invoke --id ${contract} --source-account ADMIN ${quoted.join(' ')} \\\n` +
+          `  -- ${setToken(currency).join(' ')}`,
+      );
+    }
+  } else {
+    for (const currency of network.currencies) {
+      const { hash } = stellar(
+        ...['contract', 'invoke', '--id', contract, '--source', 'commend-admin', ...local, '--'],
+        ...setToken(currency),
+      );
+      console.log(`Listed ${currency.code} in ${hash}`);
+    }
+    readBack(contract, admin, operator, hash);
+  }
 }
-
-console.log('Read back from the ledger:');
-const onChain = stellar('contract', 'info', 'hash', '--contract-id', contract, ...connection);
-expect('code', onChain.output, hash);
-expect('roles', JSON.parse(invoke(contract, 'get_config').output), {
-  admin,
-  operator,
-  paused: false,
-});
-for (const { code, token, min } of limits) {
-  expect(code, JSON.parse(invoke(contract, 'get_token', '--token', token).output), {
-    enabled: true,
-    escrow_cap: `${TESTNET_ESCROW_CAP}`,
-    escrowed: '0',
-    max_tip: `${TESTNET_MAX_TIP}`,
-    min_tip: `${min}`,
-  });
-}
-console.log(explorerUrl('testnet', 'contract', contract));
-if (!shortExpiry) console.log(`TESTNET_CONTRACT_ID=${contract}`);

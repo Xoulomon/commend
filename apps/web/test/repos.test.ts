@@ -15,14 +15,15 @@ let change: (body: object, isSignedIn?: boolean) => Promise<{ status: number; co
 
 beforeAll(async () => {
   db = await createTestDb();
-  const contract = loadNetworks({}).testnet.currencies[0]!.token;
+  // Any two contracts will do, but one can't serve both networks.
+  const [contract, other] = loadNetworks({}).testnet.currencies.map(({ token }) => token);
   const secret = () => Keypair.random().secret();
   Object.assign(process.env, {
     ...{ APP_URL: 'http://localhost:3000', DEMO: '', TESTNET_CONTRACT_ID: contract },
     ...{ TESTNET_OPERATOR_SECRET: secret(), TESTNET_DEPOSIT_SECRET: secret() },
     // Settings only: this endpoint never talks to a network.
     ...{ MAINNET_RPC_URL: 'http://127.0.0.1:9', MAINNET_HORIZON_URL: 'http://127.0.0.1:9' },
-    ...{ MAINNET_CONTRACT_ID: contract, MAINNET_OPERATOR_SECRET: secret() },
+    ...{ MAINNET_CONTRACT_ID: other, MAINNET_OPERATOR_SECRET: secret() },
     ...{ MAINNET_DEPOSIT_SECRET: secret() },
     DATABASE_URL: `${process.env.TEST_POSTGRES}/${db.$client.options.database}`,
   });
