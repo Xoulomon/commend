@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { MuxedAccount } from '@stellar/stellar-sdk';
+import { Keypair, MuxedAccount } from '@stellar/stellar-sdk';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { muxedAddress, paymentLink } from '../deposits.ts';
 import { readPayments } from '../horizon.ts';
@@ -9,8 +9,7 @@ import { loadNetworks } from '../networks.ts';
 
 const { testnet } = loadNetworks({});
 const usdc = testnet.currencies.find(({ code }) => code === 'USDC')!;
-const US = 'GCALNQQBXAPZ2WIRSDDBMSTAKCUH5SG6U76YBFLQLIXJTF7FE5AX7AOO';
-const PAYER = 'GC2P55NDW33JPXM3YYHFQ6YX4AGEQSLYJIH4AL3XFNMU6QQLYT3UM6UB';
+const [US, PAYER] = [Keypair.random().publicKey(), Keypair.random().publicKey()];
 
 test('the payment link is encoded as SEP-7 says', () => {
   const to = { address: US, memo: '123456789012' };

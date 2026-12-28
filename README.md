@@ -6,8 +6,8 @@ A maintainer comments `/tip @alice 5 USDC` on GitHub. Commend checks that Alice 
 thread, then pays her on Stellar from the maintainer's own wallet, inside limits a contract enforces.
 
 **Status:** the contract and the worker behind it work on testnet, with transactions listed in
-[docs/PROOF.md](docs/PROOF.md). The GitHub bot is built and tested against a simulated GitHub. The website doesn't
-exist yet, so the links in the bot's replies lead nowhere for now. [PRD.md](PRD.md) is the
+[docs/PROOF.md](docs/PROOF.md). The GitHub bot is built and tested against a simulated GitHub. The website
+runs in the demo, where a tip can also be paid by QR code from any Stellar wallet. [PRD.md](PRD.md) is the
 full plan, [requirements.json](requirements.json) shows what is proven.
 
 ## How to run
@@ -34,11 +34,13 @@ pnpm install
 pnpm check         # format, lint, types
 pnpm test          # starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
+pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
 pnpm recount       # deletes the indexed events, reads them again and compares the totals
 cargo test --manifest-path contracts/tipjar/Cargo.toml
 scripts/ci.sh      # everything CI runs
 node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back
+node --env-file=.env apps/worker/trustlines.ts testnet   # what the deposit account still needs for QR tips
 ```
 
 To run the parts by hand, copy `.env.example` to `.env`, then:

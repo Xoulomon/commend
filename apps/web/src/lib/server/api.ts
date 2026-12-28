@@ -1,4 +1,5 @@
 import { Refused } from '@commend/core/chain';
+import { messageOf } from '@commend/core/db';
 import type { NetworkName } from '@commend/core/networks';
 import { StrKey } from '@stellar/stellar-sdk';
 import { isHttpError, json } from '@sveltejs/kit';
@@ -11,11 +12,8 @@ export const refuse = (status: number, code: string, message: string) =>
 /** The caller sent something that a correct page never would. */
 class BadRequest extends Error {}
 
-/** A failed query's own message lists its parameters, which can be private. Its cause doesn't. */
-export function logError(where: string, error: unknown): void {
-  const { cause = error } = (error ?? {}) as { cause?: unknown };
-  console.error(`${where}:`, cause instanceof Error ? cause.message : cause);
-}
+export const logError = (where: string, error: unknown) =>
+  console.error(`${where}:`, messageOf(error));
 
 /** Runs one endpoint, and turns whatever stops it into `{ code, message }`. */
 export async function answer(

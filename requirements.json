@@ -244,8 +244,20 @@
     "status": "passing",
     "evidence": "Tests: webhooks.test.ts 'an installation brings its repositories, on testnet with XLM', 'repositories can be added, removed and uninstalled, and keep their settings'"
   },
-  { "id": "GH-7", "priority": "P1", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "GH-8", "priority": "P1", "phase": 3, "status": "todo", "evidence": "" },
+  {
+    "id": "GH-7",
+    "priority": "P1",
+    "phase": 3,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "GH-8",
+    "priority": "P1",
+    "phase": 3,
+    "status": "todo",
+    "evidence": ""
+  },
   {
     "id": "WEB-1",
     "priority": "P0",
@@ -351,38 +363,242 @@
     "status": "passing",
     "evidence": "journeys.spec.ts A and D type /tip into the practice thread, through the signed webhook. Hashes in docs/PROOF.md"
   },
-  { "id": "QR-1", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
-  { "id": "QR-2", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
-  { "id": "QR-3", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
-  { "id": "QR-4", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
-  { "id": "QR-5", "priority": "P0", "phase": 5, "status": "todo", "evidence": "" },
-  { "id": "QR-6", "priority": "P1", "phase": 5, "status": "todo", "evidence": "" },
-  { "id": "LB-1", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-2", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-3", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-4", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-5", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-6", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-7", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "LB-8", "priority": "P0", "phase": 6, "status": "todo", "evidence": "" },
-  { "id": "EXT-1", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-2", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-3", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-4", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-5", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-6", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-7", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-8", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-9", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-10", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "EXT-11", "priority": "P1", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "MN-1", "priority": "P0", "phase": 8, "status": "todo", "evidence": "" },
-  { "id": "MN-2", "priority": "P0", "phase": 8, "status": "todo", "evidence": "" },
-  { "id": "MN-3", "priority": "P0", "phase": 8, "status": "todo", "evidence": "" },
-  { "id": "MN-4", "priority": "P1", "phase": 8, "status": "todo", "evidence": "" },
-  { "id": "REL-1", "priority": "P0", "phase": 9, "status": "todo", "evidence": "" },
-  { "id": "REL-2", "priority": "P0", "phase": 9, "status": "todo", "evidence": "" },
-  { "id": "REL-3", "priority": "P0", "phase": 7, "status": "todo", "evidence": "" },
-  { "id": "REL-4", "priority": "P0", "phase": 9, "status": "todo", "evidence": "" },
-  { "id": "REL-5", "priority": "P0", "phase": 9, "status": "todo", "evidence": "" }
+  {
+    "id": "QR-1",
+    "priority": "P0",
+    "phase": 5,
+    "status": "todo",
+    "evidence": "Code read back from the screen and each field copied (qr.spec.ts C); encoding in packages/core/test/deposits.test.ts 'the payment link is encoded as SEP-7 says'. Not yet scanned by a real phone wallet"
+  },
+  {
+    "id": "QR-2",
+    "priority": "P0",
+    "phase": 5,
+    "status": "passing",
+    "evidence": "qr.spec.ts 'C: a guest pays by QR code, with the name hidden': waiting to paid with no reload. pnpm test:deposits: paid while the worker was off, exactly one tip each. Hashes in docs/PROOF.md, 'QR tips'"
+  },
+  {
+    "id": "QR-3",
+    "priority": "P0",
+    "phase": 5,
+    "status": "passing",
+    "evidence": "apps/worker/test/deposits.test.ts, 'PRD section 6, QR cases', one test or more per row; qr.spec.ts 'a wrong amount is explained, and a payment without a memo is only recorded'. Hashes in docs/PROOF.md"
+  },
+  {
+    "id": "QR-4",
+    "priority": "P0",
+    "phase": 5,
+    "status": "passing",
+    "evidence": "qr.spec.ts 'a hidden QR tip from someone signed in shows no account anywhere' searches every table, the page, its data, the API, the live stream and the home page; jobs.test.ts 'a failed query is logged without its parameters'. The leaderboard doesn't exist until phase 6"
+  },
+  {
+    "id": "QR-5",
+    "priority": "P0",
+    "phase": 5,
+    "status": "passing",
+    "evidence": "deposits.test.ts 'the refund address is the one that was typed, or none'; qr.spec.ts C: skipping it says the tip stays available; docs/screens/clay-tip-by-qr-1280.png"
+  },
+  {
+    "id": "QR-6",
+    "priority": "P1",
+    "phase": 5,
+    "status": "cut",
+    "evidence": "Tried on testnet: the ID reaches only the token's event, which the contract can't read, so it can't tell whose money arrived. Hash in docs/PROOF.md, 'Paying the contract directly'"
+  },
+  {
+    "id": "LB-1",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-2",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-3",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-4",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-5",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-6",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-7",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "LB-8",
+    "priority": "P0",
+    "phase": 6,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-1",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-2",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-3",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-4",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-5",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-6",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-7",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-8",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-9",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-10",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "EXT-11",
+    "priority": "P1",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "MN-1",
+    "priority": "P0",
+    "phase": 8,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "MN-2",
+    "priority": "P0",
+    "phase": 8,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "MN-3",
+    "priority": "P0",
+    "phase": 8,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "MN-4",
+    "priority": "P1",
+    "phase": 8,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "REL-1",
+    "priority": "P0",
+    "phase": 9,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "REL-2",
+    "priority": "P0",
+    "phase": 9,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "REL-3",
+    "priority": "P0",
+    "phase": 7,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "REL-4",
+    "priority": "P0",
+    "phase": 9,
+    "status": "todo",
+    "evidence": ""
+  },
+  {
+    "id": "REL-5",
+    "priority": "P0",
+    "phase": 9,
+    "status": "todo",
+    "evidence": ""
+  }
 ]

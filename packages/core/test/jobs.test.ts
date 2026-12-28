@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import type { Db } from '../db.ts';
+import { messageOf, type Db } from '../db.ts';
 import { claimJob, enqueue, finishJob, repeatJob, retryJob, withLease } from '../jobs.ts';
 import { jobs } from '../schema.ts';
 import { createTestDb } from './postgres.ts';
@@ -97,4 +97,13 @@ test('a recurring job comes back with its count reset', async () => {
   await repeatJob(db, job, 60);
   expect(await db.select().from(jobs)).toMatchObject([{ attempts: 0, lockedUntil: null }]);
   expect(await secondsTo('run_at')).toBeCloseTo(60, 0);
+});
+
+test("a failed query is logged without its parameters, which can lead to a hidden tip's payer", async () => {
+  const error: Error = await db.execute(sql`select ${'123456789012'} from nowhere`).then(
+    () => expect.unreachable(),
+    (reason) => reason,
+  );
+  expect(error.message).toContain('123456789012');
+  expect(messageOf(error)).toBe('Failed query: relation "nowhere" does not exist');
 });

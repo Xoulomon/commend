@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
-import type { Db, Tx } from './db.ts';
+import { messageOf, type Db, type Tx } from './db.ts';
 import type { NetworkName } from './networks.ts';
 import { jobs } from './schema.ts';
 
@@ -110,7 +110,7 @@ export async function withLease<T>(db: Db, job: Job, work: () => Promise<T>): Pr
         .set({ lockedUntil: inSeconds(LEASE_SECONDS) })
         .where(held(job))
         // The next renewal tries again, and every job is safe to run twice.
-        .catch((error: Error) => console.error(`Lease of ${job.kind}:`, error.message));
+        .catch((error) => console.error(`Lease of ${job.kind}:`, messageOf(error)));
     },
     (LEASE_SECONDS * 1000) / 3,
   );

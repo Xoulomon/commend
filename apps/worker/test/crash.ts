@@ -19,7 +19,15 @@ import { receiveComment, verifyCommand } from '@commend/core/commands';
 import { connect } from '@commend/core/db';
 import { UNIT } from '@commend/core/money';
 import { loadNetworks } from '@commend/core/networks';
-import { commands, jobs, repos, submissions, tabs, tips } from '@commend/core/schema';
+import {
+  commands,
+  installations,
+  jobs,
+  repos,
+  submissions,
+  tabs,
+  tips,
+} from '@commend/core/schema';
 import startPostgres, { createTestDb } from '../../../packages/core/test/postgres.ts';
 import { fakeGitHub, people, samplePullRequest, sampleRepo } from '@commend/fixtures/github';
 
@@ -117,6 +125,10 @@ async function testStop(stop: string, wallet: Keypair) {
     await db
       .insert(tabs)
       .values({ network: 'testnet', ownerAddress: tipper.publicKey(), currency: 'XLM', ...tab });
+    const { installationId, owner } = sampleRepo;
+    await db
+      .insert(installations)
+      .values({ githubInstallationId: installationId, accountLogin: owner });
     const [repo] = await db
       .insert(repos)
       .values({ ...sampleRepo, isPrivate: false })

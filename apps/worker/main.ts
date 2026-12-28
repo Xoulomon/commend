@@ -1,6 +1,6 @@
 import { openChains } from '@commend/core/chain';
 import { loadConfig } from '@commend/core/config';
-import { connect } from '@commend/core/db';
+import { connect, messageOf } from '@commend/core/db';
 import type { GitHub } from '@commend/core/github';
 import { beat, HEARTBEAT_MS } from '@commend/core/health';
 import { appGitHub } from '@commend/core/octokit';
@@ -22,7 +22,7 @@ async function heartbeat(): Promise<void> {
       await beat(db);
     } catch (error) {
       // Postgres may be restarting. /healthz turns red by itself if this goes on.
-      console.error('Heartbeat failed:', error instanceof Error ? error.message : error);
+      console.error('Heartbeat failed:', messageOf(error));
     }
     await pause(HEARTBEAT_MS, stop.signal);
   }

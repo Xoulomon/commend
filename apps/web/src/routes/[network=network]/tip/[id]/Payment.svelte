@@ -41,6 +41,8 @@
           </p>
         </div>
       {:else}
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- opens a wallet -->
+        <a class="button primary here" href={payment.link}>Open a wallet on this phone</a>
         <svg
           viewBox="0 0 {qr.size} {qr.size}"
           role="img"
@@ -108,7 +110,7 @@
     </dl>
     {#if !isLate}
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- opens a wallet -->
-      <a class="button" href={payment.link}>Open a wallet on this device</a>
+      <a class="button elsewhere" href={payment.link}>Open a wallet on this device</a>
     {/if}
     <div class="stack small">
       {#if !isLate}
@@ -163,6 +165,22 @@
     max-width: 480px;
     margin-inline: auto;
     fill: var(--ink);
+  }
+  /* Nobody can scan the screen they are holding. */
+  .here {
+    display: flex;
+    margin-top: 16px;
+  }
+  .elsewhere {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .here {
+      display: none;
+    }
+    .elsewhere {
+      display: inline-flex;
+    }
   }
   .late {
     display: grid;

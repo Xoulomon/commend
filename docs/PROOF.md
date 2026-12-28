@@ -153,3 +153,36 @@ Account `GB7SYBJ6GDHLOY7UXB3DVAGIM2TA3J42DOCQDSOIOWO53CLR5FJYMJYX`. The RPC had 
 
 The same calls made without a browser, against the contract at the top of this file: ask for the 48-hour switch
 [`b55d3c84a7`](https://stellar.expert/explorer/testnet/tx/b55d3c84a740eb752c6e58f343b0a337a13b1b5bef067cff400eea11f7950b3a), and cancel it [`6cd9bc5282`](https://stellar.expert/explorer/testnet/tx/6cd9bc528227df4d06a62d9848b69550d40aeddc11de83865a71ea42d3e32da5). Finishing one takes 48 hours and wasn't run.
+
+## QR tips, 28 December 2026
+
+SDK keys paid these. **No phone wallet has paid one yet.**
+
+### Paid while the worker was off
+
+`pnpm test:deposits` sent six deposits with no worker running, and nothing was recorded. It started the worker, killed it once
+all were paid, erased its saved position and started it again, so it read every deposit twice.
+
+| Deposit                     | Transaction                                                                                                                 | Tips                                                                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Payment                     | [`eda059b1ee`](https://stellar.expert/explorer/testnet/tx/eda059b1ee0ef5258b86cb5ca40697c052c0b0d09a610baf98eae2d4b02c62e0) | 1: [`f7a308cbaa`](https://stellar.expert/explorer/testnet/tx/f7a308cbaa0dff48a9f4652a6ec12381866eb6e6d258fdaf8680147d15996441) |
+| Path payment, exact receive | [`e4a468fcf4`](https://stellar.expert/explorer/testnet/tx/e4a468fcf431fa91e6f36e0ed549ea89618fa5cf2f8e7e89f5cb91e93f7c3769) | 1: [`33e8af6ff0`](https://stellar.expert/explorer/testnet/tx/33e8af6ff0c1ee3b6de83c376d5ff9f1e499e3384fbb78e9069b28f4d84c7a7a) |
+| Path payment, exact send    | [`c058fbe6a6`](https://stellar.expert/explorer/testnet/tx/c058fbe6a6edb7e537197f946c2f6071e7a653dfd58228e3d65d64308a0b7725) | 1: [`21f50b5027`](https://stellar.expert/explorer/testnet/tx/21f50b50274acc453fbe4b5567dc86df1a347ccd1be6086841b132ca83c4bbb5) |
+| Payment to the address code | [`741994d0a6`](https://stellar.expert/explorer/testnet/tx/741994d0a63a8f4fd2d8ec9d96049540157637688ef713fe527dd071d47ca5ee) | 1: [`c0631df1d8`](https://stellar.expert/explorer/testnet/tx/c0631df1d87732edb4b88506fcd6797034aac3f0a1ca6686cfe113fe5cea43a7) |
+| Contract transfer           | [`c54cdb4721`](https://stellar.expert/explorer/testnet/tx/c54cdb4721e54d575daf2afb102a1c189ea48b6a75483c7b4eea8852d0795e69) | 1: [`5e2fc97b65`](https://stellar.expert/explorer/testnet/tx/5e2fc97b65946c013ed407ac3deda082da44385fe164c0a91c56a2d34075b0c9) |
+| Payment without a memo      | [`1f68d70b16`](https://stellar.expert/explorer/testnet/tx/1f68d70b1632d3d046de6e16e0a566a156cc08126d88589526032a9b877de852) | 0, recorded as unmatched                                                                                                       |
+
+### From the page
+
+In the browser tests, what the code on the screen says is read back from its picture, and then paid.
+
+- A guest, name hidden, 5 XLM by path payment: [`778487ced8`](https://stellar.expert/explorer/testnet/tx/778487ced865d1b04950277272281ecf06c69030c4f5ab8959d54867db37df33)
+- 5 TUSD to the address code: [`7389900eaa`](https://stellar.expert/explorer/testnet/tx/7389900eaac61b928c4b20161b9ce61c732698888456846783b005b462911e08)
+- 0.05 XLM, below the minimum: [`0be95af439`](https://stellar.expert/explorer/testnet/tx/0be95af439ecc427a069192a8dda7b7e6e226d07dee779410a1d4a6c52f98a5e). No tip; the page explains it
+- No memo: [`211371e950`](https://stellar.expert/explorer/testnet/tx/211371e9504a786db332875543d79c43dc88a21f2a3e1999662bd60db01ce08e). No tip
+- After the code expired, 3 XLM where 2 were asked for: [`cfe0ed86e8`](https://stellar.expert/explorer/testnet/tx/cfe0ed86e80d7144391a9961e81d80065a8c2ef18fef8dfe4037acabc9fb8bda). A tip of 3 XLM
+
+### Paying the contract directly (cut)
+
+A transfer to the contract's `W…` address with an ID: [`8b16d72909`](https://stellar.expert/explorer/testnet/tx/8b16d729096f9dee9794b347a7e3c5a04908db864b5f402aaae868848f1502c4). The contract's balance rose by 5 XLM, the ID
+appeared only in the token's event, and the tipjar recorded nothing. See PRD section 6.

@@ -65,8 +65,8 @@ async function dump(): Promise<{ table: string; row: string }[]> {
 
 test('C: a guest pays by QR code, with the name hidden', async ({ page }) => {
   const payer = await newPayer();
-  const refund = payer.publicKey();
-  const show = await ask(page, 'tunde', '5', 'XLM', `${refund.slice(0, -1)}A`);
+  const typo = payer.publicKey().replace(/.$/, (last) => (last === 'A' ? 'B' : 'A'));
+  const show = await ask(page, 'tunde', '5', 'XLM', typo);
   await expect(page.getByRole('switch', { name: 'Hide my name' })).toBeChecked();
   await page.getByRole('button', { name: 'Show the QR code' }).click();
   await expect(page.getByRole('alert')).toContainText('not a Stellar account address');
@@ -78,10 +78,17 @@ test('C: a guest pays by QR code, with the name hidden', async ({ page }) => {
   await expect(main(page)).toContainText('stays available to @tunde');
   await shoot(page, 'clay-qr-waiting');
 
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { destination, amount } = fieldsOf(link);
+  for (const [what, value] of Object.entries({ memo, amount, address: destination })) {
+    await page.getByRole('button', { name: `Copy ${what}` }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(value);
+  }
+
   await page.getByRole('button', { name: 'Show an address code' }).click();
   await expect(main(page)).toContainText('Enter 5 XLM yourself.');
   const address = await scan(code(page));
-  expect(address).toBe(muxedAddress(fieldsOf(link).destination!, memo));
+  expect(address).toBe(muxedAddress(destination!, memo));
   await shoot(page, 'clay-qr-address-code');
 
   const paid = await payLink(payer, link, { asPath: true });
@@ -125,22 +132,26 @@ test('a hidden QR tip from someone signed in shows no account anywhere', async (
     .where(eq(deposits.matchedTipId, id));
   const accounts = [ada!.id, `${people.ada.id}`, wallet, payer.publicKey()];
 
-  const rows = await dump();
+  const mine = async () => {
+    const rows = await dump();
+    const ids = [id, tip!.commandId, tip!.submissionId!, tip!.chainTipId!];
+    return { rows, own: rows.filter(({ row }) => ids.some((each) => row.includes(each))) };
+  };
+  // Everywhere this tip has left a trace, once the indexer has seen it too.
+  const TABLES = [
+    ...['tips', 'commands', 'submissions', 'tip_events'],
+    ...['deposit_requests', 'deposits', 'chain_events'],
+  ];
+  await expect
+    .poll(async () => (await mine()).own.map(({ table }) => table))
+    .toEqual(expect.arrayContaining(TABLES));
+  const { rows, own } = await mine();
   expect(rows.filter(({ row }) => row.includes(payer.publicKey()))).toEqual([]);
-  const own = rows.filter(({ row }) =>
-    [id, tip!.commandId, tip!.submissionId!, tip!.chainTipId!].some((each) => row.includes(each)),
-  );
-  expect(new Set(own.map(({ table }) => table))).toEqual(
-    new Set([
-      ...['tips', 'commands', 'submissions', 'tip_events'],
-      ...['deposit_requests', 'deposits', 'chain_events'],
-    ]),
-  );
   for (const { table, row } of own) {
     for (const account of accounts) expect(row, table).not.toContain(account);
   }
 
-  // Someone else looks. Ada also tipped nobody here by name, so "ada" must not turn up either.
+  // Someone else looks.
   const stranger = await page.context().browser()!.newContext();
   const get = async (path: string) =>
     (await stranger.request.get(new URL(path, page.url()).href)).text();
@@ -150,7 +161,6 @@ test('a hidden QR tip from someone signed in shows no account anywhere', async (
     api: await get(`/api/testnet/tips/${id}`),
     stream: live.join('\n'),
   };
-  await stranger.close();
   expect(pages.receipt).toContain('Anonymous');
   expect(JSON.parse(pages.api).tip).toMatchObject({ from: null, isHidden: true });
   const secrets = [...accounts, fieldsOf(link).memo!, ...operationIds.map((each) => each.id)];
@@ -158,6 +168,7 @@ test('a hidden QR tip from someone signed in shows no account anywhere', async (
     for (const secret of [...secrets, 'ada']) expect(text, name).not.toContain(secret);
   }
   const home = await get('/testnet');
+  await stranger.close();
   for (const secret of [payer.publicKey(), ada!.id, fieldsOf(link).memo!]) {
     expect(home).not.toContain(secret);
   }

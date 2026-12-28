@@ -2,8 +2,11 @@
  * accessibility scan of each. Clay is the demo. Grass is the look-only site from stack.ts, whose
  * "mainnet" is the demo's contract on testnet, because nothing is on mainnet yet. */
 import { readFileSync } from 'node:fs';
+import { randomInt } from 'node:crypto';
 import { join } from 'node:path';
 import { connect as connectDb } from '@commend/core/db';
+import { commands, depositRequests, repos, tips } from '@commend/core/schema';
+import { people } from '@commend/fixtures/github';
 import { expect, test, type Page } from '@playwright/test';
 import { sql } from 'drizzle-orm';
 import { shoot } from './shoot.ts';
@@ -139,6 +142,33 @@ test('grass', async ({ page }) => {
     join copied on copied.comment_id = commands.comment_id + 100000
       and copied.command_index = commands.command_index
     where tips.state in ('held', 'paid') on conflict do nothing`);
+  // Two QR tips that no worker will touch: one to be paid, and one the contract won't take yet.
+  const [repo] = await db.select().from(repos);
+  const mainnet = { network: 'mainnet' as const };
+  const [waiting, stuck] = await Promise.all(
+    (['awaiting_deposit', 'submitting'] as const).map(async (state) => {
+      const [command] = await db
+        .insert(commands)
+        .values({
+          ...{ ...mainnet, source: 'qr', repoId: repo!.id, threadNumber: 42, target: '@tunde' },
+          ...{ currency: 'USDC', total: 5_0000000n },
+        })
+        .returning();
+      const [tip] = await db
+        .insert(tips)
+        .values({
+          ...{ ...mainnet, commandId: command!.id, hidden: true, state, amount: 5_0000000n },
+          ...{ receiverGithubId: people.tunde.id, reason: 'Opened #42' },
+          errorCode: state === 'submitting' ? 'Paused' : null,
+        })
+        .returning();
+      await db.insert(depositRequests).values({
+        ...{ ...mainnet, tipId: tip!.id, memo: `${randomInt(10 ** 11, 10 ** 12)}` },
+        ...{ expectedAmount: 5_0000000n, shownUntil: new Date(Date.now() + 3_600_000) },
+      });
+      return tip!.id;
+    }),
+  );
   await db.$client.end();
 
   await visit(page, `${GRASS}/testnet`);
@@ -162,6 +192,12 @@ test('grass', async ({ page }) => {
   await shoot(page, 'grass-sending-open-form');
   await visit(page, `${GRASS}/mainnet/tip`);
   await shoot(page, 'grass-tip-start');
+  await visit(page, `${GRASS}/mainnet/tip/${waiting}`);
+  await expect(main(page)).toContainText('Waiting for your payment');
+  await shoot(page, 'grass-qr-waiting');
+  await visit(page, `${GRASS}/mainnet/tip/${stuck}`);
+  await expect(main(page)).toContainText("the contract won't take it yet");
+  await shoot(page, 'grass-qr-not-taken-yet');
   await visit(page, `${GRASS}/mainnet/no-such-page`);
   await shoot(page, 'grass-not-found');
 });

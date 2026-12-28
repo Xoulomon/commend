@@ -1,6 +1,6 @@
 import type { Chain } from '@commend/core/chain';
 import { rejectCommand, verifyCommand } from '@commend/core/commands';
-import type { Db } from '@commend/core/db';
+import { messageOf, type Db } from '@commend/core/db';
 import type { GitHub } from '@commend/core/github';
 import {
   announce,
@@ -124,7 +124,7 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
       await withLease(db, job, () => run(job));
       await (rest ? repeatJob(db, job, rest) : finishJob(db, job));
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = messageOf(error);
       console.error(
         `${job.kind} on ${job.payload.network ?? 'GitHub'}, attempt ${job.attempts}: ${message}`,
       );
@@ -151,7 +151,7 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
         }
       } catch (error) {
         // Postgres is away. Leases hand the job to whoever comes back first.
-        console.error('Job queue:', error instanceof Error ? error.message : error);
+        console.error('Job queue:', messageOf(error));
       }
       await pause(IDLE_MS, signal);
     }

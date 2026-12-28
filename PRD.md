@@ -472,7 +472,15 @@ Mainnet caps are low because the contract is unaudited.
 2. The QR code holds a SEP-7 `web+stellar:pay` link with destination, amount, asset code, issuer, `memo`, `memo_type=MEMO_ID`, and the passphrase on testnet.
 3. The worker watches the deposit account, matches the memo, and calls `tip` with a nonce derived from the payment's operation ID.
 
-For the seconds between steps 2 and 3, Commend's deposit account holds the money. The page and `docs/SECURITY.md` say so.
+**Address code.** Some wallets can't read a payment link. Varial's phone app, for one, scans only addresses. So the page can also show a plain code with an `M…` address, which holds the deposit account and the memo together. The payer types the amount.
+
+**What counts as the memo:** all twelve digits, as an ID, as text (which is what several wallets send when someone types a memo) or inside an `M…` address. Contract calls can't carry a memo, so there the address is the only way. If a payment has two that disagree, it is unmatched.
+
+**What counts as a payment:** ordinary and path payments, contract transfers and account merges.
+
+**While we hold the money a tip can't fail.** If the contract refuses it, for example because it is paused, the tip stays `submitting`, the page says so, and we keep trying.
+
+For the seconds between steps 2 and 3, Commend's deposit account holds the money. An unmatched payment stays there until a person deals with it. The page and `docs/SECURITY.md` say so.
 
 | Case | Handling |
 | --- | --- |
@@ -482,14 +490,16 @@ For the seconds between steps 2 and 3, Commend's deposit account holds the money
 | Wrong currency | Ignored if not listed; otherwise recorded as unmatched |
 | Paid after 60 minutes | Still honoured if the memo matches |
 | Paid twice with one memo | Two tips, because each payment has its own operation ID |
+| The contract won't take it | Keep trying; never `failed` |
 
-**P1 upgrade:** Protocol 30 lets a transfer target a muxed contract address (`W…`), which would remove the holding step. Two things are unproven: wallet support, and how the contract safely learns which transfer arrived, since the ID appears only in the event. Limit this to a 60-minute experiment.
+**Cut: paying the contract directly (QR-6).** Protocol 30 lets a transfer target a muxed contract address (`W…`), which would remove the holding step. Tried on testnet on 28 December 2026: the money arrives, but the ID appears only in the token's event, which a contract can't read. The tipjar doesn't notice the payment and has no way to release it. It would need a new contract that believes the operator about whose money arrived.
 
 ### Hidden names
 
 - Available for QR and web-wallet tips. Not for `/tip` comments, because GitHub shows who wrote them.
 - Store no tipper account ID for a hidden tip, even if the person is signed in. What isn't stored can't leak.
-- Show "Anonymous" everywhere, including to the receiver.
+- Show "Anonymous" everywhere, including to the receiver. Someone who isn't signed in has no name to show, so it starts out hidden.
+- Once a QR payment arrives, the memo and the operation ID leave the page and the API, because either would lead to the wallet that paid.
 - Always show: "Your name is hidden. Stellar is a public ledger, so your wallet address may still be traced."
 - Never use "untraceable", "private payment" or "fully anonymous".
 
@@ -610,7 +620,7 @@ Every table marked **N** has a non-null `network` column (`testnet` or `mainnet`
 | `tip_events` | tip_id, from_state, to_state, detail, at |
 | `submissions` **N** | kind, tx_hash (unique), envelope, valid_until, status (`prepared` until a wallet has signed it), signer and github_id (wallet transactions only), ledger |
 | `deposit_requests` **N** | tip_id, memo (unique per network), expected_amount, refund_address, shown_until |
-| `deposits` **N** | operation_id (unique per network), memo, currency, amount, from_address, matched_tip_id |
+| `deposits` **N** | operation_id (unique per network with the currency, because one contract call can deliver several), memo, currency, amount, matched_tip_id. Not who paid: the operation leads to that on the ledger, and what isn't stored can't leak |
 | `chain_events` **N** | event_id (unique per network), ledger, type, data |
 | `cursors` **N** | stream name, position |
 | `thread_comments` | repo_id, thread_number, github_comment_id |
@@ -1000,7 +1010,7 @@ State these in `docs/SECURITY.md` and link to it from the Tab screen.
 | Party | If it misbehaves | Limit on the damage |
 | --- | --- | --- |
 | Commend's operator key | Could send a Tab tip to the wrong person, or link a wrong wallet to a GitHub ID that has none **and claim the tips held for it** | On-chain caps, budget and expiry; the owner can revoke; existing links need 48 hours to change; the escrow cap limits what is held |
-| Commend's deposit key | Could take a QR payment during the seconds it is held | Mainnet maximum; web-wallet tips avoid it |
+| Commend's deposit key | Could take a QR payment during the seconds it is held, or one that is unmatched or that the contract won't take yet | Mainnet maximum; web-wallet tips avoid it |
 | Admin key | Could pause new tips, raise caps, or appoint a dishonest operator with the powers above | Kept offline; has no direct way to withdraw escrow; can't stop claims, refunds or revoking |
 | GitHub | Wrong identity or contribution data | Same caps |
 | Stablecoin issuers | Can freeze or claw back their coin, depending on its settings | Escrow is separate per currency |

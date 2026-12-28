@@ -14,6 +14,7 @@ The contract, the worker and the GitHub bot run on testnet. The contract is **un
 ## What you must trust
 
 - **The operator key** can send a Tab tip to the wrong person inside the Tab's limits. It can also link a wrong wallet to a GitHub ID that has none, and so claim the tips held for it.
+- **The deposit key** holds each QR payment for the seconds before it goes to the contract. Whoever has the key could take it. A payment that matches no request, or that the contract won't take yet, stays in that account longer. Paying from a connected wallet avoids this.
 - **The admin key** can pause new tips, change token limits, and appoint an operator with the powers above.
 - **Token issuers** may freeze or claw back their coin, including held tips. Escrow is counted separately for each token.
 
@@ -24,7 +25,8 @@ You can always revoke a Tab without Commend, by setting the token's approval for
 - It prepares every transaction a wallet signs, and accepts back only those, with that wallet's signature, within five minutes.
 - It checks the wallet's network before asking for a signature. Some wallets can't say which network they are on; then the page asks you to look, and a signature for another network is refused.
 - Commend pays the fees for linking a wallet, at most 10 times a day for each person, and sets up a new wallet once, only when a tip is waiting for it.
-- A tip with a hidden name is stored without its sender. The wallet address that paid stays public on Stellar.
+- A tip with a hidden name is stored without its sender. The wallet address that paid stays public on Stellar, and the amount and time of a QR payment can link it to the tip.
+- A QR payment counts only if its memo matches a request. We never guess, and never use the paying address for a refund: it could belong to an exchange.
 - Sessions are stored as keyed hashes, and GitHub tokens encrypted. Requests that change something must come from the site itself.
 - Deleting an account removes the name, picture, tokens, notes and sessions. What is on Stellar can't be deleted.
 - The demo keeps throwaway testnet wallets for its sample people on the server. A real deployment never holds a wallet's key.
