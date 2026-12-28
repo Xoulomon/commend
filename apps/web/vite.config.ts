@@ -3,6 +3,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // Small fonts would be written into the CSS as data: addresses, which the policy below refuses.
+  build: { assetsInlineLimit: 0 },
   plugins: [
     sveltekit({
       adapter: adapter(),

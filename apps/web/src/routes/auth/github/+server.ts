@@ -16,5 +16,7 @@ export const GET: RequestHandler = ({ url, cookies }) => {
     ...{ client_id: config.github.clientId, state },
     redirect_uri: `${config.appUrl}/auth/github/callback`,
   });
-  redirect(302, `https://github.com/login/oauth/authorize?${query}`);
+  redirect(302, `https://github.com/login/oauth/authorize?${query}`, {
+    external: ['https://github.com'],
+  });
 };

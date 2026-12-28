@@ -5,5 +5,7 @@ import { app } from '#lib/server/app.ts';
 export const GET: RequestHandler = () => {
   const { github } = app().config;
   if (!github?.slug) error(503, "GitHub isn't set up on this server.");
-  redirect(302, `https://github.com/apps/${github.slug}/installations/new`);
+  redirect(302, `https://github.com/apps/${github.slug}/installations/new`, {
+    external: ['https://github.com'],
+  });
 };

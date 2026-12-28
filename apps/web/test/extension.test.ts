@@ -335,3 +335,19 @@ test('GitHub tokens are stored encrypted, and renewed once however many ask', as
   await expect(extension.postTip(mina, post())).rejects.toThrow('SignInAgain');
   expect(posted()).toHaveLength(0);
 });
+
+test('the ways out to GitHub are allowed: signing in, and adding the App', async () => {
+  const signIn = await import('../src/routes/auth/github/+server.ts');
+  const add = await import('../src/routes/extension/add/+server.ts');
+  const jar = { set: vi.fn() };
+  // SvelteKit throws a plain error instead of the redirect when an address outside isn't declared.
+  expect(() => signIn.GET({ url: new URL(`${HOME}/auth/github`), cookies: jar } as never)).toThrow(
+    expect.objectContaining({ location: expect.stringMatching(/^https:\/\/github\.com\/login\//) }),
+  );
+  running.config.github!.slug = 'commend-test';
+  expect(() => add.GET({} as never)).toThrow(
+    expect.objectContaining({
+      location: 'https://github.com/apps/commend-test/installations/new',
+    }),
+  );
+});

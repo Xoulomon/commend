@@ -46,9 +46,9 @@
     <ol>
       <li>Download the file and unzip it. Keep the folder: the browser reads it at every start.</li>
       <li>
-        Copy <code>chrome://extensions</code>
-        <CopyButton text="chrome://extensions" what="the address" /> into the address bar and open it.
-        Brave and Edge understand it too.
+        Open <code>chrome://extensions</code>
+        <CopyButton text="chrome://extensions" what="the address" />
+        by pasting it into the address bar. Brave and Edge understand it too.
       </li>
       <li>Turn on <b>Developer mode</b>. In Chrome it is at the top right.</li>
       <li>
@@ -64,9 +64,9 @@
     <ol>
       <li>Download the file. Leave it zipped.</li>
       <li>
-        Copy <code>about:debugging#/runtime/this-firefox</code>
-        <CopyButton text="about:debugging#/runtime/this-firefox" what="the address" /> into the address
-        bar and open it.
+        Open <code>about:debugging#/runtime/this-firefox</code>
+        <CopyButton text="about:debugging#/runtime/this-firefox" what="the address" />
+        by pasting it into the address bar.
       </li>
       <li>Press <b>Load Temporary Add-on</b> and choose the zip file.</li>
       <li>
@@ -121,6 +121,7 @@
   li {
     counter-increment: step;
     position: relative;
+    min-height: 60px;
     padding: 12px 0 12px 52px;
     border-top: 1px solid var(--line);
   }
