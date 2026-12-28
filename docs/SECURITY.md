@@ -32,6 +32,15 @@ You can always revoke a Tab without Commend, by setting the token's approval for
 - Deleting an account removes the name, picture, tokens, notes and sessions. What is on Stellar can't be deleted.
 - The demo keeps throwaway testnet wallets for its sample people on the server. A real deployment never holds a wallet's key.
 
+## What the browser extension does
+
+- It only posts a `/tip` comment as you. The comment then goes through the same checks as one you typed, inside the limits in the contract.
+- Its token opens four addresses, all its own, and every other one refuses it. It lasts 7 days at most, ends when the browser closes or you press Disconnect, and only its hash is stored here.
+- Whoever stole that token could post tips as you, inside your Tab's limits, until you press "Disconnect all" in Settings.
+- GitHub's page can't read the panel or press its buttons. Text from the page is never treated as HTML.
+- It asks the browser for storage, `github.com` and Commend's own address. It tells Commend which thread is open only when you open the panel or the popup.
+- The server writes the command and reads it back with the bot's own parser. If they differ, nothing is posted.
+
 ## What the bot does
 
 - A webhook counts only if its signature matches the body as it arrived. A repeated one does nothing new.

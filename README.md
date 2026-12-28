@@ -24,6 +24,17 @@ four sample tips. The worker prints the contract ID and a link to each transacti
 <http://localhost:3000> shows the progress of the setup, and <http://localhost:3000/healthz> the state of the
 database, the worker and each network. `docker compose down -v` deletes the accounts and starts afresh.
 
+## The browser extension
+
+It puts a **Tip** button beside the people on a GitHub pull request or issue, for Chrome, Brave, Edge and Firefox.
+It only posts the `/tip` comment as you; it can't sign with your wallet or change your limits. It needs real GitHub,
+so it works with the live site and not with the demo. The site's `/extension` page has the install steps.
+
+![The panel beside a pull request](docs/screens/extension-panel-clay.png)
+
+To load your own build, run `EXTENSION_APP_URL=https://your-site pnpm --filter extension build` and load
+`apps/extension/.output/chrome-mv3` or `firefox-mv3`.
+
 ## Development
 
 You need Node 22.18 or later, pnpm, Docker, Rust with the `wasm32v1-none` target,
@@ -36,6 +47,7 @@ pnpm test          # starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
 pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
+pnpm --filter extension test:browsers   # the extension in real Chrome and Firefox, against a stand-in server; about 45 seconds
 pnpm test:boards   # times the leaderboards with 50,000 tips in a temporary database; about 30 seconds
 pnpm recount       # deletes the indexed events, reads them again and compares the totals and every board with them
 cargo test --manifest-path contracts/tipjar/Cargo.toml

@@ -465,15 +465,15 @@
     "id": "EXT-1",
     "priority": "P0",
     "phase": 7,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "apps/extension/test/github.test.ts on saved pages; pnpm test:browsers in Chrome 154 and Firefox 162; on github.com, once each on pull requests and issues, and through in-page navigation. Pictures: docs/screens/extension-github-*"
   },
   {
     "id": "EXT-2",
     "priority": "P0",
     "phase": 7,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "The built extension connected to the built server in Chrome: session of kind extension ending 7 days later. Token stored as a hash: extension.test.ts"
   },
   {
     "id": "EXT-3",
@@ -493,22 +493,22 @@
     "id": "EXT-5",
     "priority": "P0",
     "phase": 7,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "pnpm test:browsers: account, the thread's tips, Tip someone else, Sending limits, Disconnect tells the server and forgets the token. Pictures: docs/screens/extension-popup-*"
   },
   {
     "id": "EXT-6",
     "priority": "P0",
     "phase": 7,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "extension.test.ts: 'the extension's token signs in nowhere, on every route, by header or by cookie'"
   },
   {
     "id": "EXT-7",
     "priority": "P0",
     "phase": 7,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "pnpm test:browsers, states clay and grass. Pictures: docs/screens/extension-panel-clay.png and extension-panel-grass.png"
   },
   {
     "id": "EXT-8",

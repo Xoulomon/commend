@@ -236,3 +236,20 @@ back: 4 XLM in [`9067521128`](https://stellar.expert/explorer/testnet/tx/9067521
 ### A tip landing
 
 [`screens/tip-landing.gif`](screens/tip-landing.gif) is a real testnet payment of 40 XLM by QR code. The page was not reloaded.
+
+## Phase 7: browser extension
+
+Nothing here has been sent through real GitHub yet. That needs a signed-in person with an open Tab.
+
+- **Saved GitHub pages, read-back and token limits**: `pnpm exec vitest run apps/extension apps/web/test/extension.test.ts`.
+- **Both browsers**: `pnpm --filter extension test:browsers` loads each build in Chrome 154 and Firefox 162, under a content policy as strict as GitHub's.
+  It presses Send twice and counts one request, loses an answer and sees the same request ID again, and goes through every panel state.
+- **On github.com**, signed out: 9 buttons on [a pull request](https://github.com/withastro/astro/pull/13000), 32 on [an issue](https://github.com/sveltejs/svelte/issues/2870), none on lists.
+  Going from a list to an issue, to the pull requests, into one and to its Commits tab stayed in one document, and nobody had two buttons on one comment.
+- **Connecting**: the built extension and the built server made one `extension` session, 7 days long. "Disconnect all" removed it.
+- **Manifest**: `storage`, `https://github.com/*` and the site's own address. `scripts/release-extension.sh` fails if a build asks for anything else.
+
+### Signing in never worked against real GitHub
+
+SvelteKit 3 refuses to redirect to another site unless the code allows it, so `/auth/github` answered 500. The demo has its own
+sign-in page, which hid this. Found on 28 December, fixed, and covered by a test. The built server now answers 302 to `github.com/login/oauth/authorize`.

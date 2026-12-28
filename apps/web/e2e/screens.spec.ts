@@ -32,6 +32,28 @@ test('clay, signed out', async ({ page }) => {
   await expect(main(page)).toContainText('Not found');
 });
 
+test('the extension: installing, connecting without it, and the account page', async ({ page }) => {
+  await visit(page, '/extension');
+  await expect(main(page)).toContainText('works with the live site and not with this demo');
+  await shoot(page, 'clay-extension');
+  await visit(page, '/extension/connect');
+  await expect(main(page)).toContainText('Sign in first');
+  await shoot(page, 'clay-extension-signed-out');
+  await signIn(page, 'sam', '/extension/connect');
+  await expect(main(page)).toContainText("We can't find the extension.");
+  await shoot(page, 'clay-extension-not-found');
+  // Connected, as the extension would do it.
+  const made = await page.evaluate(
+    async () => (await fetch('/api/extension/token', { method: 'POST' })).status,
+  );
+  expect(made).toBe(200);
+  await visit(page, '/testnet/settings/account');
+  await expect(main(page)).toContainText('One connection');
+  await shoot(page, 'clay-account-extension');
+  await page.getByRole('button', { name: 'Disconnect all' }).click();
+  await expect(page.getByRole('button', { name: 'Disconnect all' })).toBeHidden();
+});
+
 test('clay, tipping from a wallet', async ({ page }) => {
   const wallet = await installWallet(page, sampleKey('ada'));
   await signIn(page, 'ada', '/testnet/tip');
