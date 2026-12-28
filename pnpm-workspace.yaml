@@ -2,6 +2,15 @@ packages:
   - apps/*
   - packages/*
 
-# esbuild's install script only checks its binary, which already arrives as a normal package.
+# None of these install scripts is needed: native speed-ups with a JavaScript fallback, and a notice.
 allowBuilds:
+  '@reown/appkit': false
+  bufferutil: false
   esbuild: false
+  secp256k1: false
+  utf-8-validate: false
+
+# WalletConnect pulls this in and never uses it here. Later versions need an @solana/errors that was
+# never published.
+overrides:
+  '@coinbase/cdp-sdk>@solana/kit': 8.5.0
