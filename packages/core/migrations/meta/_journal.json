@@ -15,6 +15,13 @@
       "when": 1798449761706,
       "tag": "0001_worker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798453851828,
+      "tag": "0002_bot",
+      "breakpoints": true
     }
   ]
 }

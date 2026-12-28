@@ -61,7 +61,10 @@ async function doomedWorker(stop: string) {
   const chain = openChain(network, network.contractId!, operator);
   const chains = [{ ...chain, ...STOPS[stop]?.(chain) }];
   const { signal } = new AbortController();
-  await runWorker({ db: connect(process.env.DATABASE_URL!), chains, github: fakeGitHub(), signal });
+  await runWorker({
+    ...{ db: connect(process.env.DATABASE_URL!), chains, github: fakeGitHub(), signal },
+    ...{ networks: loadNetworks(process.env), appUrl: process.env.APP_URL! },
+  });
 }
 
 const log = (line: string) =>
@@ -96,6 +99,7 @@ async function testStop(stop: string, wallet: Keypair) {
   const env = {
     ...process.env,
     DEMO: '',
+    APP_URL: 'http://localhost:3000',
     DATABASE_URL: `${process.env.TEST_POSTGRES}/${db.$client.options.database}`,
     TESTNET_CONTRACT_ID: contractId,
     TESTNET_OPERATOR_SECRET: operator.secret(),

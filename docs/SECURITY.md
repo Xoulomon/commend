@@ -1,6 +1,6 @@
 # Security
 
-Only the contract exists so far, on testnet. It is **unaudited**. The website, bot and worker can't move money yet.
+The contract, the worker and the GitHub bot run on testnet. The contract is **unaudited**. The website doesn't exist yet.
 
 ## What the contract enforces
 
@@ -18,6 +18,13 @@ Only the contract exists so far, on testnet. It is **unaudited**. The website, b
 - **Token issuers** may freeze or claw back their coin, including held tips. Escrow is counted separately for each token.
 
 You can always revoke a Tab without Commend, by setting the token's approval for the contract to 0 with any Stellar tool.
+
+## What the bot does
+
+- A webhook counts only if its signature matches the body as it arrived. A repeated one does nothing new.
+- Its content is deleted once processed, because it can quote a private repository.
+- Edited comments and comments by bots are ignored.
+- Notes are stripped of mentions and links and escaped. Someone who wasn't tipped is named but not notified.
 
 ## Not in the contract
 

@@ -1,4 +1,4 @@
-import type { GitHub, Person, Thread } from '@commend/core/github';
+import type { GitHub, Person, Reaction, Thread } from '@commend/core/github';
 
 /** Made-up people. Their IDs are far above any that GitHub has given out, so none is a real person. */
 const FIRST_ID = 9_000_000_000_001;
@@ -28,14 +28,44 @@ const sampleThread: Thread = {
   reviewers: [people.ada, people.kofi],
 };
 
+export interface FakeGitHub extends GitHub {
+  /** The bot's comments by ID, as they read now. */
+  comments: Map<number, { thread: number; body: string }>;
+  reactions: { commentId: number; reaction: Reaction }[];
+}
+
 /** Answers like GitHub, from memory. */
 export function fakeGitHub(
   accounts: Person[] = Object.values(people),
   threads: Record<number, Thread> = { [samplePullRequest]: sampleThread },
-): GitHub {
+): FakeGitHub {
+  const comments: FakeGitHub['comments'] = new Map();
+  const reactions: FakeGitHub['reactions'] = [];
   return {
+    comments,
+    reactions,
     getPerson: async (_repo, login) =>
       accounts.find((account) => account.login.toLowerCase() === login.toLowerCase()) ?? null,
     getThread: async (_repo, number) => threads[number] ?? null,
+    react: async (_repo, commentId, reaction) => {
+      const isRepeat = reactions.some(
+        (given) => given.commentId === commentId && given.reaction === reaction,
+      );
+      if (!isRepeat) reactions.push({ commentId, reaction });
+    },
+    findComment: async (_repo, number, marker) =>
+      [...comments].find(
+        ([, { thread, body }]) => thread === number && body.startsWith(marker),
+      )?.[0] ?? null,
+    createComment: async (_repo, thread, body) => {
+      const id = FIRST_ID + comments.size;
+      comments.set(id, { thread, body });
+      return id;
+    },
+    updateComment: async (_repo, id, body) => {
+      const comment = comments.get(id);
+      if (comment) comment.body = body;
+      return comment !== undefined;
+    },
   };
 }

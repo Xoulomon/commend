@@ -202,12 +202,48 @@
     "status": "passing",
     "evidence": "docker compose up from empty volumes: ready in 74 s with a new contract and four tips, hashes in docs/PROOF.md. Not yet tried on another machine"
   },
-  { "id": "GH-1", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "GH-2", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "GH-3", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "GH-4", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "GH-5", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
-  { "id": "GH-6", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
+  {
+    "id": "GH-1",
+    "priority": "P0",
+    "phase": 3,
+    "status": "passing",
+    "evidence": "Tests: webhook.test.ts 'a bad signature gets 401 and stores nothing'; bot.test.ts 'the same delivery twice, and the same comment in two deliveries, make one tip'. No delivery from real GitHub yet"
+  },
+  {
+    "id": "GH-2",
+    "priority": "P0",
+    "phase": 3,
+    "status": "todo",
+    "evidence": "Works against a simulated GitHub and ledger (bot.test.ts). Needs a real comment on testnet"
+  },
+  {
+    "id": "GH-3",
+    "priority": "P0",
+    "phase": 3,
+    "status": "todo",
+    "evidence": "Test: bot.test.ts 'three tips at once leave one bot comment with three lines', which fails without the thread lock. Needs the live run"
+  },
+  {
+    "id": "GH-4",
+    "priority": "P0",
+    "phase": 3,
+    "status": "passing",
+    "evidence": "Tests: bot.test.ts 'without a Tab the tip waits, then goes out once one opens', 'after a day without a Tab the tip is dropped, and a later Tab pays nothing'. Simulated GitHub and ledger"
+  },
+  {
+    "id": "GH-5",
+    "priority": "P0",
+    "phase": 3,
+    "status": "todo",
+    "evidence": "Tests: submitter.test.ts 'a team shares one transaction', and every refusal fails the whole team. Needs the live run"
+  },
+  {
+    "id": "GH-6",
+    "priority": "P0",
+    "phase": 3,
+    "status": "passing",
+    "evidence": "Tests: webhooks.test.ts 'an installation brings its repositories, on testnet with XLM', 'repositories can be added, removed and uninstalled, and keep their settings'"
+  },
   { "id": "GH-7", "priority": "P1", "phase": 3, "status": "todo", "evidence": "" },
   { "id": "GH-8", "priority": "P1", "phase": 3, "status": "todo", "evidence": "" },
   { "id": "WEB-1", "priority": "P0", "phase": 4, "status": "todo", "evidence": "" },

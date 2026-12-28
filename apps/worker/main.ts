@@ -8,7 +8,6 @@ import { readDemo } from '@commend/core/demo';
 import type { Env, Networks } from '@commend/core/networks';
 import { fakeGitHub } from '@commend/fixtures/github';
 import { Keypair } from '@stellar/stellar-sdk';
-import { App } from 'octokit';
 import { sendSampleTips, setUpDemo } from './demo.ts';
 import { pause, runWorker } from './worker.ts';
 
@@ -44,21 +43,22 @@ function openChains(networks: Networks, secrets: Env): Chain[] {
 }
 
 function realGitHub(): GitHub {
-  const { GITHUB_APP_ID: appId, GITHUB_PRIVATE_KEY: privateKey } = env;
-  if (appId && privateKey) {
-    // Hosts often store the key on one line.
-    return appGitHub(new App({ appId, privateKey: privateKey.replaceAll('\\n', '\n') }));
-  }
-  console.warn('GitHub is off: GITHUB_APP_ID and GITHUB_PRIVATE_KEY are not set');
+  if (config.github) return appGitHub(config.github);
+  console.warn('GitHub is off: the GITHUB_ variables are not set');
   const off = () => Promise.reject(new Error('The GitHub App is not configured'));
-  return { getPerson: off, getThread: off };
+  return {
+    ...{ getPerson: off, getThread: off, react: off },
+    ...{ findComment: off, createComment: off, updateComment: off },
+  };
 }
 
 async function work(): Promise<void> {
   const { signal } = stop;
+  const { appUrl } = config;
   if (!config.demo) {
     const chains = openChains(config.networks, env);
-    return runWorker({ db, chains, github: realGitHub(), signal });
+    const { networks } = config;
+    return runWorker({ db, chains, github: realGitHub(), networks, appUrl, signal });
   }
   const networks = await setUpDemo(env, signal).catch((error) => {
     if (!signal.aborted) throw error;
@@ -66,7 +66,7 @@ async function work(): Promise<void> {
   if (!networks) return;
   const chains = openChains(networks, readDemo(env)!.env);
   await Promise.all([
-    runWorker({ db, chains, github: fakeGitHub(), signal }),
+    runWorker({ db, chains, github: fakeGitHub(), networks, appUrl, signal }),
     sendSampleTips(db, chains[0]!, networks, env, signal),
   ]);
 }

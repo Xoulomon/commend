@@ -56,10 +56,15 @@ describe('receiving a comment', () => {
     expect(await db.$count(users)).toBe(0);
   });
 
-  test('a bad line is reported and the good one still counts', async () => {
+  test('a bad line is kept for the reply and the good one still counts', async () => {
     const parsed = await receive('/tip tunde 5\n/tip @ada 5');
     expect(parsed.map(({ ok }) => ok)).toEqual([false, true]);
-    expect(await db.select().from(commands)).toMatchObject([{ commandIndex: 1 }]);
+    expect(await db.select().from(commands).orderBy(asc(commands.commandIndex))).toMatchObject([
+      { commandIndex: 0, errorCode: 'NeedsAt', target: null, total: null },
+      { commandIndex: 1, errorCode: null, target: '@ada' },
+    ]);
+    const kinds = (await db.select().from(jobs)).map(({ kind }) => kind);
+    expect(kinds.sort()).toEqual(['update_thread_comment', 'verify_command']);
   });
 });
 

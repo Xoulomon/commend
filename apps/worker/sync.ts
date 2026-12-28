@@ -109,7 +109,9 @@ export async function syncFromLedger(
           );
         continue;
       }
-      const values = { ...tab, closedAt: null };
+      const { githubId, remaining, perTipCap, dailyCap, liveUntilLedger } = tab;
+      const limits = { remaining, perTipCap, dailyCap, liveUntilLedger };
+      const values = { githubId, ...limits, closedAt: null };
       await tx
         .insert(tabs)
         .values({ network, ownerAddress: owner, currency, ...values })

@@ -85,9 +85,12 @@ export async function expireWaiting(db: Db, network: NetworkName): Promise<void>
         ),
       ),
     );
-  for (const { id, state } of expired) {
-    await transition(db, id, state, 'cancelled', { errorCode: 'WaitedTooLong' });
-  }
+  // Together, or a Tab opened halfway through could still pay part of a team.
+  await db.transaction(async (tx) => {
+    for (const { id, state } of expired) {
+      await transition(tx, id, state, 'cancelled', { errorCode: 'WaitedTooLong' });
+    }
+  });
 }
 
 /** Returns expired tips to the address recorded on-chain. One without an address stays claimable. */

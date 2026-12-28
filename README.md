@@ -6,7 +6,8 @@ A maintainer comments `/tip @alice 5 USDC` on GitHub. Commend checks that Alice 
 thread, then pays her on Stellar from the maintainer's own wallet, inside limits a contract enforces.
 
 **Status:** the contract and the worker behind it work on testnet, with transactions listed in
-[docs/PROOF.md](docs/PROOF.md). The GitHub webhook and the website don't exist yet. [PRD.md](PRD.md) is the
+[docs/PROOF.md](docs/PROOF.md). The GitHub bot is built and tested against a simulated GitHub. The website doesn't
+exist yet, so the links in the bot's replies lead nowhere for now. [PRD.md](PRD.md) is the
 full plan, [requirements.json](requirements.json) shows what is proven.
 
 ## How to run
@@ -46,3 +47,16 @@ docker compose up -d postgres
 pnpm db:migrate
 pnpm dev:web       # and, in another terminal: pnpm dev:worker
 ```
+
+### The GitHub App
+
+GitHub must be able to reach the server, so start a tunnel to port 3000, for example `ngrok http 3000`. Set `APP_URL`
+in `.env` to its address and run:
+
+```sh
+node scripts/create-github-app.ts   # makes the App from deploy/github-app.json and saves its keys in .env
+pnpm build
+node --env-file=.env apps/web/build   # and, in another terminal: pnpm dev:worker
+```
+
+Install the App on a repository, open a Tab, and comment `/tip @name 1 XLM` on a pull request.

@@ -602,11 +602,11 @@ Every table marked **N** has a non-null `network` column (`testnet` or `mainnet`
 | `sessions` | token_hash, user_id, kind (`web` or `extension`), expires_at |
 | `installations` | github_installation_id, account_login, suspended_at |
 | `repos` | github_repo_id (unique), installation_id, owner, name, is_private, network, default_currency |
-| `webhook_deliveries` | delivery_id (primary key), event, payload, processed_at |
+| `webhook_deliveries` | delivery_id (primary key), event, payload (emptied once processed), processed_at |
 | `tabs` **N** | github_id (from the contract; that person may not have signed in yet), owner_address, currency, remaining, per_tip_cap, daily_cap, live_until_ledger, closed_at. A copy of on-chain state |
 | `wallet_links` **N** | github_id, address, relink_address, relink_ready_at |
-| `commands` **N** | source (`comment`, `web`, `qr`), comment_id, command_index, repo_id, thread_number, target and tipper_user_id (comments only), currency, total, note, error_code (when no tip could be created) |
-| `tips` **N** | id, chain_tip_id (unique per network), command_id, tipper_user_id (null if hidden), hidden, receiver_github_id, amount, usd_cents (nullable), reason, state, error_code, expires_at |
+| `commands` **N** | source (`comment`, `web`, `qr`), comment_id, command_index, repo_id, thread_number, target and tipper_user_id (comments only), currency, total (null if the command couldn't be read), note, error_code (when no tip could be created) |
+| `tips` **N** | id, chain_tip_id (unique per network), command_id, tipper_user_id (null if hidden), hidden, receiver_github_id, amount, usd_cents (nullable), reason, state, error_code, error_limit and error_left (the cap that stopped it, for the reply), expires_at |
 | `tip_events` | tip_id, from_state, to_state, detail, at |
 | `submissions` **N** | kind, tx_hash (unique), envelope, valid_until, status, ledger |
 | `deposit_requests` **N** | tip_id, memo (unique per network), expected_amount, refund_address, shown_until |
@@ -658,8 +658,9 @@ The indexer uses an event only to learn what changed, then reads the current val
 
 - Comments posted by the extension use the user's own GitHub App token, so GitHub shows the user as the author. Decide whether a comment is from a bot by its **author's account type**, not by whether an app sent it, or these tips would be ignored.
 - Permissions: Metadata read, Issues read and write, Pull requests read and write. Add Contents read only if GH-8 ships.
-- Events: issue comment, pull request. Installation events arrive by default.
-- Keep a manifest at `deploy/github-app.json`.
+- Events: issue comment, pull request, repository. Installation events arrive by default. The repository event says when a repository is renamed or becomes private; without it a private name could stay on public pages.
+- After an uninstall those events stop, so public pages show only repositories that are public **and** still have an installation.
+- Keep a manifest at `deploy/github-app.json`. `scripts/create-github-app.ts` creates the App from it and saves the keys in `.env`.
 
 ### Environment
 
@@ -891,7 +892,8 @@ One comment per thread, updated in place.
 | --- | --- |
 | Paid | `@mina tipped @tunde 5 USDC for "the careful review". Paid. [Receipt]` |
 | Held | `@mina tipped @tunde 5 USDC. @tunde, it's waiting for you: [claim it] before 27 Jan.` |
-| Team | `@mina split 10 USDC: @tunde 3.3333334, @ada 3.3333333, @kofi 3.3333333. [Receipts]` |
+| Team | `@mina split 10 USDC: @tunde 3.3333334, @ada 3.3333333, @kofi 3.3333333. [Receipts]`. Anyone without a wallet is told, before the link: `@ada, @kofi, it's waiting for you: [claim it] before 27 Jan.` |
+| Refunded | `@mina tipped @tunde 5 USDC. It wasn't claimed in time, so the money went back to @mina. [Receipt]` |
 | Testnet | Every line ends with `(testnet, no real value)` |
 | No Tab | `@mina, open a Tab to send this tip: [set limits]. We'll keep it for 24 hours.` |
 | Not a contributor | `@bob hasn't contributed to this thread, so the tip wasn't sent.` |
@@ -903,7 +905,13 @@ One comment per thread, updated in place.
 | Bad command | `I couldn't read that. Try: /tip @name 5 USDC for the review` |
 | Network trouble | `Stellar isn't responding. We'll keep trying; you won't be charged twice.` |
 
-Limit details appear only as needed. Before posting, escape notes and remove `@mentions` and links from them, so nobody can use the bot to notify strangers.
+- The comment is written afresh from the database each time and shows the thread's 30 latest commands, one line each.
+- A line that doesn't begin with the tipper's name gets it in front, because several people share the comment: `@mina: That's over your limit of 10 USDC per tip.`
+- Every other refusal also gets one plain sentence. They are in `packages/core/replies.ts`.
+- Limit details appear only as needed, with the values at the moment of the refusal.
+- Reactions on the command: 👀 when it is read, then 🚀 when it is paid or held, or 😕 when it is refused.
+
+Before posting, escape notes and remove `@mentions` and links from them, so nobody can use the bot to notify strangers. For the same reason a refusal never mentions the person who wasn't tipped: their name is shown but not linked.
 
 ---
 

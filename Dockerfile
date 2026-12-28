@@ -19,5 +19,7 @@ RUN pnpm --filter web build
 ENV NODE_ENV=production
 # By default Node gives each address 250 ms to connect, too little on a slow link.
 ENV NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000
+# A webhook can quote a long comment and a long pull request. The default is 512K.
+ENV BODY_SIZE_LIMIT=2M
 EXPOSE 3000
 CMD ["node", "apps/web/build"]

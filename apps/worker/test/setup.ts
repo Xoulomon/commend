@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Refused, type Chain, type ChainTip, type Leg } from '@commend/core/chain';
+import { Refused, type Chain, type ChainTab, type ChainTip, type Leg } from '@commend/core/chain';
 import { receiveComment, verifyCommand } from '@commend/core/commands';
 import type { Db } from '@commend/core/db';
 import { loadNetworks } from '@commend/core/networks';
@@ -30,6 +30,8 @@ export class FakeLedger {
   sequence = 0;
   ledger = 100;
   linked = new Set<number>();
+  /** What the contract says about any Tab, for explaining a refusal. */
+  tab: ChainTab | null = null;
   /** How much time passes with each look for a transaction that isn't there. */
   tick = 25_000;
 
@@ -92,6 +94,7 @@ export class FakeLedger {
         this.now += this.tick;
         return { status: 'NOT_FOUND', closedAt };
       },
+      getTab: async () => this.tab,
       explainTokenRefusal: async () => 'LowBalance',
     };
     return fake as Chain;

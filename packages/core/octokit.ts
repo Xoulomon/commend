@@ -1,4 +1,4 @@
-import { RequestError, type App, type Octokit } from 'octokit';
+import { App, RequestError, type Octokit } from 'octokit';
 import type { GitHub, Person, Thread } from './github.ts';
 
 /** An `Actor` or `User` in GitHub's GraphQL. Only a person has an ID and a date here. */
@@ -41,8 +41,7 @@ export function octokitGitHub(clientFor: (installationId: number | null) => Prom
           createdAt: new Date(data.created_at),
         };
       } catch (error) {
-        if (error instanceof RequestError && error.status === 404) return null;
-        throw error;
+        return ifMissing(error);
       }
     },
 
@@ -109,8 +108,48 @@ export function octokitGitHub(clientFor: (installationId: number | null) => Prom
       };
       return result;
     },
+
+    async react({ owner, name, installationId }, commentId, content) {
+      const octokit = await clientFor(installationId);
+      const comment = { owner, repo: name, comment_id: commentId };
+      // The command may have been deleted since. Its tip still stands.
+      await octokit.rest.reactions.createForIssueComment({ ...comment, content }).catch(ifMissing);
+    },
+
+    async findComment({ owner, name, installationId }, number, marker) {
+      const octokit = await clientFor(installationId);
+      const comments = await octokit.paginate(octokit.rest.issues.listComments, {
+        ...{ owner, repo: name, issue_number: number, per_page: 100 },
+      });
+      const own = comments.find(
+        ({ user, body }) => user?.type === 'Bot' && body?.startsWith(marker),
+      );
+      return own ? Number(own.id) : null;
+    },
+
+    async createComment({ owner, name, installationId }, number, body) {
+      const octokit = await clientFor(installationId);
+      const { data } = await octokit.rest.issues.createComment({
+        ...{ owner, repo: name, issue_number: number, body },
+        // After a lost answer the comment may exist. The job looks for it before trying again.
+        request: { retries: 0 },
+      });
+      return Number(data.id);
+    },
+
+    async updateComment({ owner, name, installationId }, commentId, body) {
+      const octokit = await clientFor(installationId);
+      const comment = { owner, repo: name, comment_id: commentId };
+      const answer = await octokit.rest.issues.updateComment({ ...comment, body }).catch(ifMissing);
+      return answer !== null;
+    },
   };
   return github;
+}
+
+function ifMissing(error: unknown): null {
+  if (error instanceof RequestError && error.status === 404) return null;
+  throw error;
 }
 
 /** GraphQL reports a missing repository or thread as an error, with null data beside it. */
@@ -122,8 +161,10 @@ function notFound(error: unknown): { repository: null } {
   throw error;
 }
 
-export const appGitHub = (app: App) =>
-  octokitGitHub((installationId) => {
+export function appGitHub({ appId, privateKey }: { appId: string; privateKey: string }): GitHub {
+  const app = new App({ appId, privateKey });
+  return octokitGitHub((installationId) => {
     if (installationId === null) throw new Error('This repository has no GitHub App installation');
     return app.getInstallationOctokit(installationId);
   });
+}

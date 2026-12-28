@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { Db, Tx } from './db.ts';
-import { depositRequests, tipEvents, tips, type tipState } from './schema.ts';
+import { announce } from './jobs.ts';
+import { commands, depositRequests, tipEvents, tips, type tipState } from './schema.ts';
 
 export type TipState = (typeof tipState.enumValues)[number];
 
@@ -25,6 +26,9 @@ const NEXT: Record<TipState, TipState[]> = {
   cancelled: ['submitting'],
 };
 
+/** Passed through quickly, with nothing to tell anyone yet. */
+const SILENT: TipState[] = ['received', 'verifying', 'submitting'];
+
 export const canMove = (from: TipState, to: TipState) => NEXT[from].includes(to);
 
 /** The only code that changes a tip's state. It throws, and writes nothing, unless the tip is in
@@ -34,8 +38,15 @@ export async function transition(
   tipId: string,
   from: TipState,
   to: TipState,
-  change: { detail?: string; errorCode?: string; expiresAt?: Date } = {},
+  change: {
+    detail?: string;
+    errorCode?: string;
+    errorLimit?: bigint | null;
+    errorLeft?: bigint | null;
+    expiresAt?: Date;
+  } = {},
 ): Promise<void> {
+  const { detail, ...columns } = change;
   if (!canMove(from, to)) throw new Error(`A tip can't go from ${from} to ${to}`);
   await db.transaction(async (tx) => {
     if (from === 'cancelled') {
@@ -44,12 +55,15 @@ export async function transition(
     }
     const moved = await tx
       .update(tips)
-      .set({ state: to, errorCode: change.errorCode, expiresAt: change.expiresAt })
+      .set({ state: to, ...columns })
       .where(and(eq(tips.id, tipId), eq(tips.state, from)))
-      .returning({ id: tips.id });
+      .returning({ commandId: tips.commandId });
     if (moved.length === 0) throw new Error(`Tip ${tipId} is not ${from}`);
     await tx
       .insert(tipEvents)
-      .values({ tipId, fromState: from, toState: to, detail: change.detail ?? change.errorCode });
+      .values({ tipId, fromState: from, toState: to, detail: detail ?? change.errorCode });
+    if (SILENT.includes(to)) return;
+    const [command] = await tx.select().from(commands).where(eq(commands.id, moved[0]!.commandId));
+    if (command!.source === 'comment') await announce(tx, command!.id);
   });
 }

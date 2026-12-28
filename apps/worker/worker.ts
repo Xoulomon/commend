@@ -3,6 +3,7 @@ import { rejectCommand, verifyCommand } from '@commend/core/commands';
 import type { Db } from '@commend/core/db';
 import type { GitHub } from '@commend/core/github';
 import {
+  announce,
   claimJob,
   enqueue,
   finishJob,
@@ -13,7 +14,9 @@ import {
   type Job,
   type JobKind,
 } from '@commend/core/jobs';
-import type { NetworkName } from '@commend/core/networks';
+import type { NetworkName, Networks } from '@commend/core/networks';
+import { updateThreadComment } from '@commend/core/replies';
+import { processWebhook } from '@commend/core/webhooks';
 import { indexEvents, reconcile } from './indexer.ts';
 import { giveUpOnTips, resumeSubmissions, submitTips } from './submitter.ts';
 import type { Context } from './sync.ts';
@@ -24,6 +27,8 @@ export interface WorkerOptions {
   /** One for each network that is switched on. */
   chains: Chain[];
   github: GitHub;
+  networks: Networks;
+  appUrl: string;
   signal: AbortSignal;
 }
 
@@ -44,27 +49,37 @@ const restOf = (kind: JobKind): number | undefined => RECURRING[kind as keyof ty
 /** These send transactions, so each network runs them one at a time and nothing else waits. */
 const SENDING: JobKind[] = ['submit_tip', 'resume_submissions', 'refund_expired', 'extend_storage'];
 const OTHER: JobKind[] = [
-  ...(['verify_command', 'index_events', 'reconcile', 'price_tip', 'expire_waiting'] as const),
+  ...(['process_webhook', 'verify_command', 'update_thread_comment'] as const),
+  ...(['index_events', 'reconcile', 'price_tip', 'expire_waiting'] as const),
 ];
 
 /** Runs jobs until the signal fires, then finishes the ones in progress. */
-export async function runWorker({ db, chains, github, signal }: WorkerOptions): Promise<void> {
-  const networks = chains.map((chain) => chain.network.name);
-  if (networks.length === 0) return;
-  for (const network of networks) {
+export async function runWorker(options: WorkerOptions): Promise<void> {
+  const { db, chains, github, signal } = options;
+  const open = chains.map((chain) => chain.network.name);
+  if (open.length === 0) return;
+  for (const network of open) {
     for (const kind of Object.keys(RECURRING) as (keyof typeof RECURRING)[]) {
       await enqueue(db, kind, network, {});
     }
   }
 
   function run(job: Job): Promise<void> {
-    const { network } = job.payload;
+    const { deliveryId, commandId } = job.payload;
+    // These two belong to no single network.
+    if (job.kind === 'process_webhook') {
+      return processWebhook(db, github, options.networks, deliveryId!);
+    }
+    if (job.kind === 'update_thread_comment') {
+      return updateThreadComment(db, github, options.networks, options.appUrl, commandId!);
+    }
+    const network = job.payload.network!;
     const context: Context = { db, chain: chains.find((chain) => chain.network.name === network)! };
     switch (job.kind) {
       case 'verify_command':
-        return verifyCommand(db, github, job.payload.commandId!);
+        return verifyCommand(db, github, commandId!);
       case 'submit_tip':
-        return submitTips(context, job.payload.commandId!);
+        return submitTips(context, commandId!);
       case 'price_tip':
         return priceTip(context, job.payload.tipId!);
       case 'resume_submissions':
@@ -84,8 +99,10 @@ export async function runWorker({ db, chains, github, signal }: WorkerOptions): 
 
   /** What to tell people once a job has failed for the last time. */
   async function giveUp(job: Job): Promise<void> {
-    const chain = chains.find((open) => open.network.name === job.payload.network)!;
-    if (job.kind === 'submit_tip') await giveUpOnTips({ db, chain }, job.payload.commandId!);
+    if (job.kind === 'submit_tip') {
+      const chain = chains.find((each) => each.network.name === job.payload.network)!;
+      await giveUpOnTips({ db, chain }, job.payload.commandId!);
+    }
     if (job.kind === 'verify_command') {
       await rejectCommand(db, job.payload.commandId!, 'GitHubUnavailable');
     }
@@ -98,9 +115,17 @@ export async function runWorker({ db, chains, github, signal }: WorkerOptions): 
       await (rest ? repeatJob(db, job, rest) : finishJob(db, job));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`${job.kind} on ${job.payload.network}, attempt ${job.attempts}: ${message}`);
+      console.error(
+        `${job.kind} on ${job.payload.network ?? 'GitHub'}, attempt ${job.attempts}: ${message}`,
+      );
       if (rest) return repeatJob(db, job, Math.min(rest, MINUTE), message);
-      if (job.attempts < MAX_ATTEMPTS) return retryJob(db, job, message);
+      if (job.attempts < MAX_ATTEMPTS) {
+        await retryJob(db, job, message);
+        if (job.kind === 'submit_tip' && job.attempts === 1) {
+          await db.transaction((tx) => announce(tx, job.payload.commandId!));
+        }
+        return;
+      }
       await giveUp(job);
       await finishJob(db, job);
     }
@@ -123,9 +148,9 @@ export async function runWorker({ db, chains, github, signal }: WorkerOptions): 
   }
 
   await Promise.all([
-    ...networks.map((network) => loop(SENDING, [network])),
-    loop(OTHER, networks),
-    loop(OTHER, networks),
+    ...open.map((network) => loop(SENDING, [network])),
+    loop(OTHER, open),
+    loop(OTHER, open),
   ]);
 }
 

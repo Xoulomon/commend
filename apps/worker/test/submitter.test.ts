@@ -83,6 +83,23 @@ describe('sending', () => {
     },
   );
 
+  test('a cap is recorded as it was, with what was left, for the reply', async () => {
+    const tab = { githubId: people.mina.id, liveUntilLedger: 9, spentToday: 275n };
+    ledger.tab = { ...tab, remaining: 12n, perTipCap: 100n, dailyCap: 300n };
+    const limits = async (code: string) => {
+      ledger.refuse = () => code;
+      const id = await comment(db, repo, '/tip @tunde 5');
+      await submit(id);
+      const [tip] = await tipsOf(db, id);
+      return [tip!.errorLimit, tip!.errorLeft];
+    };
+    expect(await limits('AbovePerTipCap')).toEqual([100n, null]);
+    expect(await limits('AboveDailyCap')).toEqual([300n, 25n]);
+    expect(await limits('AboveBudget')).toEqual([null, 12n]);
+    ledger.tab.dailyCap = 200n;
+    expect(await limits('AboveDailyCap')).toEqual([200n, 0n]);
+  });
+
   test('when the token refuses, the reason is looked up', async () => {
     const id = await comment(db, repo, '/tip @tunde 5');
     ledger.refuse = () => 'TokenRefused';

@@ -2,7 +2,7 @@ import { and, count, eq, gt, ne, sql } from 'drizzle-orm';
 import type { Db, Tx } from './db.ts';
 import type { GitHub, Person } from './github.ts';
 import { commentTipId } from './ids.ts';
-import { enqueue } from './jobs.ts';
+import { announce, enqueue } from './jobs.ts';
 import { minimumTip, splitAmount } from './money.ts';
 import type { Networks } from './networks.ts';
 import { parseCommands, TEAM, type ParsedCommand } from './parser.ts';
@@ -21,8 +21,8 @@ export interface NewComment {
   author: { id: number; login: string; isPerson: boolean };
 }
 
-/** Records the commands in a comment and queues them. A repeated delivery records nothing new.
- * Returns what was read, so the caller can answer a command that made no sense. */
+/** Records the commands in a comment and queues them, or an answer to those that made no sense. A
+ * repeated delivery records nothing new. Returns what was read. */
 export async function receiveComment(
   db: Db,
   networks: Networks,
@@ -44,7 +44,6 @@ export async function receiveComment(
       .onConflictDoUpdate({ target: users.githubId, set: { login } })
       .returning();
     for (const [commandIndex, command] of parsed.entries()) {
-      if (!command.ok) continue;
       const [added] = await tx
         .insert(commands)
         .values({
@@ -54,15 +53,21 @@ export async function receiveComment(
           commandIndex,
           repoId: repo.id,
           threadNumber: comment.threadNumber,
-          target: command.target,
           tipperUserId: tipper!.id,
-          currency: command.currency ?? repo.defaultCurrency,
-          total: command.amount,
-          note: command.note,
+          ...(command.ok
+            ? {
+                target: command.target,
+                currency: command.currency ?? repo.defaultCurrency,
+                total: command.amount,
+                note: command.note,
+              }
+            : { currency: repo.defaultCurrency, errorCode: command.error }),
         })
         .onConflictDoNothing()
         .returning();
-      if (added) await enqueue(tx, 'verify_command', network.name, { commandId: added.id });
+      if (!added) continue;
+      if (added.errorCode) await announce(tx, added.id);
+      else await enqueue(tx, 'verify_command', network.name, { commandId: added.id });
     }
   });
   return parsed;
@@ -72,7 +77,10 @@ type CommandError = Refusal | 'RateLimited' | 'BelowMinimum' | 'GitHubUnavailabl
 
 /** Stops a command before anyone could be tipped. */
 export async function rejectCommand(db: Db | Tx, commandId: string, errorCode: CommandError) {
-  await db.update(commands).set({ errorCode }).where(eq(commands.id, commandId));
+  await db.transaction(async (tx) => {
+    await tx.update(commands).set({ errorCode }).where(eq(commands.id, commandId));
+    await announce(tx, commandId);
+  });
 }
 
 /** Asks GitHub who the command is for and whether they contributed, then creates its tips. */
@@ -125,7 +133,7 @@ export async function verifyCommand(db: Db, github: GitHub, commandId: string): 
     ];
   }
 
-  const shares = splitAmount(command.total, receivers.length);
+  const shares = splitAmount(command.total!, receivers.length);
   // The last share is the smallest.
   if (shares.at(-1)! < minimumTip(command.currency)) {
     return rejectCommand(db, commandId, 'BelowMinimum');

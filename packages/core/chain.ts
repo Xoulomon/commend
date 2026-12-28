@@ -28,9 +28,12 @@ const CONTRACT_ERRORS = [
 /** The contract, or a token it called, said no. Trying again won't help; anything else might. */
 export class Refused extends Error {
   readonly code: string;
-  constructor(code: string) {
+  /** The cap in question and what was left of it, where that explains the refusal. */
+  readonly limits: { errorLimit?: bigint | null; errorLeft?: bigint };
+  constructor(code: string, limits: Refused['limits'] = {}) {
     super(`The contract refused: ${code}`);
     this.code = code;
+    this.limits = limits;
   }
 }
 
@@ -47,6 +50,7 @@ export interface ChainTab {
   remaining: bigint;
   perTipCap: bigint | null;
   dailyCap: bigint | null;
+  spentToday: bigint;
   liveUntilLedger: number;
 }
 export interface ChainWallet {
@@ -80,6 +84,7 @@ export type TxResult =
 export type Chain = ReturnType<typeof openChain>;
 
 const VALID_SECONDS = 60;
+const DAY_MS = 86_400_000;
 /** The most we bid for inclusion, in stroops. The network charges only what it needs. */
 const FEE = `${Number(BASE_FEE) * 100}`;
 const LEDGERS_PER_DAY = 17_280;
@@ -240,6 +245,8 @@ export function openChain(network: Network, contractId: string, operator: Keypai
         remaining: value.remaining,
         perTipCap: value.per_tip_cap ?? null,
         dailyCap: value.daily_cap ?? null,
+        // The contract resets its count only when the next tip arrives.
+        spentToday: Number(value.day) === Math.floor(Date.now() / DAY_MS) ? value.day_spent : 0n,
         liveUntilLedger: value.live_until_ledger,
       };
     },

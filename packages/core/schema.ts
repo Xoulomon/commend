@@ -85,6 +85,7 @@ export const repos = pgTable('repos', {
 export const webhookDeliveries = pgTable('webhook_deliveries', {
   deliveryId: text().primaryKey(),
   event: text().notNull(),
+  /** Emptied once processed, because it can quote a private repository. */
   payload: jsonb().notNull(),
   receivedAt: createdAt(),
   processedAt: time(),
@@ -138,7 +139,8 @@ export const commands = pgTable(
     /** For comments only, where GitHub shows the author anyway. */
     tipperUserId: uuid().references(() => users.id),
     currency: text().notNull(),
-    total: amount().notNull(),
+    /** Null, like the target, only when the command couldn't be read. */
+    total: amount(),
     note: text(),
     /** Why no tip could be created at all. Otherwise the reason is on the tip. */
     errorCode: text(),
@@ -147,9 +149,14 @@ export const commands = pgTable(
   (t) => [
     unique().on(t.network, t.commentId, t.commandIndex),
     index().on(t.tipperUserId, t.createdAt),
+    index().on(t.repoId, t.threadNumber),
     check(
       'comment_commands_are_complete',
-      sql`${t.source} <> 'comment' or num_nulls(${t.commentId}, ${t.commandIndex}, ${t.target}, ${t.tipperUserId}) = 0`,
+      sql`${t.source} <> 'comment' or num_nulls(${t.commentId}, ${t.commandIndex}, ${t.tipperUserId}) = 0`,
+    ),
+    check(
+      'only_refused_commands_lack_a_total',
+      sql`${t.errorCode} is not null or (${t.total} is not null and (${t.source} <> 'comment' or ${t.target} is not null))`,
     ),
     check(
       'only_comment_commands_store_a_tipper',
@@ -192,6 +199,9 @@ export const tips = pgTable(
     reason: text(),
     state: tipState().notNull(),
     errorCode: text(),
+    /** The cap that stopped it and what was left, as they were then. For the reply. */
+    errorLimit: amount(),
+    errorLeft: amount(),
     expiresAt: time(),
     createdAt: createdAt(),
   },
@@ -199,6 +209,7 @@ export const tips = pgTable(
     unique().on(t.network, t.chainTipId),
     index().on(t.network, t.state, t.createdAt),
     index().on(t.network, t.receiverGithubId),
+    index().on(t.commandId),
     check('tip_amount_is_positive', sql`${t.amount} > 0`),
     // What isn't stored can't leak.
     check('hidden_tips_store_no_tipper', sql`not ${t.hidden} or ${t.tipperUserId} is null`),
@@ -306,7 +317,10 @@ export const jobs = pgTable(
     kind: text().notNull(),
     /** Stops the same work from being queued twice. */
     key: text().notNull().unique(),
-    payload: jsonb().$type<{ network: NetworkName } & Record<string, string>>().notNull(),
+    /** The network is null for work that belongs to no single one. */
+    payload: jsonb()
+      .$type<{ network: NetworkName | null } & Record<string, string | null>>()
+      .notNull(),
     runAt: createdAt(),
     attempts: integer().notNull().default(0),
     lockedUntil: time(),

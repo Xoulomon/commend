@@ -63,7 +63,7 @@ describe('networks', () => {
 });
 
 describe('config', () => {
-  const base = { DATABASE_URL: 'postgres://localhost/x' };
+  const base = { APP_URL: 'http://localhost:3000', DATABASE_URL: 'postgres://localhost/x' };
 
   test('demo mode refuses to start beside any mainnet variable, without printing its value', () => {
     const env = { ...base, DEMO: '1', MAINNET_OPERATOR_SECRET: 'hunter2' };
@@ -71,7 +71,8 @@ describe('config', () => {
     expect(loadConfig({ ...base, DEMO: '1', MAINNET_RPC_URL: '' }).demo).toBe(true);
   });
 
-  test('a database is required', () => {
+  test('a database and an address are required', () => {
     expect(() => loadConfig({})).toThrow('DATABASE_URL is not set');
+    expect(() => loadConfig({ DATABASE_URL: 'postgres://x' })).toThrow('APP_URL is not set');
   });
 });

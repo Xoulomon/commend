@@ -8,6 +8,22 @@ export function connect(url: string) {
   return drizzle({ client, schema, casing: 'snake_case' });
 }
 
+/** Runs `work` while no other process holds a lock of this name. Postgres frees it by itself if this
+ * process dies. */
+export async function withLock<T>(db: Db, name: string, work: () => Promise<T>): Promise<T> {
+  const connection = await db.$client.reserve();
+  try {
+    await connection`select pg_advisory_lock(hashtext(${name}))`;
+    try {
+      return await work();
+    } finally {
+      await connection`select pg_advisory_unlock(hashtext(${name}))`;
+    }
+  } finally {
+    connection.release();
+  }
+}
+
 export type Db = ReturnType<typeof connect>;
 /** What a function takes when its writes must share the caller's transaction. */
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];

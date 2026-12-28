@@ -5,6 +5,9 @@ import { jobs } from './schema.ts';
 
 /** What each kind of job carries besides its network. */
 export interface JobPayloads {
+  process_webhook: { deliveryId: string };
+  /** `cause` names the change to show, so a change during a redraw queues another one. */
+  update_thread_comment: { commandId: string; cause: string };
   verify_command: { commandId: string };
   submit_tip: { commandId: string };
   price_tip: { tipId: string };
@@ -30,14 +33,20 @@ const inSeconds = (seconds: number) => sql`now() + make_interval(secs => ${secon
 export async function enqueue<K extends JobKind>(
   db: Db | Tx,
   kind: K,
-  network: NetworkName,
+  network: NetworkName | null,
   payload: JobPayloads[K],
 ): Promise<void> {
-  const key = [kind, network, ...Object.values(payload)].join(':');
+  const key = [kind, network ?? 'any', ...Object.values(payload)].join(':');
   await db
     .insert(jobs)
     .values({ kind, key, payload: { network, ...payload } })
     .onConflictDoNothing();
+}
+
+/** Redraws the bot's comment to show what this transaction changes. */
+export async function announce(tx: Tx, commandId: string): Promise<void> {
+  const [row] = await tx.execute<{ id: string }>(sql`select pg_current_xact_id()::text as id`);
+  await enqueue(tx, 'update_thread_comment', null, { commandId, cause: row!.id });
 }
 
 /** Takes the next job that is due. Others skip it until its lease runs out. */
@@ -59,7 +68,8 @@ export async function claimJob(
         jobs.id,
         sql`(select id from ${jobs}
           where run_at <= now() and (locked_until is null or locked_until < now())
-            and kind in ${list(kinds)} and payload->>'network' in ${list(networks)}
+            and kind in ${list(kinds)}
+            and (payload->>'network' is null or payload->>'network' in ${list(networks)})
           order by run_at, id limit 1 for update skip locked)`,
       ),
     )

@@ -1,5 +1,5 @@
 import { Refused, type Chain, type Prepared } from '@commend/core/chain';
-import type { Db } from '@commend/core/db';
+import { withLock, type Db } from '@commend/core/db';
 import { enqueue } from '@commend/core/jobs';
 import type { NetworkName } from '@commend/core/networks';
 import { commands, submissions, tabs, tips, users } from '@commend/core/schema';
@@ -14,20 +14,9 @@ type Kind = 'tip' | 'refund' | 'extend';
 const RESEND_EVERY = 8;
 
 /** Step 1. Only one worker at a time uses a network's operator account, so sequence numbers never
- * clash. Postgres frees the lock by itself if this process dies. */
-async function withNetworkLock<T>(db: Db, network: NetworkName, work: () => Promise<T>) {
-  const connection = await db.$client.reserve();
-  try {
-    await connection`select pg_advisory_lock(hashtext(${`submit:${network}`}))`;
-    try {
-      return await work();
-    } finally {
-      await connection`select pg_advisory_unlock(hashtext(${`submit:${network}`}))`;
-    }
-  } finally {
-    connection.release();
-  }
-}
+ * clash. */
+const withNetworkLock = <T>(db: Db, network: NetworkName, work: () => Promise<T>) =>
+  withLock(db, `submit:${network}`, work);
 
 /** Pays a command's tips in one transaction. PRD section 7, "Sending exactly once". */
 export async function submitTips(context: Context, commandId: string): Promise<void> {
@@ -55,7 +44,10 @@ export async function submitTips(context: Context, commandId: string): Promise<v
       }
       return db.transaction(async (tx) => {
         for (const tip of waiting) {
-          await transition(tx, tip.id, 'submitting', 'failed', { errorCode: error.code });
+          await transition(tx, tip.id, 'submitting', 'failed', {
+            errorCode: error.code,
+            ...error.limits,
+          });
         }
       });
     }
@@ -108,8 +100,21 @@ async function prepareTips(
       chain.tipFromTab(tab.ownerAddress, tipper.githubId, currency.token, legs),
     );
   } catch (error) {
-    if (!(error instanceof Refused) || error.code !== 'TokenRefused') throw error;
-    throw new Refused(await chain.explainTokenRefusal(tab.ownerAddress, currency, command.total));
+    if (!(error instanceof Refused)) throw error;
+    const { code } = error;
+    if (code === 'TokenRefused') {
+      const total = waiting.reduce((sum, { amount }) => sum + amount, 0n);
+      throw new Refused(await chain.explainTokenRefusal(tab.ownerAddress, currency, total));
+    }
+    if (!['AbovePerTipCap', 'AboveDailyCap', 'AboveBudget'].includes(code)) throw error;
+    const current = await chain.getTab(tab.ownerAddress, currency.token);
+    if (!current) throw error;
+    const { perTipCap, dailyCap, spentToday, remaining } = current;
+    if (code === 'AbovePerTipCap') throw new Refused(code, { errorLimit: perTipCap });
+    if (code === 'AboveBudget') throw new Refused(code, { errorLeft: remaining });
+    // A cap lowered during the day can be below what was already spent.
+    const left = (dailyCap ?? 0n) - spentToday;
+    throw new Refused(code, { errorLimit: dailyCap, errorLeft: left > 0n ? left : 0n });
   }
 }
 

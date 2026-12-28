@@ -118,7 +118,7 @@ describe('indexing', () => {
     wallets.set(people.ada.id, { address: 'new', relink: { address: 'next', readyAt } });
     emit('wallet_linked', [`${people.ada.id}`], { wallet: 'old' });
     const tab = { githubId: people.mina.id, remaining: 7n, perTipCap: null, dailyCap: 3n };
-    onChainTabs.set('second-wallet', { ...tab, liveUntilLedger: 9 });
+    onChainTabs.set('second-wallet', { ...tab, spentToday: 0n, liveUntilLedger: 9 });
     emit('tab_set', ['second-wallet', XLM], { budget: '100' });
     emit('tab_closed', ['mina-wallet', XLM]);
     await index();
