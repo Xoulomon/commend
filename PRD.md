@@ -349,7 +349,7 @@ One Rust contract on `soroban-sdk` 30, deployed separately to each network. It h
 | Key | Kind | Value |
 | --- | --- | --- |
 | `Config` | instance | admin, operator, paused |
-| `Token(address)` | persistent | enabled, max_tip, escrow_cap, escrowed |
+| `Token(address)` | persistent | enabled, min_tip, max_tip, escrow_cap, escrowed |
 | `Tab(owner, token)` | persistent | github_id, remaining, per_tip_cap (optional), daily_cap (optional), day, day_spent, live_until_ledger |
 | `Wallet(github_id)` | persistent | address |
 | `Relink(github_id)` | persistent | new address, ready_at |
@@ -363,19 +363,19 @@ One Rust contract on `soroban-sdk` 30, deployed separately to each network. It h
 | --- | --- | --- |
 | `__constructor(admin, operator)` | deployer | Sets roles |
 | `open_tab(owner, github_id, token, budget, per_tip_cap, daily_cap, live_until_ledger)` | owner | Calls the token's `approve` for this contract, then stores the Tab. Fails if an unexpired Tab exists |
-| `set_limits(owner, token, budget, per_tip_cap, daily_cap, live_until_ledger)` | owner | Overwrites approval and limits. `budget` is what may be spent **from now on**. `day_spent` is kept |
+| `set_limits(owner, token, budget, per_tip_cap, daily_cap, live_until_ledger)` | owner | Overwrites approval and limits. `budget` is what may be spent **from now on**. `day_spent` is kept. Fails if the Tab has expired |
 | `close_tab(owner, token)` | owner | Sets approval to 0 and removes the Tab. Works while paused |
-| `tip(payer, nonce, receiver, token, amount, refund_to)` | payer | ID is `sha256("wallet" ‖ payer ‖ nonce)`. Pulls the money, then settles. Returns the ID |
+| `tip(payer, nonce, receiver, token, amount, refund_to)` | payer | ID is `sha256("wallet" ‖ payer ‖ nonce)`, with the payer as an XDR `ScVal`. Pulls the money, then settles. Returns the ID |
 | `tip_from_tab(owner, github_id, token, legs)` | operator | `legs` is 1 to 10 of `(tip_id, receiver, amount)`. Checks everything, moves the total once, settles each leg |
 | `link_wallet(github_id, wallet)` | operator and wallet | First link only |
-| `change_wallet(github_id, new_wallet)` | current wallet and new wallet | Immediate |
+| `change_wallet(github_id, new_wallet)` | current wallet and new wallet | Immediate. Drops a pending relink |
 | `request_relink(github_id, new_wallet)` | operator and new wallet | Starts a 48-hour wait and freezes payouts to that GitHub ID |
 | `cancel_relink(github_id)` | current wallet | Cancels the change |
 | `finish_relink(github_id)` | anyone, after the wait | Applies the change |
-| `claim(tip_ids)` | anyone | Up to 20 held tips; each goes to its receiver's linked wallet |
+| `claim(tip_ids)` | anyone | Up to 20 held tips; each goes to its receiver's linked wallet. If one can't be paid, none are |
 | `refund(tip_id)` | anyone, after expiry | Pays `refund_to`; fails if there is none |
 | `set_token`, `set_paused`, `set_operator`, `set_admin` | admin | Configuration |
-| `get_tab`, `get_tip`, `get_wallet`, `get_token`, `get_config` | nobody | Read only |
+| `get_tab`, `get_tip`, `get_wallet`, `get_relink`, `get_token`, `get_config` | nobody | Read only |
 
 ### Settling a tip
 
@@ -388,7 +388,7 @@ A linked wallet that can't accept a currency therefore never causes a tip to be 
 
 ### Tab checks, in order
 
-Not paused; token enabled; Tab exists; `github_id` matches; not expired; 1 to 10 legs; every amount positive; no repeated ID; total within `max_tip`, `per_tip_cap`, `daily_cap - day_spent` and `remaining`. A new UTC day resets `day_spent`.
+Not paused; token enabled; Tab exists; `github_id` matches; not expired; 1 to 10 legs; every amount at least `min_tip`; no repeated ID; total within `max_tip`, `per_tip_cap`, `daily_cap - day_spent` and `remaining`. A new UTC day resets `day_spent`.
 
 **Why the Tab stores a GitHub ID:** without it, a database error or attack could attach one person's wallet to another person's comments. Here, the wallet owner signs which GitHub account may spend.
 
@@ -406,7 +406,11 @@ Use one numbered `contracterror` enum. The app maps each to the wording in secti
 
 ### Events
 
-`tab_set`, `tab_closed`, `tip_sent` (id, payer, receiver, token, amount, status), `tip_claimed`, `tip_refunded`, `wallet_linked`, `relink_requested`, `relink_cancelled`, `config_changed`.
+`tab_set`, `tab_closed`, `tip_sent` (id, payer, receiver, token, amount, status), `tip_claimed`, `tip_refunded`, `wallet_linked`, `relink_requested`, `relink_cancelled`, `config_changed`, `token_set`. `tip_sent` also carries the refund address, creation time and expiry, so all tips can be rebuilt from events. `wallet_linked` also means that no relink is pending.
+
+### Nested calls
+
+The owner's signature covers the arguments of the nested token `approve`, and a transaction lands some ledgers after it is signed. So no nested argument may depend on the current ledger. `close_tab` approves 0 until ledger 0, which tokens allow for a zero amount.
 
 ### Storage lifetime
 
@@ -1048,7 +1052,7 @@ Also: HttpOnly, Secure, SameSite=Lax session cookies; origin checks on writes; a
 7. Revoke, then confirm the next tip fails.
 8. QR tip from a phone, with the name hidden.
 9. QR tip with the wrong amount, and one with no memo.
-10. Refund, using a test deployment with a short expiry. The expiry is a constructor constant only in the test build.
+10. Refund, using a test deployment with a short expiry. The expiry is a compile-time constant; the `short-expiry` build feature makes it 60 seconds and marks the build in its metadata.
 11. Switch networks with a wallet on the other network.
 12. Tip from the extension in Chrome and in Firefox, installed from the zips. Confirm one comment and one tip each.
 13. Disconnect the extension and confirm its old token is refused.

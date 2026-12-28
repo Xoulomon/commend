@@ -27,21 +27,111 @@
     "status": "passing",
     "evidence": "docker compose stop worker: /healthz turned 503 with worker red after 29 s and recovered on restart. Tests: health.test.ts"
   },
-  { "id": "CON-1", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-2", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-3", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-4", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-5", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-6", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-7", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-8", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-9", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-10", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-11", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-12", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-13", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-14", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
-  { "id": "CON-15", "priority": "P0", "phase": 1, "status": "todo", "evidence": "" },
+  {
+    "id": "CON-1",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract test tabs::one_owner_signature_opens_a_tab_and_sets_the_allowance. Testnet, in docs/PROOF.md: 4b31586447 (XLM), 14105f2eb8 (USDC)"
+  },
+  {
+    "id": "CON-2",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tabs::the_next_tip_obeys_raised_lowered_and_removed_limits, tabs::changing_limits_keeps_what_was_spent_today. Testnet, in docs/PROOF.md: raise 8b60c23e93, lower c46c82621d, remove 9b66285437"
+  },
+  {
+    "id": "CON-3",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tabs::closing_clears_the_allowance_and_stops_tips, tabs::a_signature_to_close_still_works_in_a_later_ledger. Testnet, in docs/PROOF.md: close 182b2ad37d, refused tip c4a23ef777"
+  },
+  {
+    "id": "CON-4",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tabs::caps_hold_at_their_boundaries, tabs::caps_count_what_was_spent_before, tabs::a_tab_works_through_its_last_ledger. Testnet, in docs/PROOF.md: refused tip ffc3061e06"
+  },
+  {
+    "id": "CON-5",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tips::a_wallet_tip_reaches_a_linked_wallet, tips::a_nonce_works_once_per_payer. Testnet, in docs/PROOF.md: fc48a9da48"
+  },
+  {
+    "id": "CON-6",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tips::one_bad_leg_stops_the_whole_team_tip, tips::a_team_tip_pays_everyone_with_one_debit. Testnet, in docs/PROOF.md: three-way split f2b9fcb40c"
+  },
+  {
+    "id": "CON-7",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract test wallets::linking_needs_both_the_operator_and_the_wallet. Testnet, in docs/PROOF.md: 72fb6ff3f2"
+  },
+  {
+    "id": "CON-8",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests wallets::changing_needs_both_the_current_and_the_new_wallet, wallets::a_relink_takes_48_hours_and_freezes_payouts, wallets::the_current_wallet_can_cancel_a_relink. Tests only, not run on testnet"
+  },
+  {
+    "id": "CON-9",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract test tips::anyone_can_claim_but_only_to_the_linked_wallet. Testnet, in docs/PROOF.md: 94af7cad96 (XLM), 92cf1c9edf (USDC)"
+  },
+  {
+    "id": "CON-10",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tips::a_refund_waits_for_expiry_and_goes_to_the_recorded_address, tips::an_expired_tip_can_be_claimed_until_it_is_refunded. Testnet, in docs/PROOF.md: short-expiry build ef76158b3c"
+  },
+  {
+    "id": "CON-11",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract test admin::a_pause_stops_new_tips_and_tabs_but_never_an_exit. Tests only, not run on testnet"
+  },
+  {
+    "id": "CON-12",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tips::a_wallet_tip_is_checked_like_any_other, tabs::a_tab_needs_a_listed_token_positive_limits_and_a_future_end, tips::escrow_stops_at_its_cap. Tests only, not run on testnet"
+  },
+  {
+    "id": "CON-13",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract tests tips::a_tip_id_is_never_free_again, tips::a_nonce_works_once_per_payer. Tests only, not run on testnet"
+  },
+  {
+    "id": "CON-14",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract test random::random_sequences_keep_every_invariant. Tests only, not run on testnet"
+  },
+  {
+    "id": "CON-15",
+    "priority": "P0",
+    "phase": 1,
+    "status": "passing",
+    "evidence": "Contract test random::random_sequences_keep_every_invariant rebuilds every tip and wallet link from events and compares them with the read functions. Tests only, not run on testnet"
+  },
   { "id": "CORE-1", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
   { "id": "CORE-2", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
   { "id": "CORE-3", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },

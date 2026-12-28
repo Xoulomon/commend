@@ -5,7 +5,7 @@ Tip the people behind a pull request, on Stellar.
 A maintainer comments `/tip @alice 5 USDC` on GitHub. Commend checks that Alice contributed to that
 thread, then pays her on Stellar from the maintainer's own wallet, inside limits a contract enforces.
 
-**Status:** the project skeleton. Nothing can be tipped yet. [PRD.md](PRD.md) is the full plan,
+**Status:** the contract works on testnet, with transactions listed in [docs/PROOF.md](docs/PROOF.md). The bot and website don't exist yet. [PRD.md](PRD.md) is the full plan,
 [requirements.json](requirements.json) shows what is proven.
 
 ## How to run
@@ -30,6 +30,7 @@ pnpm check         # format, lint, types
 pnpm test          # starts its own throwaway Postgres in Docker
 cargo test --manifest-path contracts/tipjar/Cargo.toml
 scripts/ci.sh      # everything CI runs
+node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back
 ```
 
 To run the parts by hand, copy `.env.example` to `.env`, then:
