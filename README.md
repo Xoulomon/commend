@@ -44,7 +44,8 @@ practice thread, team splits, held tips and claims, automatic refunds, tips by Q
 Not finished:
 
 - **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
-- **No tip has gone through real GitHub yet.** The bot is tested against a simulated GitHub. A GitHub App exists.
+- **Real GitHub is only partly proven.** `/tip` comments on a public pull request moved testnet money into the contract, where it
+  is held. Nobody has claimed a tip there yet, or been paid straight away.
 - **There is no public site**, and so no published extension either.
 - **No real wallet app has signed or paid.** Browser tests use a test signer that speaks a real wallet's protocol, and QR
   tips were paid with SDK keys.

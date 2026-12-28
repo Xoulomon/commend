@@ -68,12 +68,15 @@ https://stellar.expert/explorer/testnet/contract/CBA4SPLRH3JUMQAXHS65GS24UOVBPOW
 - A tip after closing, refused on the ledger: https://stellar.expert/explorer/testnet/tx/c4a23ef77716e7fd80f6078625a2003a859a592be679a4e76d52242e5ab11b0c
 - Refund an unclaimed tip (60-second test build): https://stellar.expert/explorer/testnet/tx/ef76158b3c1a8f704f74433534601c95ac5f05870d7c5c5aade7beaca9476e62
 
+Real `/tip` comments on a public pull request, with the bot's reply: https://github.com/Stellar-Shelter/StellarShelter/pull/1
+
 A worker was killed at each step of a payment and restarted. Each tip was paid exactly once. The hashes are in `docs/PROOF.md`.
 
 ## What isn't finished
 
 - Nothing is on mainnet. The contract and a deploy script are ready, and the site shows mainnet as switched off.
-- No tip has gone through real GitHub yet. The bot is tested against a simulated GitHub.
+- Real GitHub is only partly proven. `/tip` comments on a public pull request moved testnet money into the contract, where it
+  is held. Nobody has claimed a tip there yet, or been paid straight away.
 - There is no public site, so the browser extension is built and tested but not released.
 - No real wallet app has signed or paid yet. The tests use a test signer and SDK keys.
 - The contract is unaudited.

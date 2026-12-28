@@ -207,35 +207,35 @@
     "priority": "P0",
     "phase": 3,
     "status": "passing",
-    "evidence": "Tests: webhook.test.ts 'a bad signature gets 401 and stores nothing'; bot.test.ts 'the same delivery twice, and the same comment in two deliveries, make one tip'. No delivery from real GitHub yet"
+    "evidence": "Tests: webhook.test.ts 'a bad signature gets 401 and stores nothing'; bot.test.ts 'the same delivery twice, and the same comment in two deliveries, make one tip'. Real deliveries are accepted (docs/PROOF.md, 'Real GitHub')"
   },
   {
     "id": "GH-2",
     "priority": "P0",
     "phase": 3,
     "status": "todo",
-    "evidence": "Works against a simulated GitHub and ledger (bot.test.ts). Needs a real comment on testnet"
+    "evidence": "docs/PROOF.md, 'Real GitHub': real comments moved 10 XLM from the tipper's wallet into the contract, held for the receiver, e924c7600f. Stays open until one is paid to a linked wallet"
   },
   {
     "id": "GH-3",
     "priority": "P0",
     "phase": 3,
-    "status": "todo",
-    "evidence": "Test: bot.test.ts 'three tips at once leave one bot comment with three lines', which fails without the thread lock. Needs the live run"
+    "status": "passing",
+    "evidence": "docs/PROOF.md, 'Real GitHub': four commands on a real pull request, three at the same moment, left one bot comment; each command got its reactions. Test: bot.test.ts 'three tips at once leave one bot comment with three lines'"
   },
   {
     "id": "GH-4",
     "priority": "P0",
     "phase": 3,
     "status": "passing",
-    "evidence": "Tests: bot.test.ts 'without a Tab the tip waits, then goes out once one opens', 'after a day without a Tab the tip is dropped, and a later Tab pays nothing'. Simulated GitHub and ledger"
+    "evidence": "Tests: bot.test.ts 'without a Tab the tip waits, then goes out once one opens', 'after a day without a Tab the tip is dropped, and a later Tab pays nothing'. Live too, docs/PROOF.md, 'Real GitHub': the tip waited and went out 17 s after the Tab opened, e924c7600f"
   },
   {
     "id": "GH-5",
     "priority": "P0",
     "phase": 3,
     "status": "todo",
-    "evidence": "Tests: submitter.test.ts 'a team shares one transaction', and every refusal fails the whole team. Needs the live run"
+    "evidence": "docs/PROOF.md, 'Real GitHub': live with a team of one, 6405c97edd. Needs a team of two or more. Tests: submitter.test.ts 'a team shares one transaction', and every refusal fails the whole team"
   },
   {
     "id": "GH-6",

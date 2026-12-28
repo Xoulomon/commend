@@ -322,3 +322,22 @@ used. The clone came from the local repository, because nothing was public yet.
 The demo deployed [`CDCGPEZZ…7ZZ4I`](https://stellar.expert/explorer/testnet/contract/CDCGPEZZTBVNA6VBLSFJOBYRS3K2QKPHQVXXYFJRTDPA7QX7MHN7ZZ4I) for itself.
 
 On the same day the whole Git history was searched for Stellar seeds, private keys, GitHub tokens and every secret in the local `.env`. None were found.
+
+## Real GitHub, 28 December 2026
+
+On [a public pull request](https://github.com/Stellar-Shelter/StellarShelter/pull/1) by @Lex-Studios, with Commend's GitHub App installed. @Xoulomon wrote the comments. The money
+came from a throwaway testnet wallet whose Tab was opened with the Stellar CLI, not in the website: 40 XLM, at most 10 per tip and 30 per day.
+The server ran the build of 28 December, 16:52 UTC+1, from this machine through a tunnel.
+
+| Comment                                                                                                                             | Result                                                                          | Transaction                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`/tip @Lex-Studios 5 XLM for the README update`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8159129382) | No Tab yet: the bot asked for one after 6 seconds and kept the tip              |                                                                                                                                                                                                                                                                    |
+| The Tab is opened                                                                                                                   | The waiting tip went out 17 seconds later. Held: the receiver has no wallet yet | Tab [`dd43c8b3c6…`](https://stellar.expert/explorer/testnet/tx/dd43c8b3c659f29ebd4ee3e4d7e74008d239d90e97c9597acc6099446e9e4c21), tip [`e924c7600f…`](https://stellar.expert/explorer/testnet/tx/e924c7600f9904c99e0bfa6176f8a0126331331b67188f219d41b81affe31ab4) |
+| [`/tip @Lex-Studios 3 XLM for sticking with it`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8159159206)  | Held                                                                            | [`91f5c7e42f…`](https://stellar.expert/explorer/testnet/tx/91f5c7e42ff18d2a80ee54c90145a5d32085caf220558da61b9171fb94902a9e)                                                                                                                                       |
+| [`/tip @Lex-Studios 12 XLM`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8159159243)                      | Refused: over the limit of 10 per tip                                           | None sent                                                                                                                                                                                                                                                          |
+| [`/tip team 2 XLM`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8159159352)                               | Held. The team was one person, because nobody has reviewed it                   | [`6405c97edd…`](https://stellar.expert/explorer/testnet/tx/6405c97eddd86a1454bb2c1e0f345744ad1540ea72b7c0890ec06858414673e5)                                                                                                                                       |
+
+The last three were posted at the same moment. The thread has [one bot comment](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8159132999) with four lines. The contract shows three
+held tips and 30 XLM left in the Tab.
+
+Not shown yet: a tip paid straight away, a claim, a team of two or more, and a refusal for someone who didn't contribute.
