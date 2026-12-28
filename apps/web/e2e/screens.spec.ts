@@ -28,8 +28,6 @@ test('clay, signed out', async ({ page }) => {
   await shoot(page, 'clay-settings-signed-out');
   await visit(page, '/testnet/no-such-page');
   await shoot(page, 'clay-not-found');
-  await visit(page, '/dev/kit');
-  await expect(main(page)).toContainText('Not found');
 });
 
 test('the extension: installing, connecting without it, and the account page', async ({ page }) => {

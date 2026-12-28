@@ -31,8 +31,8 @@
     load it by hand, which takes about two minutes.
   </p>
   {#if data.isDemo}
-    <p class="fault">
-      The extension needs real GitHub, so it works with the live site and not with this demo.
+    <p class="prose">
+      <b>The extension needs real GitHub, so it works with the live site and not with this demo.</b>
     </p>
   {:else if !release}
     <p class="fault">There is no download yet, or GitHub isn't answering. Try again later.</p>

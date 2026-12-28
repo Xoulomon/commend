@@ -345,7 +345,7 @@
     height: 22px;
     margin: 0;
     border: 2px solid var(--line);
-    border-radius: 3px;
+    border-radius: 50%;
   }
   input[type='radio']:checked {
     background: var(--line);

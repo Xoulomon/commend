@@ -1,6 +1,13 @@
 # Security
 
-The contract, the worker and the GitHub bot run on testnet. The contract is **unaudited**. The website runs only in the demo so far.
+The contract is **unaudited**. Everything runs on testnet, where money has no value. Nothing is on mainnet yet, and the website
+runs only in the demo so far.
+
+## What is simulated
+
+Only GitHub, and only in the demo: the sample people, their pull request, and signing in as one of them. The demo server also
+keeps a throwaway testnet wallet for each of them and signs with it. A real deployment never holds a wallet's key. Every
+payment in the demo is a real testnet transaction.
 
 ## What the contract enforces
 
@@ -16,12 +23,17 @@ The contract, the worker and the GitHub bot run on testnet. The contract is **un
 - **The operator key** can send a Tab tip to the wrong person inside the Tab's limits. It can also link a wrong wallet to a GitHub ID that has none, and so claim the tips held for it.
 - **The deposit key** holds each QR payment for the seconds before it goes to the contract. Whoever has the key could take it. A payment that matches no request, or that the contract won't take yet, stays in that account longer. Paying from a connected wallet avoids this.
 - **The admin key** can pause new tips, change token limits, and appoint an operator with the powers above.
+- **GitHub** tells us who wrote a comment and who contributed. If it is wrong, or your account there is stolen, tips can go out
+  inside your Tab's limits. Raising a limit still needs your wallet.
 - **Token issuers** may freeze or claw back their coin, including held tips. Escrow is counted separately for each token.
 
 Two more things follow from the design, and neither lets anyone take money:
 
 - Someone who locks up tips worth the whole escrow cap for 30 days stops other tips in that currency from being held. Tips to linked wallets still go through, and the admin can raise the cap.
 - Circle can freeze the contract's USDC or EURC. Then tips, claims and refunds in that currency fail as a whole and change nothing, until it is unfrozen.
+
+On mainnet, a tip would be at most 100 XLM or 25 USDC, and the contract would hold at most 1,000 XLM or 250 USDC in unclaimed tips. These
+limits are low because the contract is unaudited.
 
 You can always revoke a Tab without Commend, by setting the token's approval for the contract to 0 with any Stellar tool.
 
@@ -37,7 +49,6 @@ You can always revoke a Tab without Commend, by setting the token's approval for
 - A QR payment counts only if its memo matches a request. We never guess, and never use the paying address for a refund: it could belong to an exchange.
 - Sessions are stored as keyed hashes, and GitHub tokens encrypted. Requests that change something must come from the site itself.
 - Deleting an account removes the name, picture, tokens, notes and sessions. What is on Stellar can't be deleted.
-- The demo keeps throwaway testnet wallets for its sample people on the server. A real deployment never holds a wallet's key.
 
 ## What the browser extension does
 
@@ -59,4 +70,4 @@ You can always revoke a Tab without Commend, by setting the token's approval for
 
 If a payer's own balance is too low, or the approval was revoked elsewhere, the token refuses the transfer and the whole tip fails.
 
-[PRD.md, section 12](../PRD.md#12-security-privacy-and-trust) has the trust model for the finished product.
+[PRD.md, section 12](../PRD.md#12-security-privacy-and-trust) has the full list of threats and what answers each.

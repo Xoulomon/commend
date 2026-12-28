@@ -2,40 +2,130 @@
 
 Tip the people behind a pull request, on Stellar.
 
-A maintainer comments `/tip @alice 5 USDC` on GitHub. Commend checks that Alice contributed to that
-thread, then pays her on Stellar from the maintainer's own wallet, inside limits a contract enforces.
+A maintainer comments `/tip @alice 5 USDC for the review` on GitHub. Commend checks that Alice really contributed to
+that thread, then pays her from the maintainer's own wallet, inside limits a smart contract enforces. If she has no
+wallet yet, the contract holds the tip for her GitHub account until she adds one.
 
-**Status:** the contract and the worker behind it work on testnet, with transactions listed in
-[docs/PROOF.md](docs/PROOF.md). The GitHub bot is built and tested against a simulated GitHub. The website
-runs in the demo, with live leaderboards, and a tip can also be paid by QR code from a Stellar wallet. [PRD.md](PRD.md) is the
-full plan, [requirements.json](requirements.json) shows what is proven.
+![The leaderboard and the latest tips, on testnet](docs/screens/clay-home-1280.png)
 
 ## How to run
 
-You need Docker. No accounts, keys or `.env` file.
+You need Docker and an internet connection. No accounts, keys or `.env` file. Ports 3000 and 54329 must be free.
 
 ```sh
+git clone https://github.com/Xoulomon/commend.git
+cd commend
 docker compose up --build
 ```
 
-In about a minute, once the image is built, it creates testnet accounts, deploys its own contract and sends
-four sample tips. The worker prints the contract ID and a link to each transaction. Only GitHub is simulated.
+The first build takes a few minutes. Then the demo creates testnet accounts, deploys its own copy of the contract and
+sends four sample tips, which takes about a minute. Open <http://localhost:3000>; it shows the progress.
 
-<http://localhost:3000> shows the progress of the setup, and <http://localhost:3000/healthz> the state of the
-database, the worker and each network. `docker compose down -v` deletes the accounts and starts afresh.
+Two minutes with it:
+
+1. Open **Practice**, and post `/tip @tunde 5 XLM`. The bot replies when the ledger confirms it.
+2. Open the receipt and press **See it on Stellar**.
+3. Sign in as Mina, the sample maintainer. In **Settings, Sending limits**, connect her sample wallet and lower the
+   per-tip cap. Post a bigger tip: it is refused.
+4. Press **Revoke**. The next tip is refused too.
+
+<http://localhost:3000/healthz> shows the state of the database, the worker and the network. `docker compose down -v`
+deletes the accounts and starts afresh.
+
+**Only GitHub is simulated:** the sample people, their pull request, and signing in as one of them. The demo server also
+keeps a throwaway testnet wallet for each of them, so you don't need to install one. Commands take the same path as in the
+real app: signed webhook, parser, worker, contract. Every payment is a real testnet transaction.
+
+## What works, and what isn't finished
+
+Works on testnet, with transactions in [docs/PROOF.md](docs/PROOF.md): Tabs and their limits, tips from comments in the
+practice thread, team splits, held tips and claims, automatic refunds, tips by QR code, leaderboards, receipts.
+
+Not finished:
+
+- **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
+- **No tip has gone through real GitHub yet.** The bot is tested against a simulated GitHub. A GitHub App exists.
+- **There is no public site**, and so no published extension either.
+- **No real wallet app has signed or paid.** Browser tests use a test signer that speaks a real wallet's protocol, and QR
+  tips were paid with SDK keys.
+- The contract is **unaudited**.
+
+[requirements.json](requirements.json) lists every requirement with its status and evidence.
+
+## The contract, on testnet
+
+[`CBA4SPLRH3JUMQAXHS65GS24UOVBPOW6ZRKMD4MFA4E3STR55XICM45J`](https://stellar.expert/explorer/testnet/contract/CBA4SPLRH3JUMQAXHS65GS24UOVBPOW6ZRKMD4MFA4E3STR55XICM45J)
+
+| Step                                           | Transaction                                                                                                                  |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Open a Tab in XLM with one signature           | [`4b31586447…`](https://stellar.expert/explorer/testnet/tx/4b31586447359d2016a5962422d26bc8465c593aa9a3955e69d639779af92371) |
+| Tip 5 XLM from the Tab, paid at once           | [`8d4ff1abc2…`](https://stellar.expert/explorer/testnet/tx/8d4ff1abc2d89be889d17cc5f3299e36217444c71e242e607e8560cbfc22c3be) |
+| Tip 1 USDC (Circle's testnet USDC)             | [`ecdfc6ad96…`](https://stellar.expert/explorer/testnet/tx/ecdfc6ad967fabf5498c3118bf7fb43a15ec4050dc56009a45b36be89995494e) |
+| Split 10 XLM between three people              | [`f2b9fcb40c…`](https://stellar.expert/explorer/testnet/tx/f2b9fcb40c7057cbddad16cb5da54c640747dfffaca15fb466ddd3e1d39780f5) |
+| Hold a tip for someone without a wallet        | [`36bde366ce…`](https://stellar.expert/explorer/testnet/tx/36bde366ce11ff709edd8d6aa81ca048e168bc6833343683225970c190050b76) |
+| Claim held tips after linking a wallet         | [`94af7cad96…`](https://stellar.expert/explorer/testnet/tx/94af7cad968fdce1b81fc800ba41ed81f1ab3db657293d6a837194d2c6ab6bc8) |
+| Raise the per-tip cap                          | [`8b60c23e93…`](https://stellar.expert/explorer/testnet/tx/8b60c23e93257fd7ffc717831b0dc87f0a4b3b8c1c2b6c1bdc780610c8130922) |
+| A tip over the cap, refused on the ledger      | [`ffc3061e06…`](https://stellar.expert/explorer/testnet/tx/ffc3061e0653d33e76c459d02fa4407f1e3dd023f3740ca1a796ae6c63fc53fc) |
+| Close the Tab                                  | [`182b2ad37d…`](https://stellar.expert/explorer/testnet/tx/182b2ad37d658506b2f38642e6bde00b8cf0b267ccdd576568450819111da80a) |
+| A tip after closing, refused on the ledger     | [`c4a23ef777…`](https://stellar.expert/explorer/testnet/tx/c4a23ef77716e7fd80f6078625a2003a859a592be679a4e76d52242e5ab11b0c) |
+| Refund an unclaimed tip (60-second test build) | [`ef76158b3c…`](https://stellar.expert/explorer/testnet/tx/ef76158b3c1a8f704f74433534601c95ac5f05870d7c5c5aade7beaca9476e62) |
+
+There are more in [docs/PROOF.md](docs/PROOF.md), including a worker killed at each step of a payment that still paid once.
+
+## How the Tab works
+
+A Tab is a budget the contract enforces. The maintainer signs once to set a total, an expiry and, if they like, a cap per
+tip and per day. The signature approves the contract to move at most that much, and the money stays in their wallet until a
+tip goes out.
+
+- Our server can ask the contract to send a tip, but not to go over a limit.
+- Changing or revoking a limit needs the maintainer's wallet. A stolen GitHub session can't do it.
+- Each tip has an ID that works once, so a crash or a repeated webhook can't pay twice.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  G[GitHub comment] -->|signed webhook| W[Website and API]
+  X[Browser extension] -->|posts a /tip comment| G
+  Q[QR payment] --> D[Deposit account]
+  W --> P[(Postgres: tips and job queue)]
+  P --> K[Worker]
+  D --> K
+  K -->|checks the contribution, replies| G
+  K -->|tip_from_tab, tip, claim, refund| C[tipjar contract]
+  C -->|linked wallet| R[Receiver]
+  C -->|events| K
+```
+
+| Folder             | What is in it                                                   |
+| ------------------ | --------------------------------------------------------------- |
+| `contracts/tipjar` | The contract, in Rust, and its tests                            |
+| `packages/core`    | Command parser, contribution check, tip states, money, database |
+| `apps/worker`      | Sends tips, watches deposits, reads events, runs refunds        |
+| `apps/web`         | Website, API and GitHub webhook                                 |
+| `apps/extension`   | The browser extension                                           |
+
+Start reading at `contracts/tipjar/src/lib.rs`, then `apps/worker/submitter.ts`, the one path by which the server sends a tip.
 
 ## The browser extension
 
-It puts a **Tip** button beside the people on a GitHub pull request or issue, for Chrome, Brave, Edge and Firefox.
-It only posts the `/tip` comment as you; it can't sign with your wallet or change your limits. It needs real GitHub,
-so it works with the live site and not with the demo. The site's `/extension` page has the install steps.
+It puts a **Tip** button beside the people on a GitHub pull request or issue, in Chrome, Brave, Edge and Firefox. It only
+posts the `/tip` comment as you; it can't sign with your wallet or change your limits. It needs real GitHub and a public
+site, so it doesn't work with the demo, and there is no release to download yet.
 
 ![The panel beside a pull request](docs/screens/extension-panel-clay.png)
 
+`pnpm --filter extension test:browsers` drives the built extension in real Chrome and Firefox, against saved GitHub pages.
 To load your own build, run `EXTENSION_APP_URL=https://your-site pnpm --filter extension build` and load
 `apps/extension/.output/chrome-mv3` or `firefox-mv3`.
 
-## Development
+## Security and trust
+
+[docs/SECURITY.md](docs/SECURITY.md) says what the contract enforces, what you have to trust us with, and what could go
+wrong. In short: Commend's key can misdirect a tip inside your limits, but can't pass them.
+
+## Development and tests
 
 You need Node 22.18 or later, pnpm, Docker, Rust with the `wasm32v1-none` target,
 and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
@@ -43,14 +133,14 @@ and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
 ```sh
 pnpm install
 pnpm check         # format, lint, types
-pnpm test          # starts its own throwaway Postgres in Docker
+pnpm test          # 350 tests; starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
 pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
 pnpm --filter extension test:browsers   # the extension in real Chrome and Firefox, against a stand-in server; about 45 seconds
 pnpm test:boards   # times the leaderboards with 50,000 tips in a temporary database; about 30 seconds
 pnpm recount       # deletes the indexed events, reads them again and compares the totals and every board with them
-cargo test --manifest-path contracts/tipjar/Cargo.toml
+cargo test --manifest-path contracts/tipjar/Cargo.toml   # 50 tests
 scripts/ci.sh      # everything CI runs
 node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back
 node --env-file=.env apps/worker/trustlines.ts testnet   # what the deposit account still needs for QR tips
@@ -76,3 +166,7 @@ node --env-file=.env apps/web/build   # and, in another terminal: pnpm dev:worke
 ```
 
 Install the App on a repository, open a Tab, and comment `/tip @name 1 XLM` on a pull request.
+
+## Licence
+
+[MIT](LICENSE). The fonts, Sofia Sans and Martian Mono, are under the SIL Open Font License.

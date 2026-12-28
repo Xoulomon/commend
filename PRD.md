@@ -901,7 +901,7 @@ Two sets of numbered steps with a download button each. Chrome, Brave and Edge: 
 
 ### Practice thread (`/testnet/practice`)
 
-A pull request thread drawn in Commend's own style, not a copy of GitHub's interface. Banner: "This thread is made up. The Stellar testnet payments are real." The visitor types a command as a sample maintainer, or as the sample person they signed in as, and sees reactions, reply and receipt. It exists only in demo mode.
+A pull request thread drawn in Commend's own style, not a copy of GitHub's interface. Banner: "This thread is made up. The Stellar testnet payments are real." The visitor types a command as a sample maintainer, or as the sample person they signed in as, and sees reactions, reply and receipt. The comment box comes first, with the reply and receipt beside it and the newest comment under it, so the command and its result share a screen. It exists only in demo mode.
 
 ### Bot wording
 
@@ -980,7 +980,7 @@ Red-green colour blindness can make grass and clay look alike, so the network na
 ### Layout
 
 - 12 columns, maximum width 1280 px, on a visible court. The first screen's vertical centre line divides board from slips, about 8 to 4.
-- Corners: 0 on court and slips, 3 px on tiles, 6 px on controls.
+- Corners: 0 on court and slips, 3 px on tiles, 6 px on controls. Radio buttons are round, so a single choice doesn't look like a checkbox.
 - Shadows: only under slips, one short hard shadow.
 - Phones (from 360 px): the board keeps rank, name and the sorted figure; other columns fold into a line beneath.
 - Numbers are right-aligned and never wrap.

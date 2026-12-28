@@ -36,67 +36,45 @@
   <p>Pull request #42 in mina/centre-court, by @tunde. Reviewed by @ada and @kofi.</p>
   <p class="lead"><b>This thread is made up. The Stellar testnet payments are real.</b></p>
 </div>
-<div class="halves">
-  <section aria-label="Comments">
-    <ol>
-      {#each data.comments as { id, author, body: text, reactions } (id)}
-        <li class="section comment">
-          <Avatar login={author} size={44} />
-          <div>
-            <h2>{author}</h2>
-            <p class="mono said">{text}</p>
-            {#if reactions.length > 0}
-              <p class="reactions">
-                {#each reactions as reaction (reaction)}
-                  <span><span aria-hidden="true">{reaction}</span> {NAMES[reaction]}</span>
-                {/each}
-              </p>
-            {/if}
-          </div>
-        </li>
-      {:else}
-        <li class="section"><p>No comments yet. Write the first one.</p></li>
-      {/each}
-    </ol>
-    <form
-      class="section comment"
-      method="POST"
-      {@attach enhance(() => {
-        isPosting = true;
-        return async ({ result }) => {
-          await applyAction(result);
-          if (result.type === 'success') body = '';
-          await invalidateAll();
-          isPosting = false;
-        };
-      })}
-    >
-      <Avatar login={data.writer} size={44} />
-      <div class="stack">
-        <h2>Comment as {data.writer}</h2>
-        <div class="field wide">
-          <label for="body">Your comment</label>
-          <textarea id="body" name="body" class="mono" rows="3" bind:value={body}></textarea>
-        </div>
-        {#if form?.problem}<Status tone="fault">{form.problem}</Status>{/if}
-        <button class="button primary" disabled={isPosting || !body.trim()} aria-busy={isPosting}>
-          {isPosting ? 'Posting' : 'Comment'}
-        </button>
-        <p>Or start from one of these:</p>
-        <ul class="examples">
-          {#each examples as example (example)}
-            <li>
-              <button class="link mono" type="button" onclick={() => (body = example)}>
-                {example}
-              </button>
-            </li>
-          {/each}
-        </ul>
+<div class="halves practice">
+  <form
+    class="section comment"
+    method="POST"
+    {@attach enhance(() => {
+      isPosting = true;
+      return async ({ result }) => {
+        await applyAction(result);
+        if (result.type === 'success') body = '';
+        await invalidateAll();
+        isPosting = false;
+      };
+    })}
+  >
+    <Avatar login={data.writer} size={44} />
+    <div class="stack">
+      <h2>Comment as {data.writer}</h2>
+      <div class="field wide">
+        <label for="body">Your comment</label>
+        <textarea id="body" name="body" class="mono" rows="3" bind:value={body}></textarea>
       </div>
-    </form>
-  </section>
+      {#if form?.problem}<Status tone="fault">{form.problem}</Status>{/if}
+      <button class="button primary" disabled={isPosting || !body.trim()} aria-busy={isPosting}>
+        {isPosting ? 'Posting' : 'Comment'}
+      </button>
+      <p>Or start from one of these:</p>
+      <ul class="examples">
+        {#each examples as example (example)}
+          <li>
+            <button class="link mono" type="button" onclick={() => (body = example)}>
+              {example}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  </form>
 
-  <section class="section stack" aria-labelledby="reply">
+  <section class="section stack bot" aria-labelledby="reply">
     {#if data.newest}
       <h2>Newest receipt</h2>
       {#key data.newest.id}
@@ -126,6 +104,29 @@
       try a bigger tip.
     </p>
   </section>
+
+  <section class="thread" aria-label="Comments, newest first">
+    <ol>
+      {#each data.comments.toReversed() as { id, author, body: text, reactions } (id)}
+        <li class="section comment">
+          <Avatar login={author} size={44} />
+          <div>
+            <h2>{author}</h2>
+            <p class="mono said">{text}</p>
+            {#if reactions.length > 0}
+              <p class="reactions">
+                {#each reactions as reaction (reaction)}
+                  <span><span aria-hidden="true">{reaction}</span> {NAMES[reaction]}</span>
+                {/each}
+              </p>
+            {/if}
+          </div>
+        </li>
+      {:else}
+        <li class="section"><p>No comments yet. Write the first one.</p></li>
+      {/each}
+    </ol>
+  </section>
 </div>
 
 <style>
@@ -137,9 +138,22 @@
   .comment > div {
     min-width: 0;
   }
-  ol > .section + .section,
-  form {
+  ol > .section + .section {
     border-top: 1px solid var(--line);
+  }
+  /* The command and its result share the first screen. On phones the thread comes last. */
+  @media (min-width: 1024px) {
+    .practice {
+      grid-template-rows: auto 1fr;
+    }
+    .bot {
+      grid-area: 1 / 2 / span 2;
+    }
+    .practice > .thread {
+      grid-area: 2 / 1;
+      border-top: var(--painted);
+      border-left: 0;
+    }
   }
   .said {
     margin-top: 6px;

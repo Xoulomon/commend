@@ -28,4 +28,12 @@ Compare `before/` with the current pictures.
 
 `clay-person`, `clay-repository`, `clay-board-received` and `clay-board-no-match` are new too.
 
+## The final review, phase 9
+
+| Screen          | What was wrong                                                                      | What changed                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Practice thread | The comment box, the first thing a judge needs, was below every earlier comment     | It comes first, with the reply and receipt beside it. On phones the earlier comments come last |
+| Tip someone     | Choosing one person or one way to pay looked like ticking boxes                     | Round radio buttons                                                                            |
+| Extension page  | "Works with the live site" was in the red kept for errors, though nothing was wrong | Plain bold text                                                                                |
+
 Still weak: with few tips, the slips' half ends before the thread does on wide screens.
