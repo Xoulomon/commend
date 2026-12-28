@@ -86,10 +86,10 @@ beforeEach(async () => {
   } as Chain;
 });
 const context = () => ({ db, chain });
-const prepare = (kind: WalletKind = 'open_tab', seconds = 300) =>
+const prepare = (kind: WalletKind = 'open_tab', seconds = 300, transaction = build()) =>
   savePrepared(
     ...([db, { chain }, kind, wallet.publicKey(), people.kofi.id] as const),
-    preparedFrom(build(), seconds),
+    preparedFrom(transaction, seconds),
   );
 const rowOf = async (id: string) =>
   (await db.select().from(submissions).where(eq(submissions.id, id)))[0]!;
@@ -126,10 +126,13 @@ test('it needs the signature of the wallet it was prepared for, in time', async 
 });
 
 test('cancelling and trying again gives the same transaction, not an error', async () => {
-  const first = await prepare();
-  expect((await prepare()).id).toBe(first.id);
+  // Its expiry is in whole seconds, so building it twice could give two different ones.
+  const same = build();
+  const again = () => prepare('open_tab', 300, same);
+  const first = await again();
+  expect((await again()).id).toBe(first.id);
   await acceptSigned(context(), signed(first.envelope), LIMIT);
-  await expect(prepare()).rejects.toMatchObject({ code: 'AlreadySent' });
+  await expect(again()).rejects.toMatchObject({ code: 'AlreadySent' });
 });
 
 test('the operator pays the fee only where that was agreed', async () => {
