@@ -229,6 +229,31 @@ fn closing_clears_the_allowance_and_stops_tips() {
     );
 }
 
+/// A signature covers the arguments of nested calls, and a transaction lands some ledgers after it
+/// was signed. So no nested argument may depend on the ledger.
+#[test]
+fn a_signature_to_close_still_works_in_a_later_ledger() {
+    let s = setup();
+    s.open(200, None, None);
+    s.env.mock_auths(&[MockAuth {
+        address: &s.owner,
+        invoke: &MockAuthInvoke {
+            contract: &s.jar.address,
+            fn_name: "close_tab",
+            args: (&s.owner, &s.token).into_val(&s.env),
+            sub_invokes: &[MockAuthInvoke {
+                contract: &s.token,
+                fn_name: "approve",
+                args: (&s.owner, &s.jar.address, 0i128, 0u32).into_val(&s.env),
+                sub_invokes: &[],
+            }],
+        },
+    }]);
+    s.wait(60);
+    s.jar.close_tab(&s.owner, &s.token);
+    assert_eq!(s.allowance(), 0);
+}
+
 #[test]
 fn a_tab_works_through_its_last_ledger() {
     let s = setup();

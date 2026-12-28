@@ -37,7 +37,7 @@ function stellar(...args: string[]): { output: string; hash: string | undefined 
   if (run.status !== 0) throw new Error(`stellar ${args.slice(0, 2).join(' ')}:\n${run.stderr}`);
   return {
     output: run.stdout.trim(),
-    hash: run.stderr.match(/\b[0-9a-f]{64}\b(?!.*\b[0-9a-f]{64}\b)/s)?.[0],
+    hash: [...run.stderr.matchAll(/Signing transaction: ([0-9a-f]{64})/g)].at(-1)?.[1],
   };
 }
 

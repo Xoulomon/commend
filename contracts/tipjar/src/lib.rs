@@ -114,12 +114,9 @@ impl TipJar {
             return Err(Error::TabMissing);
         }
         env.storage().persistent().remove(&key);
-        TokenClient::new(&env, &token).approve(
-            &owner,
-            &env.current_contract_address(),
-            &0,
-            &env.ledger().sequence(),
-        );
+        // The owner signs these arguments too, so they can't include the current ledger: the
+        // transaction lands in a later one. A zero approval may name any ledger.
+        TokenClient::new(&env, &token).approve(&owner, &env.current_contract_address(), &0, &0);
         TabClosed { owner, token }.publish(&env);
         Ok(())
     }
