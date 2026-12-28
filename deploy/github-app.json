@@ -1,0 +1,14 @@
+{
+  "name": "Commend",
+  "description": "Tip the people behind a pull request, on Stellar.",
+  "url": "APP_URL",
+  "hook_attributes": { "url": "APP_URL/webhooks/github", "active": true },
+  "callback_urls": ["APP_URL/auth/github/callback"],
+  "public": true,
+  "default_permissions": {
+    "metadata": "read",
+    "issues": "write",
+    "pull_requests": "write"
+  },
+  "default_events": ["issue_comment", "pull_request", "repository"]
+}
