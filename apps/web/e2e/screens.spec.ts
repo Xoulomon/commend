@@ -37,11 +37,13 @@ test('the extension: installing, connecting without it, and the account page', a
   await expect(main(page)).toContainText('works with the live site and not with this demo');
   await shoot(page, 'clay-extension');
   await visit(page, '/extension/connect');
+  await expect(main(page)).toContainText('works with the live site and not with this demo');
+  await shoot(page, 'clay-extension-connect-demo');
+  // The second site isn't a demo, but it has no GitHub App to sign in with either.
+  await visit(page, `${GRASS}/extension/connect`);
   await expect(main(page)).toContainText('Sign in first');
   await shoot(page, 'clay-extension-signed-out');
-  await signIn(page, 'sam', '/extension/connect');
-  await expect(main(page)).toContainText("We can't find the extension.");
-  await shoot(page, 'clay-extension-not-found');
+  await signIn(page, 'sam', '/testnet/settings/account');
   // Connected, as the extension would do it.
   const made = await page.evaluate(
     async () => (await fetch('/api/extension/token', { method: 'POST' })).status,

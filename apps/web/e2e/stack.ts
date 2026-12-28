@@ -4,9 +4,11 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 import { readDemo } from '@commend/core/demo';
 import { loadNetworks } from '@commend/core/networks';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import startPostgres from '../../../packages/core/test/postgres.ts';
 
 const root = join(import.meta.dirname, '../../..');
@@ -67,6 +69,10 @@ if (!isStopping) {
     ...env,
     ...{ DEMO: '', APP_URL: other, ORIGIN: other, PORT: String(Number(port) + 1) },
     ...{ TESTNET_RPC_URL: 'http://127.0.0.1:9', MAINNET_RPC_URL: rpcUrl },
+    // No key may serve two networks, so its unreachable testnet gets made-up ones.
+    TESTNET_CONTRACT_ID: StrKey.encodeContract(randomBytes(32)),
+    ...{ TESTNET_OPERATOR_SECRET: Keypair.random().secret() },
+    ...{ TESTNET_DEPOSIT_SECRET: Keypair.random().secret() },
     ...{ MAINNET_HORIZON_URL: horizonUrl, MAINNET_CONTRACT_ID: env.TESTNET_CONTRACT_ID! },
     MAINNET_OPERATOR_SECRET: env.TESTNET_OPERATOR_SECRET!,
     MAINNET_DEPOSIT_SECRET: env.TESTNET_DEPOSIT_SECRET!,
