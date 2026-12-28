@@ -804,7 +804,7 @@ Name, the four figures as large digits, tips as slips, and "Tip someone here" or
 One page, four short steps that stay visible as they are completed:
 
 1. **Which thread?** Paste a GitHub issue or pull request link.
-2. **Who?** Eligible people, each with a reason: "Reviewed", "Wrote the code", "Commented".
+2. **Who?** Eligible people, each with a reason: "Opened", "Reviewed", "Wrote commits", "Commented".
 3. **How much?** Amount, currency, optional note, and "Hide my name".
 4. **How will you pay?** "Connected wallet" or "QR code".
 
