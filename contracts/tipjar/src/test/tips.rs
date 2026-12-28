@@ -243,13 +243,7 @@ fn a_frozen_wallet_or_missing_account_leaves_the_tip_held() {
     s.send(&[(1, TUNDE, 50)]).unwrap();
     assert_eq!(s.status(1), Status::Held);
 
-    let issued = s
-        .env
-        .register_stellar_asset_contract_v2(Address::generate(&s.env));
-    issued
-        .issuer()
-        .set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
-    let token = issued.address();
+    let token = revocable_asset(&s.env);
     s.jar.set_token(&token, &true, &MIN, &MAX, &ESCROW_CAP);
     let asset = StellarAssetClient::new(&s.env, &token);
     asset.mint(&s.owner, &100);
@@ -397,4 +391,71 @@ fn an_expired_tip_can_be_claimed_until_it_is_refunded() {
         outcome(s.jar.try_claim(&vec![&s.env, refunded])),
         Err(Error::NotHeld)
     );
+}
+
+#[test]
+fn a_token_that_fails_undoes_the_whole_call() {
+    let mut s = setup();
+    // Circle can freeze a balance of USDC or EURC, and so can this issuer.
+    s.token = revocable_asset(&s.env);
+    s.jar.set_token(&s.token, &true, &MIN, &MAX, &ESCROW_CAP);
+    StellarAssetClient::new(&s.env, &s.token).mint(&s.owner, &FUNDS);
+    s.open(200, None, None);
+    s.send(&[(1, TUNDE, 50), (2, KOFI, 50)]).unwrap();
+    s.link(TUNDE);
+    let before = (s.tab(), s.escrowed(), s.balance(&s.owner));
+    StellarAssetClient::new(&s.env, &s.token).set_authorized(&s.jar.address, &false);
+    assert!(s.jar.try_claim(&vec![&s.env, s.id(1)]).is_err());
+    assert!(s
+        .jar
+        .try_tip(&s.owner, &s.id(3), &KOFI, &s.token, &10, &None)
+        .is_err());
+    let legs = s.legs(&[(3, KOFI, 10)]);
+    assert!(s
+        .jar
+        .try_tip_from_tab(&s.owner, &MINA, &s.token, &legs)
+        .is_err());
+    s.wait(TIP_LIFETIME);
+    assert!(s.jar.try_refund(&s.id(2)).is_err());
+    assert_eq!((s.tab(), s.escrowed(), s.balance(&s.owner)), before);
+    assert_eq!((s.status(1), s.status(2)), (Status::Held, Status::Held));
+
+    StellarAssetClient::new(&s.env, &s.token).set_authorized(&s.jar.address, &true);
+    s.jar.claim(&vec![&s.env, s.id(1)]);
+    s.jar.refund(&s.id(2));
+    assert_eq!((s.escrowed(), s.balance(&s.jar.address)), (0, 0));
+}
+
+#[test]
+fn nobody_can_spend_the_escrow_by_naming_the_contract_as_payer() {
+    let s = setup();
+    s.open(200, None, None);
+    s.send(&[(1, TUNDE, 100)]).unwrap();
+    let jar = &s.jar.address;
+    s.link(ADA);
+    // No signature can stand for the contract, so an attacker has none to give.
+    s.env.set_auths(&[]);
+    assert!(s
+        .jar
+        .try_tip(jar, &s.id(2), &ADA, &s.token, &100, &None)
+        .is_err());
+    let until = s.ledger_in(30);
+    assert!(s
+        .jar
+        .try_open_tab(jar, &MINA, &s.token, &100, &None, &None, &until)
+        .is_err());
+    assert_eq!((s.escrowed(), s.balance(jar)), (100, 100));
+}
+
+#[test]
+fn a_tip_refunded_to_the_contract_itself_takes_nothing_from_others() {
+    let s = setup();
+    let jar = s.jar.address.clone();
+    let id = tip(&s, 1, 50, Some(jar.clone())).unwrap();
+    s.jar.tip(&s.owner, &s.id(2), &KOFI, &s.token, &70, &None);
+    s.wait(TIP_LIFETIME);
+    s.jar.refund(&id);
+    assert_eq!(outcome(s.jar.try_refund(&id)), Err(Error::NotHeld));
+    // Only the sender loses: the 50 stays, and Kofi's 70 is still covered.
+    assert_eq!((s.escrowed(), s.balance(&jar)), (70, 120));
 }

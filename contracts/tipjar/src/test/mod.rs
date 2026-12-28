@@ -10,7 +10,7 @@ mod wallets;
 
 use crate::types::*;
 use crate::{TipJar, TipJarClient, DAY, LEDGERS_PER_DAY};
-use soroban_sdk::testutils::{Address as _, Ledger as _};
+use soroban_sdk::testutils::{Address as _, IssuerFlags, Ledger as _};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
 use soroban_sdk::{vec, xdr, Address, BytesN, Env, InvokeError, TryFromVal, Vec};
 use std::rc::Rc;
@@ -171,6 +171,13 @@ pub fn outcome<T, C: std::fmt::Debug>(result: Outcome<T, C>) -> Result<T, Error>
 pub fn asset(env: &Env) -> Address {
     env.register_stellar_asset_contract_v2(Address::generate(env))
         .address()
+}
+
+/// An asset whose issuer can freeze balances, as Circle can.
+pub fn revocable_asset(env: &Env) -> Address {
+    let issued = env.register_stellar_asset_contract_v2(Address::generate(env));
+    issued.issuer().set_flag(IssuerFlags::RevocableFlag);
+    issued.address()
 }
 
 /// XLM's own Stellar Asset Contract.
