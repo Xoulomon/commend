@@ -5,8 +5,9 @@ Tip the people behind a pull request, on Stellar.
 A maintainer comments `/tip @alice 5 USDC` on GitHub. Commend checks that Alice contributed to that
 thread, then pays her on Stellar from the maintainer's own wallet, inside limits a contract enforces.
 
-**Status:** the contract works on testnet, with transactions listed in [docs/PROOF.md](docs/PROOF.md). The bot and website don't exist yet. [PRD.md](PRD.md) is the full plan,
-[requirements.json](requirements.json) shows what is proven.
+**Status:** the contract and the worker behind it work on testnet, with transactions listed in
+[docs/PROOF.md](docs/PROOF.md). The GitHub webhook and the website don't exist yet. [PRD.md](PRD.md) is the
+full plan, [requirements.json](requirements.json) shows what is proven.
 
 ## How to run
 
@@ -16,8 +17,11 @@ You need Docker. No accounts, keys or `.env` file.
 docker compose up --build
 ```
 
-Then open <http://localhost:3000>. <http://localhost:3000/healthz> shows the state of the database, the
-worker and each network.
+In about a minute, once the image is built, it creates testnet accounts, deploys its own contract and sends
+four sample tips. The worker prints the contract ID and a link to each transaction. Only GitHub is simulated.
+
+<http://localhost:3000> shows the progress of the setup, and <http://localhost:3000/healthz> the state of the
+database, the worker and each network. `docker compose down -v` deletes the accounts and starts afresh.
 
 ## Development
 
@@ -28,6 +32,8 @@ and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
 pnpm install
 pnpm check         # format, lint, types
 pnpm test          # starts its own throwaway Postgres in Docker
+pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
+pnpm recount       # deletes the indexed events, reads them again and compares the totals
 cargo test --manifest-path contracts/tipjar/Cargo.toml
 scripts/ci.sh      # everything CI runs
 node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back

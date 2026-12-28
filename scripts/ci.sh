@@ -10,6 +10,8 @@ contract() {
   cargo clippy --all-targets -- -D warnings
   cargo test
   stellar contract build
+  # The demo deploys the committed file, so it must be this code.
+  cmp target/wasm32v1-none/release/tipjar.wasm tipjar.wasm
 }
 
 log=$(mktemp)

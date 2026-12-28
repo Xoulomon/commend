@@ -76,6 +76,44 @@ Limits were read from testnet on 28 December 2026; Stellar's docs give the same 
 The contract is 23,826 (18.2%) of the 131,072-byte limit. Nearly all of the fee is rent for keeping each
 tip's record for 120 days, and the operator pays it.
 
+## The worker
+
+### Killed at every step, paid once
+
+`pnpm test:crash` kills a real worker with SIGKILL at each step of PRD section 7, starts the normal worker
+again and counts the `tip_sent` events for that tip. Each case tips 5 XLM from its own contract, on 28 December 2026.
+
+| Killed after step            | Submission it left | Payments on-chain | Transaction                                                                                                                  |
+| ---------------------------- | ------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1. Lock taken, nothing built | none               | 1                 | [`d85c1b69a0…`](https://stellar.expert/explorer/testnet/tx/d85c1b69a0331d52242fba9d88a7e6b31c24f0217087012f51c2cf42d606fdaa) |
+| 2. Signed, not saved         | none               | 1                 | [`f8b008b14e…`](https://stellar.expert/explorer/testnet/tx/f8b008b14ed9511caea0c8fce882449d27c24a5285c863215bffa8f171854aba) |
+| 3. Saved, not sent           | pending            | 1                 | [`09f4ab5f1d…`](https://stellar.expert/explorer/testnet/tx/09f4ab5f1d6636039819b71ea37e88092b03655949e7af84bdc7cd83d3cc3a5c) |
+| 4. Sent, no answer seen      | pending            | 1                 | [`f1bd37d833…`](https://stellar.expert/explorer/testnet/tx/f1bd37d8332e234cc9dbb1e0ddd9cc1346cf0e19c37c181a75d3126326bb4072) |
+| 4. Confirmed, not recorded   | pending            | 1                 | [`5a1d97f011…`](https://stellar.expert/explorer/testnet/tx/5a1d97f0114fb1299c6d649c18b1893ff2aa1f2585baf9324d8196478de1fc3a) |
+| 5. Recorded                  | succeeded          | 1                 | [`5f9f297ecb…`](https://stellar.expert/explorer/testnet/tx/5f9f297ecb0e891920bd29ee58fc072666dbf202cc987cde62e4e3a7014d7b6d) |
+
+All six tips went to one wallet, which gained exactly 30 XLM.
+
+### The demo, from empty volumes
+
+`docker compose up` was ready 74 seconds after it started, with the image already built. The contract is
+[`CCLZBFF4FP7CRORUM73LJFKD46VKDUXY3BNRKHN76GIZLMVVVFNRSSP4`](https://stellar.expert/explorer/testnet/contract/CCLZBFF4FP7CRORUM73LJFKD46VKDUXY3BNRKHN76GIZLMVVVFNRSSP4). The comments are simulated; the payments are not.
+
+| Comment                                  | Result                   | Transaction                                                                                                                  |
+| ---------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `/tip @tunde 5 XLM for the careful fix`  | paid                     | [`87849d003b…`](https://stellar.expert/explorer/testnet/tx/87849d003b5faab8cb92db3291cc99ab5566759e66314a089dc311b4f2b2ec42) |
+| `/tip @kofi 3 XLM for the review`        | held; Kofi has no wallet | [`620cb54ba1…`](https://stellar.expert/explorer/testnet/tx/620cb54ba1dafae510847e70d69e1c74758fe73773eee543ccf99d0d314b2c88) |
+| `/tip @ada 4 TUSD for catching the race` | paid                     | [`8c3f502990…`](https://stellar.expert/explorer/testnet/tx/8c3f502990c85ec9f2de4d55c848ddc13d8e0c923489e8235f38ddc00f24cc9e) |
+| `/tip team 10 XLM`                       | paid, paid, held         | [`4b907e7fbe…`](https://stellar.expert/explorer/testnet/tx/4b907e7fbe8aa507e88ef85c7dd00b5fd4b85b3b2d73f50ff0e0e5784ad8774d) |
+
+Deleting all 15 indexed events and running the indexer gave the same totals (`pnpm recount`).
+
+### A refund nobody asked for
+
+On the 60-second test build, contract [`CDP7BIBXFZKFWF3G4QRRABUHFSFRRU6EOKNPRZGI5MXQID7PJPIBF5OD`](https://stellar.expert/explorer/testnet/contract/CDP7BIBXFZKFWF3G4QRRABUHFSFRRU6EOKNPRZGI5MXQID7PJPIBF5OD), a 5 XLM tip was
+held ([`e6f2dbf75e…`](https://stellar.expert/explorer/testnet/tx/e6f2dbf75ef2d2295b4a27d500562d6c7f4056d198dc521437fac332462f01e7)). The refund job did nothing before it expired, then
+returned it ([`fbad8b201e…`](https://stellar.expert/explorer/testnet/tx/fbad8b201ecfa5a158856843744f14ba7bcfd44924c9ba24cff0fdad6a801adf)). The tipper's wallet gained exactly 5 XLM.
+
 ## A bug this run found
 
 The first deployment, [`CBR2AVAMSTDXE7KTEDRLRYAUVF7KWWKWZ7QURPYGYO6ZZMXUOECTSOQH`](https://stellar.expert/explorer/testnet/contract/CBR2AVAMSTDXE7KTEDRLRYAUVF7KWWKWZ7QURPYGYO6ZZMXUOECTSOQH), could not close a Tab:

@@ -525,6 +525,7 @@ QR:       verifying → awaiting_deposit   → submitting | cancelled
 
 - Comment tips: `sha256("comment" ‖ network ‖ comment_id ‖ command_index ‖ receiver_id)`.
 - QR nonce: `sha256("deposit" ‖ network ‖ operation_id)`.
+- Numbers in both are 8 bytes, big-endian. Joined as text, comment 1 with command 23 and comment 12 with command 3 would share an ID.
 - Web wallet nonce: 32 random bytes created with the request.
 
 ### Sending exactly once
@@ -543,12 +544,16 @@ On restart, for every unfinished submission:
 | Not on-chain, transaction not yet expired | Send the **same** envelope again |
 | Not on-chain, latest ledger is past the time limit | Build a new one with the same tip ID |
 
+Time limits are set and judged by ledger time, not this machine's clock. The unfinished submissions are settled before any new transaction is built, because they hold the next sequence number.
+
 The contract rejects a repeated tip ID, so even a mistake here can't pay twice.
 
 ### Failures
 
 - **Temporary** (network, busy RPC): retry with backoff, up to five times.
-- **Permanent** (contract error, low balance): move to `failed` at once and explain.
+- **Permanent** (contract error, low balance): move to `failed` at once and explain. A token's error arrives with its own number, and those overlap ours, so the simulation's error event decides which contract refused.
+- A transaction that fails on the ledger is built again. If a limit was the cause, the new simulation says which.
+- After the fifth try a tip fails only if no transaction for it can still land.
 - Never report `paid` or `held` before the ledger confirms it.
 
 ---
@@ -576,11 +581,11 @@ The contract rejects a repeated tip ID, so even a mistake here can't pay twice.
 commend/
 ├── contracts/tipjar/        contract and tests
 ├── apps/web/                pages, API, webhook
-├── apps/worker/             jobs, deposit watcher, indexer
+├── apps/worker/             jobs, deposit watcher, indexer, demo bootstrap, recount
 ├── apps/extension/          browser extension for Chrome and Firefox
 ├── packages/core/           parser, verifier, states, money, stellar, db, networks
 ├── packages/fixtures/       fake GitHub client for demo mode and tests
-├── scripts/                 bootstrap, deploy, recount
+├── scripts/                 deploy, CI
 ├── docs/SECURITY.md
 ├── compose.yaml   Dockerfile   .env.example
 ├── README.md   PRD.md
@@ -598,9 +603,9 @@ Every table marked **N** has a non-null `network` column (`testnet` or `mainnet`
 | `installations` | github_installation_id, account_login, suspended_at |
 | `repos` | github_repo_id (unique), installation_id, owner, name, is_private, network, default_currency |
 | `webhook_deliveries` | delivery_id (primary key), event, payload, processed_at |
-| `tabs` **N** | user_id, owner_address, currency, remaining, per_tip_cap, daily_cap, live_until_ledger, closed_at. A copy of on-chain state |
+| `tabs` **N** | github_id (from the contract; that person may not have signed in yet), owner_address, currency, remaining, per_tip_cap, daily_cap, live_until_ledger, closed_at. A copy of on-chain state |
 | `wallet_links` **N** | github_id, address, relink_address, relink_ready_at |
-| `commands` **N** | source (`comment`, `web`, `qr`), comment_id, command_index, repo_id, thread_number, currency, total, note |
+| `commands` **N** | source (`comment`, `web`, `qr`), comment_id, command_index, repo_id, thread_number, target and tipper_user_id (comments only), currency, total, note, error_code (when no tip could be created) |
 | `tips` **N** | id, chain_tip_id (unique per network), command_id, tipper_user_id (null if hidden), hidden, receiver_github_id, amount, usd_cents (nullable), reason, state, error_code, expires_at |
 | `tip_events` | tip_id, from_state, to_state, detail, at |
 | `submissions` **N** | kind, tx_hash (unique), envelope, valid_until, status, ledger |
@@ -610,7 +615,7 @@ Every table marked **N** has a non-null `network` column (`testnet` or `mainnet`
 | `cursors` **N** | stream name, position |
 | `thread_comments` | repo_id, thread_number, github_comment_id |
 | `sponsorships` **N** | github_id, address, tx_hash |
-| `jobs` | kind, payload, run_at, attempts, locked_until, last_error |
+| `jobs` | kind, key (unique, so work is queued once), payload, run_at, attempts, locked_until, last_error |
 | `worker_heartbeats` | worker (primary key), at. Read by `/healthz` |
 
 ### API
@@ -647,6 +652,8 @@ Pages and endpoints carry the network in the path: `/testnet/…` and `/mainnet/
 
 `process_webhook`, `verify_command`, `submit_tip`, `resume_submissions`, `watch_deposits`, `index_events`, `reconcile`, `price_tip`, `expire_waiting`, `refund_expired`, `extend_storage`, `update_thread_comment`.
 
+The indexer uses an event only to learn what changed, then reads the current value from the ledger. Replaying old events is therefore harmless.
+
 ### GitHub App
 
 - Comments posted by the extension use the user's own GitHub App token, so GitHub shows the user as the author. Decide whether a comment is from a bot by its **author's account type**, not by whether an app sent it, or these tips would be ignored.
@@ -660,6 +667,7 @@ Pages and endpoints carry the network in the path: `/testnet/…` and `/mainnet/
 | --- | --- |
 | `APP_URL`, `DATABASE_URL`, `SESSION_SECRET` | Required |
 | `DEMO` | `1` turns on demo mode. Startup fails if any mainnet key is also set |
+| `DEMO_DIR` | Where demo mode keeps its accounts. Default `.demo` |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Not needed in demo mode |
 | `TESTNET_RPC_URL`, `TESTNET_HORIZON_URL`, `TESTNET_CONTRACT_ID`, `TESTNET_OPERATOR_SECRET`, `TESTNET_DEPOSIT_SECRET` | |
 | `MAINNET_…` | Same five names. Mainnet is off, and its switch disabled, until all are set |
@@ -739,7 +747,7 @@ Period (7 days, 30 days, all time; default 30 days), currency, repository owner,
 
 ### Prices
 
-Read XLM and EUR prices from an on-chain oracle listed in Stellar's docs. Treat a price older than one hour as missing and retry later. Count USDC and USDT0 as one dollar for display. Label values "at the time of the tip".
+Read XLM and EUR prices from an on-chain oracle listed in Stellar's docs. Treat a price older than one hour as missing and retry for about seven minutes. After that the value stays empty, because a later price would not be the one "at the time of the tip". Count USDC and USDT0 as one dollar for display. Label values "at the time of the tip".
 
 ---
 
@@ -1072,7 +1080,7 @@ Judges clone, build and run each project, and what they can't confirm counts as 
 3. Creates admin, operator, deposit and sample user accounts, funded by the testnet faucet.
 4. Deploys the bundled contract file to testnet as a **new** contract.
 5. Creates a labelled test token, `TUSD`, so stablecoin flows work without outside faucets.
-6. Opens a sample Tab and sends four real tips: one paid, one held, one team split.
+6. Opens sample Tabs and sends four real tips: one paid, one held, one in TUSD, one team split.
 7. Prints the URL, contract ID and explorer link.
 
 It saves its accounts in a volume, so a restart is quick. If the faucet or RPC fails, it retries, says which step failed, and still serves the site with an explanation.

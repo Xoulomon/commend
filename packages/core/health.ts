@@ -1,6 +1,7 @@
 import { rpc } from '@stellar/stellar-sdk';
 import { sql } from 'drizzle-orm';
 import type { Db } from './db.ts';
+import type { Demo } from './demo.ts';
 import type { Network, Networks } from './networks.ts';
 import { workerHeartbeats } from './schema.ts';
 
@@ -13,7 +14,7 @@ export type Check =
 
 export interface Health {
   ok: boolean;
-  checks: Record<'database' | 'worker' | 'testnet' | 'mainnet', Check>;
+  checks: Record<'database' | 'worker' | 'testnet' | 'mainnet', Check> & { demo?: Check };
 }
 
 export async function beat(db: Db): Promise<void> {
@@ -24,7 +25,8 @@ export async function beat(db: Db): Promise<void> {
     .onConflictDoUpdate({ target: workerHeartbeats.worker, set: { at: sql`now()` } });
 }
 
-export async function checkHealth(db: Db, networks: Networks): Promise<Health> {
+/** `demo` is undefined outside demo mode, and null before its setup has begun. */
+export async function checkHealth(db: Db, networks: Networks, demo?: Demo | null): Promise<Health> {
   const [database, worker, testnet, mainnet] = await Promise.all([
     run('Database is unreachable', async () => {
       await db.execute(sql`select 1`);
@@ -35,7 +37,8 @@ export async function checkHealth(db: Db, networks: Networks): Promise<Health> {
       ? run('RPC is unreachable', () => checkRpc(networks.mainnet!))
       : ({ status: 'off' } as const),
   ]);
-  const checks = { database, worker, testnet, mainnet };
+  const checks: Health['checks'] = { database, worker, testnet, mainnet };
+  if (demo !== undefined) checks.demo = checkDemo(demo);
   return { ok: Object.values(checks).every((check) => check.status !== 'red'), checks };
 }
 
@@ -52,6 +55,14 @@ async function run(failure: string, check: () => Promise<Check | void>): Promise
   } finally {
     clearTimeout(timer);
   }
+}
+
+function checkDemo(demo: Demo | null): Check {
+  if (!demo) return { status: 'ok', detail: 'Setup is starting' };
+  const { step, error, ready } = demo.setup;
+  if (error)
+    return { status: 'red', detail: `Setup is stuck, and trying again. ${step}: ${error}` };
+  return { status: 'ok', detail: ready ? 'Ready' : `Setting up. ${step}` };
 }
 
 async function checkWorker(db: Db): Promise<Check> {

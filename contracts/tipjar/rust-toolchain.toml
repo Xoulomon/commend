@@ -1,0 +1,6 @@
+# Pinned so that anyone's build gives the same file, byte for byte.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32v1-none"]

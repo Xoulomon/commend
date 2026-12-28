@@ -14,11 +14,13 @@
     "check:apps": "pnpm --filter web check && pnpm --filter extension check",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:crash": "node apps/worker/test/crash.ts",
     "build": "pnpm --filter web build && pnpm --filter extension build",
     "db:generate": "drizzle-kit generate --config packages/core/drizzle.config.ts",
     "db:migrate": "node --env-file-if-exists=.env packages/core/migrate.ts",
     "dev:web": "pnpm --filter web dev",
-    "dev:worker": "node --env-file-if-exists=.env apps/worker/main.ts"
+    "dev:worker": "node --env-file-if-exists=.env apps/worker/main.ts",
+    "recount": "node --env-file-if-exists=.env apps/worker/recount.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

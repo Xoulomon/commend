@@ -5,6 +5,7 @@ x-app: &app
   init: true
   environment:
     DEMO: '1'
+    DEMO_DIR: /demo
     APP_URL: http://localhost:3000
     ORIGIN: http://localhost:3000
     DATABASE_URL: postgres://commend:commend@postgres:5432/commend
@@ -34,14 +35,18 @@ services:
   web:
     <<: *app
     ports: ['127.0.0.1:3000:3000']
+    # The worker writes the contract ID and the progress of the setup here.
+    volumes: ['demo:/demo:ro']
     depends_on:
       migrate: { condition: service_completed_successfully }
 
   worker:
     <<: *app
     command: node apps/worker/main.ts
+    volumes: ['demo:/demo']
     depends_on:
       migrate: { condition: service_completed_successfully }
 
 volumes:
   postgres:
+  demo:

@@ -78,3 +78,19 @@ test('failures never show the address, which may hold a key', async () => {
   expect(JSON.stringify(health)).not.toContain('hunter2');
   await lost.$client.end();
 });
+
+test('in demo mode, a setup that is stuck says where', async () => {
+  await beat(db);
+  const setup = { step: 'Deploying the contract', error: null, ready: false };
+  const check = async (change: object) =>
+    checkHealth(db, networks, { env: {}, accounts: {}, setup: { ...setup, ...change } });
+  expect((await check({})).checks.demo).toEqual({
+    status: 'ok',
+    detail: 'Setting up. Deploying the contract',
+  });
+  const stuck = await check({ error: 'The faucet is busy' });
+  expect(stuck.ok).toBe(false);
+  expect(stuck.checks.demo).toMatchObject({
+    detail: expect.stringContaining('The faucet is busy'),
+  });
+});

@@ -185,7 +185,7 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       .setTimebounds(0, validUntil)
       .build();
     const simulation = await upToDate(() => server.simulateTransaction(draft));
-    if (rpc.Api.isSimulationError(simulation)) throw refusal(simulation.error);
+    if (rpc.Api.isSimulationError(simulation)) throw refusal(simulation, contractId);
     return { draft, simulation };
   }
 
@@ -329,6 +329,9 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       return { events, cursor: page.cursor, more: reached < page.latestLedger - 1 };
     },
 
+    /** The oldest ledger whose events the RPC still has, about seven days back. */
+    oldestLedger: async () => (await ask(() => server.getHealth())).oldestLedger,
+
     /** US dollars with 14 decimals, from the on-chain oracle. */
     async getPrice(of: 'xlm' | 'eur'): Promise<{ price: bigint; at: Date } | null> {
       const asset = xdr.ScVal.scvVec([symbol('Other'), symbol(of.toUpperCase())]);
@@ -382,13 +385,24 @@ export function openChain(network: Network, contractId: string, operator: Keypai
   };
 }
 
-/** The first line of a failed simulation is `HostError: Error(Contract, #9)`. A failure inside a
- * token the contract called arrives as `Error(Context, InvalidAction)`, without the number. */
-function refusal(message: string): Error {
-  const [, kind, code] = /^HostError: Error\((\w+), #?(\w+)\)/.exec(message) ?? [];
-  if (kind === 'Contract') return new Refused(CONTRACT_ERRORS[Number(code) - 1] ?? 'Unknown');
-  if (kind === 'Context' && code === 'InvalidAction') return new Refused('TokenRefused');
-  return new Error(`Simulation failed: ${message.split('\n')[0]}`);
+/** The first line of a failed simulation is `HostError: Error(Contract, #9)`. A token's own error
+ * passes through the contract with its number unchanged, and the two number their errors alike. The
+ * first error event names the contract that raised it. */
+export function refusal(
+  { error, events }: Pick<rpc.Api.SimulateTransactionErrorResponse, 'error' | 'events'>,
+  contractId: string,
+): Error {
+  const code = /^HostError: Error\(Contract, #(\d+)\)/.exec(error)?.[1];
+  if (!code) return new Error(`Simulation failed: ${error.split('\n')[0]}`);
+  const raised = events.find(({ event }) => {
+    const [first] = event.body.value.topics;
+    return first?.type === 'scvSymbol' && scValToNative(first) === 'error';
+  });
+  const by = raised?.event.contractId;
+  if (by && Address.contract(by.toBytes()).toString() !== contractId) {
+    return new Refused('TokenRefused');
+  }
+  return new Refused(CONTRACT_ERRORS[Number(code) - 1] ?? 'Unknown');
 }
 
 /** Decoded values as JSON can hold them: big integers as decimal strings, bytes as hex. */

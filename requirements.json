@@ -132,16 +132,76 @@
     "status": "passing",
     "evidence": "Contract test random::random_sequences_keep_every_invariant rebuilds every tip and wallet link from events and compares them with the read functions. Tests only, not run on testnet"
   },
-  { "id": "CORE-1", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-2", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-3", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-4", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-5", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-6", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-7", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-8", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "CORE-9", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
-  { "id": "DEMO-1", "priority": "P0", "phase": 2, "status": "todo", "evidence": "" },
+  {
+    "id": "CORE-1",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Tests: parser.test.ts 'every row of the table in PRD section 4', plus grammar and Markdown cases (code, quotes, HTML comments)"
+  },
+  {
+    "id": "CORE-2",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Tests: money.test.ts (parse, format, split), indexer.test.ts 'cents are rounded down without floating point', schema.test.ts 'amounts keep every digit of an i128'"
+  },
+  {
+    "id": "CORE-3",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Tests: verifier.test.ts and commands.test.ts. octokit.ts was read against public GitHub threads by hand; with a real GitHub App only in phase 3"
+  },
+  {
+    "id": "CORE-4",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Tests: states.test.ts 'the legal moves are exactly those in PRD section 7', 'an illegal move throws and changes nothing'"
+  },
+  {
+    "id": "CORE-5",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Test: submitter.test.ts 'hash and envelope are committed before the network sees them'. Testnet crash test, step 3: the pending row outlived the killed worker"
+  },
+  {
+    "id": "CORE-6",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "pnpm test:crash on testnet, in docs/PROOF.md: worker killed at 6 points, 1 payment each. Tests: submitter.test.ts 'killed and restarted'"
+  },
+  {
+    "id": "CORE-7",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "pnpm recount in the demo: 15 events deleted and re-read, same totals. Tests: indexer.test.ts 'deleted events come back exactly as they were'"
+  },
+  {
+    "id": "CORE-8",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Tests: indexer.test.ts 'prices'. Testnet: a 5 XLM tip was recorded as 55 cents from Reflector"
+  },
+  {
+    "id": "CORE-9",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "Testnet, in docs/PROOF.md: the refund job returned an expired tip in fbad8b201e (60-second test build). Test: indexer.test.ts 'only expired tips with a refund address are refunded'"
+  },
+  {
+    "id": "DEMO-1",
+    "priority": "P0",
+    "phase": 2,
+    "status": "passing",
+    "evidence": "docker compose up from empty volumes: ready in 74 s with a new contract and four tips, hashes in docs/PROOF.md. Not yet tried on another machine"
+  },
   { "id": "GH-1", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
   { "id": "GH-2", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },
   { "id": "GH-3", "priority": "P0", "phase": 3, "status": "todo", "evidence": "" },

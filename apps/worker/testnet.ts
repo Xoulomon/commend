@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { minimumTip, TESTNET_ESCROW_CAP, TESTNET_MAX_TIP } from '@commend/core/money';
 import type { Currency, Network } from '@commend/core/networks';
 import {
+  Account,
   Address,
   authorizeEntry,
   BASE_FEE,
@@ -31,11 +32,24 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function openTestnet(network: Network) {
   if (network.name !== 'testnet') throw new Error('This is only for testnet');
   const server = new rpc.Server(network.rpcUrl, { timeout: 30_000 });
+  /** Each account's last used sequence number, since the RPC can lag behind our own transactions. */
+  const sequences = new Map<string, bigint>();
+
+  async function sequenceOf(publicKey: string): Promise<bigint> {
+    const known = sequences.get(publicKey);
+    if (known !== undefined) return known;
+    return BigInt((await server.getAccount(publicKey)).sequenceNumber());
+  }
+
+  const isOnLedger = async (key: xdr.LedgerKey) =>
+    (await server.getLedgerEntries(key)).entries.length > 0;
 
   /** Signs with `source` and any others who must agree, sends, and waits for the ledger. */
   async function run(source: Keypair, operations: xdr.Operation[], others: Keypair[] = []) {
-    const build = async (list: xdr.Operation[]) => {
-      const builder = new TransactionBuilder(await server.getAccount(source.publicKey()), {
+    const from = source.publicKey();
+    const sequence = await sequenceOf(from);
+    const build = (list: xdr.Operation[]) => {
+      const builder = new TransactionBuilder(new Account(from, `${sequence}`), {
         fee: `${Number(BASE_FEE) * 100}`,
         networkPassphrase: network.passphrase,
       }).setTimeout(60);
@@ -43,13 +57,13 @@ export function openTestnet(network: Network) {
       return builder.build();
     };
     const simulate = async (list: xdr.Operation[]) => {
-      const draft = await build(list);
+      const draft = build(list);
       const simulation = await server.simulateTransaction(draft);
       if (rpc.Api.isSimulationError(simulation)) throw new Error(simulation.error.split('\n')[0]);
       return { draft, simulation };
     };
 
-    let transaction = await build(operations);
+    let transaction = build(operations);
     const [first] = transaction.operations;
     if (first?.type === 'invokeHostFunction') {
       let { draft, simulation } = await simulate(operations);
@@ -75,6 +89,8 @@ export function openTestnet(network: Network) {
       transaction.sign(source, ...others);
     }
 
+    // Forgotten unless this succeeds, so that a retry asks the network again.
+    sequences.delete(from);
     let sent = await server.sendTransaction(transaction);
     for (let attempt = 1; sent.status === 'TRY_AGAIN_LATER' && attempt < 10; attempt++) {
       await sleep(2000);
@@ -85,6 +101,7 @@ export function openTestnet(network: Network) {
     }
     const result = await server.pollTransaction(sent.hash, { attempts: 75 });
     if (result.status !== 'SUCCESS') throw new Error(`Transaction ${sent.hash}: ${result.status}`);
+    sequences.set(from, sequence + 1n);
     return {
       hash: sent.hash,
       value: result.returnValue && (scValToNative(result.returnValue) as unknown),
@@ -97,23 +114,19 @@ export function openTestnet(network: Network) {
 
     /** From the testnet faucet. An account that exists already is left as it is. */
     async fund(publicKey: string): Promise<void> {
-      await server.requestAirdrop(publicKey);
+      const accountId = Keypair.fromPublicKey(publicKey).xdrPublicKey();
+      const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }));
+      if (!(await isOnLedger(key))) await server.requestAirdrop(publicKey);
     },
 
-    exists: (contractId: string) =>
-      server.getContractInstance(contractId).then(
-        () => true,
-        () => false,
-      ),
+    exists: (contractId: string) => isOnLedger(new Contract(contractId).getFootprint()),
 
     /** Creates a new tipjar. The code is uploaded only if testnet doesn't have it yet. */
     async deploy(admin: Keypair, operator: string): Promise<string> {
       const wasmHash = createHash('sha256').update(TIPJAR_WASM).digest();
-      const uploaded = await server.getContractWasmByHash(wasmHash).then(
-        () => true,
-        () => false,
-      );
-      if (!uploaded) await run(admin, [Operation.uploadContractWasm({ wasm: TIPJAR_WASM })]);
+      const code = new xdr.LedgerKeyContractCode({ hash: new xdr.Hash(wasmHash) });
+      if (!(await isOnLedger(xdr.LedgerKey.contractCode(code))))
+        await run(admin, [Operation.uploadContractWasm({ wasm: TIPJAR_WASM })]);
       const { value } = await run(admin, [
         Operation.createCustomContract({
           address: new Address(admin.publicKey()),

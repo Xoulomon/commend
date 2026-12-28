@@ -172,7 +172,7 @@ describe('trouble on the way', () => {
   });
 });
 
-/** Stopping at each step of "Sending exactly once". scripts/crash-test.ts does it for real. */
+/** Stopping at each step of "Sending exactly once". crash.ts does it on testnet. */
 describe('killed and restarted', () => {
   const killed = () => Promise.reject(new Error('Killed'));
   const afterwards =
