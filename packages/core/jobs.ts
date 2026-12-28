@@ -14,6 +14,7 @@ export interface JobPayloads {
   claim_tips: { githubId: string };
   price_tip: { tipId: string };
   resume_submissions: object;
+  watch_deposits: object;
   index_events: object;
   reconcile: object;
   expire_waiting: object;

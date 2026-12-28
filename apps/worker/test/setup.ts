@@ -1,15 +1,26 @@
 import { randomBytes } from 'node:crypto';
-import { Refused, type Chain, type ChainTab, type ChainTip, type Leg } from '@commend/core/chain';
+import {
+  Refused,
+  walletTipId,
+  type Chain,
+  type ChainTab,
+  type ChainTip,
+  type ChainToken,
+  type Leg,
+} from '@commend/core/chain';
 import { receiveComment, verifyCommand } from '@commend/core/commands';
 import type { Db } from '@commend/core/db';
+import { UNIT } from '@commend/core/money';
 import { loadNetworks } from '@commend/core/networks';
 import { commands, installations, repos, submissions, tabs, tips } from '@commend/core/schema';
 import { fakeGitHub, people, samplePullRequest, sampleRepo } from '@commend/fixtures/github';
+import { Keypair } from '@stellar/stellar-sdk';
 import { asc, eq } from 'drizzle-orm';
 
 export const networks = loadNetworks({});
 export const network = networks.testnet;
 export const github = fakeGitHub();
+export const DEPOSIT = Keypair.random().publicKey();
 
 interface FakeTransaction {
   sequence: number;
@@ -32,6 +43,10 @@ export class FakeLedger {
   linked = new Set<number>();
   /** What the contract says about any Tab, for explaining a refusal. */
   tab: ChainTab | null = null;
+  /** The contract's limits for one tip. */
+  limits: ChainToken = { isEnabled: true, minTip: UNIT / 10n, maxTip: 1000n * UNIT };
+  /** The refund address of each tip sent straight from an account. */
+  readonly refundTo: (string | null)[] = [];
   /** How much time passes with each look for a transaction that isn't there. */
   tick = 25_000;
 
@@ -76,6 +91,15 @@ export class FakeLedger {
     };
     const fake: Partial<Chain> = {
       network,
+      depositAddress: DEPOSIT,
+      getToken: async () => this.limits,
+      getHoldings: async () =>
+        new Map(network.currencies.map(({ code }) => [code, { balance: 0n, isFrozen: false }])),
+      tip: ((payer, nonce, receiver, _token, amount, refundTo) => {
+        this.refundTo.push(refundTo);
+        return [{ tipId: walletTipId(payer, nonce), receiver, amount }];
+      }) as (...args: Parameters<Chain['tip']>) => unknown as Chain['tip'],
+      prepareFromDeposit: prepare as unknown as Chain['prepareFromDeposit'],
       contractId: 'fake',
       pause: async () => {},
       prepare: prepare as unknown as Chain['prepare'],

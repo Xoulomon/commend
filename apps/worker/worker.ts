@@ -17,6 +17,7 @@ import {
 import type { NetworkName, Networks } from '@commend/core/networks';
 import { updateThreadComment } from '@commend/core/replies';
 import { processWebhook } from '@commend/core/webhooks';
+import { watchDeposits } from './deposits.ts';
 import { indexEvents, reconcile } from './indexer.ts';
 import { giveUpOnTips, resumeSubmissions, submitTips } from './submitter.ts';
 import type { Context } from '@commend/core/sync';
@@ -38,6 +39,7 @@ const MINUTE = 60;
 /** Recurring jobs and how long each rests between runs, in seconds. */
 const RECURRING = {
   resume_submissions: 30,
+  watch_deposits: 3,
   index_events: 5,
   expire_waiting: 5,
   reconcile: 10 * MINUTE,
@@ -53,7 +55,8 @@ const SENDING: JobKind[] = [
 ];
 const OTHER: JobKind[] = [
   ...(['process_webhook', 'verify_command', 'update_thread_comment'] as const),
-  ...(['index_events', 'reconcile', 'price_tip', 'expire_waiting'] as const),
+  ...(['watch_deposits', 'index_events', 'reconcile'] as const),
+  ...(['price_tip', 'expire_waiting'] as const),
 ];
 
 /** Runs jobs until the signal fires, then finishes the ones in progress. */
@@ -89,6 +92,8 @@ export async function runWorker(options: WorkerOptions): Promise<void> {
         return priceTip(context, job.payload.tipId!);
       case 'resume_submissions':
         return resumeSubmissions(context);
+      case 'watch_deposits':
+        return watchDeposits(context);
       case 'index_events':
         return indexEvents(context);
       case 'reconcile':

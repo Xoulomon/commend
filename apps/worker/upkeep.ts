@@ -88,7 +88,9 @@ export async function expireWaiting(db: Db, network: NetworkName): Promise<void>
   // Together, or a Tab opened halfway through could still pay part of a team.
   await db.transaction(async (tx) => {
     for (const { id, state } of expired) {
-      await transition(tx, id, state, 'cancelled', { errorCode: 'WaitedTooLong' });
+      await transition(tx, id, state, 'cancelled', {
+        errorCode: state === 'awaiting_deposit' ? 'NotPaid' : 'WaitedTooLong',
+      });
     }
   });
 }

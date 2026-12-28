@@ -1,11 +1,20 @@
-import { Refused, type Chain, type Prepared } from '@commend/core/chain';
+import { Refused, walletTipId, type Chain, type Prepared } from '@commend/core/chain';
 import { withLock, type Db } from '@commend/core/db';
+import { depositNonce } from '@commend/core/ids';
 import { enqueue } from '@commend/core/jobs';
 import type { NetworkName } from '@commend/core/networks';
-import { commands, submissions, tabs, tips, users } from '@commend/core/schema';
+import {
+  commands,
+  depositRequests,
+  deposits,
+  submissions,
+  tabs,
+  tips,
+  users,
+} from '@commend/core/schema';
 import { transition } from '@commend/core/states';
 import { checkWalletTransaction } from '@commend/core/wallet-transactions';
-import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { applyTips, type Context } from '@commend/core/sync';
 
 type Submission = typeof submissions.$inferSelect;
@@ -33,15 +42,24 @@ export async function submitTips(context: Context, commandId: string): Promise<v
       .orderBy(desc(tips.amount), asc(tips.id));
     if (waiting.length === 0) return;
 
+    const [command] = await db.select().from(commands).where(eq(commands.id, commandId));
+    const isDeposit = command!.source === 'qr';
     let prepared: Prepared;
     try {
-      prepared = await prepareTips(context, commandId, waiting);
+      prepared = isDeposit
+        ? await prepareDeposit(context, command!.currency, waiting[0]!)
+        : await prepareTips(context, commandId, waiting);
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       if (error.code === 'DuplicateTip') {
         const ids = waiting.map((tip) => tip.chainTipId!);
         const onChain = await chain.getTips(ids);
         return db.transaction((tx) => applyTips(tx, chain, onChain));
+      }
+      if (isDeposit) {
+        // We hold this money, so the tip can't end here. The watcher queues it again.
+        await db.update(tips).set({ errorCode: error.code }).where(eq(tips.commandId, commandId));
+        throw error;
       }
       return db.transaction(async (tx) => {
         for (const tip of waiting) {
@@ -57,7 +75,7 @@ export async function submitTips(context: Context, commandId: string): Promise<v
       const saved = await save(tx, network, 'tip', prepared);
       await tx
         .update(tips)
-        .set({ submissionId: saved.id })
+        .set({ submissionId: saved.id, errorCode: null })
         .where(and(eq(tips.commandId, commandId), eq(tips.state, 'submitting')));
       return saved;
     });
@@ -117,6 +135,34 @@ async function prepareTips(
     const left = (dailyCap ?? 0n) - spentToday;
     throw new Refused(code, { errorLimit: dailyCap, errorLeft: left > 0n ? left : 0n });
   }
+}
+
+/** Step 2 for a QR tip: what arrived goes on to the contract, under an ID made from the payment. */
+async function prepareDeposit(
+  { db, chain }: Context,
+  code: string,
+  tip: typeof tips.$inferSelect,
+): Promise<Prepared> {
+  const { network, depositAddress } = chain;
+  const [row] = await db
+    .select()
+    .from(deposits)
+    .innerJoin(
+      depositRequests,
+      and(eq(depositRequests.network, deposits.network), eq(depositRequests.memo, deposits.memo)),
+    )
+    .where(eq(deposits.matchedTipId, tip.id));
+  const { operationId } = row!.deposits;
+  const nonce = depositNonce(network.name, operationId);
+  if (!depositAddress || walletTipId(depositAddress, nonce) !== tip.chainTipId) {
+    throw new Error('This server has another deposit account than the one that was paid');
+  }
+  const { token } = network.currencies.find((each) => each.code === code)!;
+  // Only an address that someone typed, never the one that paid. An exchange might own that.
+  const { refundAddress } = row!.deposit_requests;
+  return chain.prepareFromDeposit(
+    chain.tip(depositAddress, nonce, tip.receiverGithubId, token, tip.amount, refundAddress),
+  );
 }
 
 /** Step 3: once this commits, a crash can no longer lose track of the transaction. */
@@ -244,15 +290,23 @@ export async function submitOther(
   });
 }
 
-/** After the last attempt. Tips whose transaction may still land are left for `resume_submissions`. */
+/** After the last attempt. Tips whose transaction may still land are left for `resume_submissions`,
+ * and those whose money we hold for `watch_deposits`. */
 export async function giveUpOnTips({ db, chain }: Context, commandId: string): Promise<void> {
   await withNetworkLock(db, chain.network.name, () =>
     db.transaction(async (tx) => {
       const rows = await tx
         .select()
         .from(tips)
+        .innerJoin(commands, eq(commands.id, tips.commandId))
         .leftJoin(submissions, eq(submissions.id, tips.submissionId))
-        .where(and(eq(tips.commandId, commandId), eq(tips.state, 'submitting')));
+        .where(
+          and(
+            eq(tips.commandId, commandId),
+            eq(tips.state, 'submitting'),
+            ne(commands.source, 'qr'),
+          ),
+        );
       if (rows.some((row) => row.submissions?.status === 'pending')) return;
       for (const { tips: tip } of rows) {
         await transition(tx, tip.id, 'submitting', 'failed', { errorCode: 'StellarUnavailable' });

@@ -265,6 +265,8 @@ export async function updateThreadComment(
     .innerJoin(repos, eq(repos.id, commands.repoId))
     .where(eq(commands.id, commandId));
   const { commands: command, repos: repo } = row!;
+  // Tips from the website have nothing to say on GitHub.
+  if (command.source !== 'comment') return;
   const { threadNumber } = command;
 
   // One at a time per thread, or two tips at once would each post a first comment.

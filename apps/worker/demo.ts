@@ -91,11 +91,24 @@ export async function setUpDemo(env: Env, signal: AbortSignal): Promise<Networks
   );
   const [admin, issuer, mina] = [keys.admin!, keys.issuer!, keys.mina!];
 
+  /** An account can receive a currency only once it has a trustline for it. */
+  const addTrustlines = async () => {
+    const chain = openChain(networks().testnet, demo.env.TESTNET_CONTRACT_ID!, operator);
+    const holdings = await chain.getHoldings(deposit.publicKey());
+    const missing = networks().testnet.currencies.filter(({ code }) => !holdings?.get(code));
+    if (missing.length === 0) return;
+    await testnet.run(
+      deposit,
+      missing.map(({ code, issuer }) => Operation.changeTrust({ asset: new Asset(code, issuer!) })),
+    );
+  };
+
   if (demo.setup.ready) {
     await step('Looking for the contract made earlier', async () => {
       if (await testnet.exists(demo.env.TESTNET_CONTRACT_ID!)) return;
       throw new Error('Testnet has been reset. Run "docker compose down -v" and start again');
     });
+    await step('Checking the deposit account', addTrustlines);
   } else {
     await step('Funding accounts from the testnet faucet', () =>
       Promise.all(
@@ -114,6 +127,7 @@ export async function setUpDemo(env: Env, signal: AbortSignal): Promise<Networks
 
     await step('Listing currencies and issuing TUSD', () =>
       Promise.all([
+        addTrustlines(),
         (async () => {
           for (const code of ['XLM', 'TUSD']) await testnet.list(contractId, admin, currency(code));
         })(),

@@ -75,6 +75,12 @@ export interface Leg {
   amount: bigint;
 }
 /** A signed transaction, not yet sent. */
+/** The contract's limits for one tip. */
+export interface ChainToken {
+  isEnabled: boolean;
+  minTip: bigint;
+  maxTip: bigint;
+}
 export interface Prepared {
   txHash: string;
   envelope: string;
@@ -124,6 +130,7 @@ const accountId = (publicKey: string) => Keypair.fromPublicKey(publicKey).xdrPub
 const accountKey = (publicKey: string) =>
   xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: accountId(publicKey) }));
 const tipKey = (id: string) => xdr.ScVal.scvVec([symbol('Tip'), bytes(id)]);
+const tokenKey = (token: string) => xdr.ScVal.scvVec([symbol('Token'), address(token)]);
 const walletKey = (githubId: number) => xdr.ScVal.scvVec([symbol('Wallet'), u64(githubId)]);
 const relinkKey = (githubId: number) => xdr.ScVal.scvVec([symbol('Relink'), u64(githubId)]);
 const tabKey = (owner: string, token: string) =>
@@ -149,12 +156,26 @@ export function openChains(networks: Networks, secrets: Env): Chain[] {
   return [networks.testnet, networks.mainnet].flatMap((network) => {
     const secret = network && secrets[`${network.name.toUpperCase()}_OPERATOR_SECRET`];
     if (!network?.contractId || !secret) return [];
-    return [openChain(network, network.contractId, Keypair.fromSecret(secret))];
+    const deposit = secrets[`${network.name.toUpperCase()}_DEPOSIT_SECRET`];
+    return [
+      openChain(
+        network,
+        network.contractId,
+        Keypair.fromSecret(secret),
+        deposit ? Keypair.fromSecret(deposit) : null,
+      ),
+    ];
   });
 }
 
-/** One network's contract, seen through one RPC server and signed for by the operator. */
-export function openChain(network: Network, contractId: string, operator: Keypair) {
+/** One network's contract, seen through one RPC server and signed for by the operator. Without a
+ * deposit account there are no QR tips. */
+export function openChain(
+  network: Network,
+  contractId: string,
+  operator: Keypair,
+  deposit: Keypair | null = null,
+) {
   const contract = new Contract(contractId);
   const server = new rpc.Server(network.rpcUrl, {
     allowHttp: network.rpcUrl.startsWith('http://'),
@@ -241,6 +262,29 @@ export function openChain(network: Network, contractId: string, operator: Keypai
     return { draft, simulation };
   }
 
+  /** Signs the parts of a call that need one of our own accounts besides the transaction's source. */
+  async function authorize(
+    first: Awaited<ReturnType<typeof simulate>>,
+    signer: Keypair,
+    seconds: number,
+    source: () => Account,
+    validUntil: number,
+  ) {
+    const auth = first.simulation.result?.auth ?? [];
+    const isOurs = (entry: xdr.SorobanAuthorizationEntry) =>
+      inspectAuthEntry(entry).address === signer.publicKey();
+    const [call] = first.draft.operations;
+    if (!auth.some(isOurs) || call?.type !== 'invokeHostFunction') return first;
+    const until = first.simulation.latestLedger + (2 * seconds) / 5;
+    const signed = await Promise.all(
+      auth.map((entry) =>
+        isOurs(entry) ? authorizeEntry(entry, signer, until, network.passphrase) : entry,
+      ),
+    );
+    // Again with the signature, so that the cost of checking it is included.
+    return simulate(invocation(call.func, signed), source(), validUntil);
+  }
+
   function sign(transaction: Transaction, validUntil: number): Prepared {
     transaction.sign(operator);
     return {
@@ -285,6 +329,8 @@ export function openChain(network: Network, contractId: string, operator: Keypai
   return {
     network,
     contractId,
+    /** Where QR payments arrive. Null when they are off. */
+    depositAddress: deposit?.publicKey() ?? null,
 
     /** Between two looks for a transaction. Ledgers close about every five seconds. */
     pause: () => sleep(1000),
@@ -320,6 +366,11 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       };
     },
 
+    async getToken(token: string): Promise<ChainToken | null> {
+      const { value } = (await read([tokenKey(token)])).entries[0]!;
+      return value && { isEnabled: value.enabled, minTip: value.min_tip, maxTip: value.max_tip };
+    },
+
     async getWallet(githubId: number): Promise<ChainWallet | null> {
       const { entries } = await read([walletKey(githubId), relinkKey(githubId)]);
       const [wallet, relink] = entries.map(({ value }) => value);
@@ -338,6 +389,19 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       const [account, time] = await Promise.all([operatorAccount(), now()]);
       const validUntil = time + VALID_SECONDS;
       const { draft, simulation } = await simulate(operation, account, validUntil);
+      return sign(rpc.assembleTransaction(draft, simulation).build(), validUntil);
+    },
+
+    /** The same for a call that spends from the deposit account. The operator still pays the fee. */
+    async prepareFromDeposit(operation: xdr.Operation): Promise<Prepared> {
+      if (!deposit) throw new Error('There is no deposit account');
+      const [account, time] = await Promise.all([operatorAccount(), now()]);
+      const source = () => new Account(account.accountId(), account.sequenceNumber());
+      const validUntil = time + VALID_SECONDS;
+      const { draft, simulation } = await authorize(
+        await simulate(operation, source(), validUntil),
+        ...([deposit, VALID_SECONDS, source, validUntil] as const),
+      );
       return sign(rpc.assembleTransaction(draft, simulation).build(), validUntil);
     },
 
@@ -379,22 +443,10 @@ export function openChain(network: Network, contractId: string, operator: Keypai
       if (sequence === null) throw new Refused('AccountMissing');
       const source = () => new Account(wallet, `${sequence}`);
       const validUntil = time + WALLET_VALID_SECONDS;
-      let { draft, simulation } = await simulate(operation, source(), validUntil);
-      const auth = simulation.result?.auth ?? [];
-      const isOurs = (entry: xdr.SorobanAuthorizationEntry) =>
-        inspectAuthEntry(entry).address === operator.publicKey();
-      const [call] = draft.operations;
-      if (auth.some(isOurs) && call?.type === 'invokeHostFunction') {
-        const until = simulation.latestLedger + (2 * WALLET_VALID_SECONDS) / 5;
-        const signed = await Promise.all(
-          auth.map((entry) =>
-            isOurs(entry) ? authorizeEntry(entry, operator, until, network.passphrase) : entry,
-          ),
-        );
-        // Again with the signature, so that the cost of checking it is included.
-        const complete = invocation(call.func, signed);
-        ({ draft, simulation } = await simulate(complete, source(), validUntil));
-      }
+      const { draft, simulation } = await authorize(
+        await simulate(operation, source(), validUntil),
+        ...([operator, WALLET_VALID_SECONDS, source, validUntil] as const),
+      );
       return unsigned(rpc.assembleTransaction(draft, simulation).build(), validUntil);
     },
 
@@ -663,12 +715,19 @@ export function openChain(network: Network, contractId: string, operator: Keypai
     closeTab: (owner: string, token: string) =>
       contract.call('close_tab', address(owner), address(token)),
 
-    /** Straight from a wallet. If nobody claims it, it goes back to the payer. */
-    tip: (payer: string, nonce: string, receiver: number, token: string, amount: bigint) =>
+    /** Straight from an account. If nobody claims it, it goes to `refundTo`, where there is one. */
+    tip: (
+      payer: string,
+      nonce: string,
+      receiver: number,
+      token: string,
+      amount: bigint,
+      refundTo: string | null,
+    ) =>
       contract.call(
         'tip',
         ...[address(payer), bytes(nonce), u64(receiver), address(token), i128(amount)],
-        address(payer),
+        optional(refundTo, address),
       ),
 
     linkWallet: (githubId: number, wallet: string) =>

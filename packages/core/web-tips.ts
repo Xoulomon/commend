@@ -1,10 +1,11 @@
-/** Tips sent from the website, straight from someone's own wallet. */
+/** Tips sent from the website: who may get one, and those paid straight from someone's own wallet. */
 import { randomBytes } from 'node:crypto';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { Refused, walletTipId } from './chain.ts';
-import type { Db } from './db.ts';
+import type { Db, Tx } from './db.ts';
 import type { GitHub, Person, Thread } from './github.ts';
 import { minimumTip } from './money.ts';
+import type { NetworkName } from './networks.ts';
 import { commands, repos, tips, users } from './schema.ts';
 import { transition } from './states.ts';
 import type { Context } from './sync.ts';
@@ -64,7 +65,7 @@ export function findEligible(thread: Thread, tipperGithubId: number, number: num
   return [...found.values()];
 }
 
-export interface WalletTipRequest {
+export interface TipRequest {
   thread: ThreadRef;
   /** GitHub login. */
   receiver: string;
@@ -72,18 +73,15 @@ export interface WalletTipRequest {
   amount: bigint;
   note: string | null;
   hidden: boolean;
-  /** The Stellar account that pays, and gets it back if nobody claims it. */
-  wallet: string;
 }
 
-/** Checks the receiver again, and prepares the one transaction the tipper has to sign. */
-export async function createWalletTip(
+/** Checks the currency, the amount and the receiver again, whatever the page showed. */
+export async function chooseReceiver(
   { db, chain }: Context,
   github: GitHub,
   tipper: typeof users.$inferSelect | null,
-  request: WalletTipRequest,
+  request: TipRequest,
 ) {
-  const network = chain.network.name;
   const currency = chain.network.currencies.find(({ code }) => code === request.currency);
   if (!currency) throw new Refused('TokenNotAllowed');
   if (request.amount < minimumTip(currency.code)) throw new Refused('AmountInvalid');
@@ -92,11 +90,58 @@ export async function createWalletTip(
   const wanted = request.receiver.toLowerCase();
   const match = found.eligible.find(({ person }) => person.login.toLowerCase() === wanted);
   if (!match) throw new Refused('NotAContributor');
-  const { person, reason } = match;
+  return { currency, repoId: found.repo.id, ...match };
+}
 
+/** Writes a checked tip, which still has to be paid for. */
+export async function saveTip(
+  tx: Tx,
+  network: NetworkName,
+  source: 'web' | 'qr',
+  tipper: typeof users.$inferSelect | null,
+  tip: Omit<TipRequest, 'receiver'> &
+    Eligible & { repoId: string; submissionId?: string; chainTipId?: string },
+) {
+  const { person, reason, amount, currency, repoId, note, hidden } = tip;
+  const profile = { login: person.login, githubCreatedAt: person.createdAt };
+  await tx
+    .insert(users)
+    .values({ githubId: person.id, ...profile })
+    .onConflictDoUpdate({ target: users.githubId, set: profile });
+  const [command] = await tx
+    .insert(commands)
+    .values({
+      ...{ network, source, repoId, threadNumber: tip.thread.number, currency, note },
+      ...{ target: `@${person.login}`, total: amount },
+    })
+    .returning();
+  const [saved] = await tx
+    .insert(tips)
+    .values({
+      ...{ network, commandId: command!.id, submissionId: tip.submissionId },
+      chainTipId: tip.chainTipId,
+      // What isn't stored can't leak.
+      tipperUserId: hidden ? null : (tipper?.id ?? null),
+      ...{ hidden, receiverGithubId: person.id, amount, reason, state: 'received' as const },
+    })
+    .returning();
+  await transition(tx, saved!.id, 'received', 'verifying');
+  return saved!;
+}
+
+/** Prepares the one transaction the tipper has to sign. `wallet` is the Stellar account that pays,
+ * and gets it back if nobody claims it. */
+export async function createWalletTip(
+  { db, chain }: Context,
+  github: GitHub,
+  tipper: typeof users.$inferSelect | null,
+  request: TipRequest & { wallet: string },
+) {
+  const { currency, ...receiver } = await chooseReceiver({ db, chain }, github, tipper, request);
   const { wallet, amount } = request;
   const nonce = randomBytes(32).toString('hex');
-  const operation = chain.tip(wallet, nonce, person.id, currency.token, amount);
+  const { person, reason } = receiver;
+  const operation = chain.tip(wallet, nonce, person.id, currency.token, amount, wallet);
   let prepared;
   try {
     prepared = await chain.prepareForWallet(wallet, operation);
@@ -105,36 +150,13 @@ export async function createWalletTip(
     // Unlike a Tab, this needs no approval, so what is missing is the money.
     throw new Refused('LowBalance');
   }
-
   return db.transaction(async (tx) => {
-    const profile = { login: person.login, githubCreatedAt: person.createdAt };
-    await tx
-      .insert(users)
-      .values({ githubId: person.id, ...profile })
-      .onConflictDoUpdate({ target: users.githubId, set: profile });
-    const [command] = await tx
-      .insert(commands)
-      .values({
-        ...{ network, source: 'web' as const, repoId: found.repo.id },
-        threadNumber: request.thread.number,
-        ...{ target: `@${person.login}`, currency: currency.code, total: amount },
-        note: request.note,
-      })
-      .returning();
     const submission = await savePrepared(tx, { chain }, 'wallet_tip', wallet, null, prepared);
-    const [tip] = await tx
-      .insert(tips)
-      .values({
-        ...{ network, commandId: command!.id, submissionId: submission.id },
-        chainTipId: walletTipId(wallet, nonce),
-        // What isn't stored can't leak.
-        tipperUserId: request.hidden ? null : (tipper?.id ?? null),
-        hidden: request.hidden,
-        ...{ receiverGithubId: person.id, amount, reason, state: 'received' as const },
-      })
-      .returning();
-    await transition(tx, tip!.id, 'received', 'verifying');
-    await transition(tx, tip!.id, 'verifying', 'awaiting_signature', { detail: reason });
-    return { tipId: tip!.id, submission };
+    const tip = await saveTip(tx, chain.network.name, 'web', tipper, {
+      ...{ ...request, ...receiver, submissionId: submission.id },
+      chainTipId: walletTipId(wallet, nonce),
+    });
+    await transition(tx, tip.id, 'verifying', 'awaiting_signature', { detail: reason });
+    return { tipId: tip.id, submission };
   });
 }

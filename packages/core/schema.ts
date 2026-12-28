@@ -254,6 +254,8 @@ export const depositRequests = pgTable(
   (t) => [unique().on(t.network, t.memo)],
 );
 
+/** Money that reached the deposit account. Who sent it is left out on purpose: the operation leads
+ * to it on the public ledger, and what isn't stored here can't leak. */
 export const deposits = pgTable(
   'deposits',
   {
@@ -263,11 +265,16 @@ export const deposits = pgTable(
     memo: text(),
     currency: text().notNull(),
     amount: amount().notNull(),
-    fromAddress: text().notNull(),
+    /** Null when it matched no request. Then nobody is guessed, and a person has to look at it. */
     matchedTipId: uuid().references(() => tips.id),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.network, t.operationId)],
+  (t) => [
+    // One contract call can deliver several currencies.
+    unique().on(t.network, t.operationId, t.currency),
+    index().on(t.network, t.memo),
+    index().on(t.matchedTipId),
+  ],
 );
 
 export const chainEvents = pgTable(
