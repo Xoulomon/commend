@@ -543,7 +543,7 @@
     "priority": "P0",
     "phase": 8,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Ready: scripts/deploy.ts --mainnet, simulated at 32.15 XLM for the code. Waits for the admin's address, funds and a yes"
   },
   {
     "id": "MN-2",
@@ -556,8 +556,8 @@
     "id": "MN-3",
     "priority": "P0",
     "phase": 8,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "apps/worker/test/isolation.test.ts, 5 tests: 'nothing the worker does on testnet/mainnet touches the other network', and keys, sponsorships and IDs; networks.test.ts 'no key or contract may serve twice'"
   },
   {
     "id": "MN-4",

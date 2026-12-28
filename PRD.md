@@ -414,7 +414,7 @@ The owner's signature covers the arguments of the nested token `approve`, and a 
 
 ### Storage lifetime
 
-Extend persistent entries whenever they are touched. A weekly job extends every `Held` tip and linked wallet. Tip expiry uses the ledger timestamp. Tab expiry uses a ledger number, because token approvals do; the app converts the chosen date using recent ledger speed and labels it "about". The network's maximum entry lifetime was 3,110,400 ledgers (about 180 days) when read on 3 December 2026, so the app offers 7, 30 or 90 days.
+Extend persistent entries whenever they are touched. A weekly job extends every `Held` tip and linked wallet. It also renews the contract and its code 45 days before their rent runs out, because from 30 days on the contract would bill that to whoever calls it next: about 24 XLM on mainnet. Tip expiry uses the ledger timestamp. Tab expiry uses a ledger number, because token approvals do; the app converts the chosen date using recent ledger speed and labels it "about". The network's maximum entry lifetime was 3,110,400 ledgers (about 180 days) when read on 3 December 2026, so the app offers 7, 30 or 90 days.
 
 ---
 
@@ -433,7 +433,7 @@ All amounts have 7 decimals and are stored as integer base units.
 | EURC | mainnet | `GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2` | P0 |
 | USDT0 | mainnet | `GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q` | P1 |
 
-Confirm each issuer against its source in section 17, and derive the token contract ID from the asset with the Stellar CLI. PYUSD is excluded until its issuer is confirmed. USDT0's issuer can claw back balances; its escrow is separate per token, and the token page says so.
+Confirm each issuer against its source in section 17, and derive the token contract ID from the asset with the Stellar CLI. PYUSD is excluded until its issuer is confirmed. USDT0 is neither listed in the contract nor offered by the app until MN-4 is done. Its issuer can claw back balances; its escrow is separate per token, and the token page says so.
 
 ### Limits
 
@@ -557,6 +557,8 @@ On restart, for every unfinished submission:
 Time limits are set and judged by ledger time, not this machine's clock. The unfinished submissions are settled before any new transaction is built, because they hold the next sequence number.
 
 The contract rejects a repeated tip ID, so even a mistake here can't pay twice.
+
+A contract call whose fee would pass 5 XLM is neither signed nor offered for signing. An ordinary one costs under 1 XLM.
 
 ### Failures
 
@@ -682,7 +684,8 @@ The indexer uses an event only to learn what changed, then reads the current val
 | `DEMO_DIR` | Where demo mode keeps its accounts. Default `.demo` |
 | `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Not needed in demo mode |
 | `TESTNET_RPC_URL`, `TESTNET_HORIZON_URL`, `TESTNET_CONTRACT_ID`, `TESTNET_OPERATOR_SECRET`, `TESTNET_DEPOSIT_SECRET` | |
-| `MAINNET_…` | Same five names. Mainnet is off, and its switch disabled, until all are set |
+| `MAINNET_…` | Same five names. Mainnet is off, and its switch disabled, until all are set. Startup fails if a key or contract ID is used twice |
+| `ADDRESS_HEADER` | The header in which the host puts a visitor's address, for the guest limit in section 4 |
 | `TOKEN_ENCRYPTION_KEY` | 32 random bytes; encrypts stored GitHub tokens. Demo mode generates one |
 | `EXTENSION_APP_URL` | Build time only: the site a release build talks to |
 | `SPONSOR_DAILY_LIMIT_XLM` | Default 15 |
@@ -1035,6 +1038,8 @@ State these in `docs/SECURITY.md` and link to it from the Tab screen.
 | Stolen GitHub tokens from our database | Encrypted with a key kept outside the database, limited to the App's permissions, removed on sign-out everywhere or deletion |
 | A web page imitating the extension | Messages are checked for origin and sender; the panel can't be read by the page |
 | Draining sponsorship | One per person, waiting tip required, daily limit |
+| Draining the operator with many tiny tips | Limits in section 4; the operator holds little; `/healthz` turns red below 5 XLM |
+| Filling the escrow cap to block others' held tips | Costs the attacker the whole cap for 30 days; the admin can raise it |
 | Malicious notes or logins | Escaping in HTML, Markdown and SVG; mentions removed |
 | Server fetching attacker URLs | Thread links are parsed to owner, repo and number; never fetched as given |
 | Leaking private repositories | Excluded in the query layer, with a test |

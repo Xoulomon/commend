@@ -253,3 +253,55 @@ Nothing here has been sent through real GitHub yet. That needs a signed-in perso
 
 SvelteKit 3 refuses to redirect to another site unless the code allows it, so `/auth/github` answered 500. The demo has its own
 sign-in page, which hid this. Found on 28 December, fixed, and covered by a test. The built server now answers 302 to `github.com/login/oauth/authorize`.
+
+## Phase 8: before mainnet, 28 December 2026
+
+**Nothing is on mainnet yet.** This is the review and the preparation.
+
+### Reviewing the contract as an attacker
+
+For every function: who can call it, what if it is called twice, and what if the token call fails.
+
+| Function                                               | Who                                      | Called twice                                                        | The token call fails                          |
+| ------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| `open_tab`, `set_limits`, `close_tab`                  | The Tab's owner                          | `TabExists`; limits are replaced, today's count stays; `TabMissing` | Everything is undone                          |
+| `tip`                                                  | The payer                                | `DuplicateTip`                                                      | Pulling fails: undone. Passing on fails: held |
+| `tip_from_tab`                                         | The operator, inside the Tab's limits    | `DuplicateTip`                                                      | The same, for every leg together              |
+| `link_wallet`, `request_relink`                        | The operator and the new wallet          | `WalletExists`, `RelinkPending`                                     | No token call                                 |
+| `change_wallet`, `cancel_relink`                       | The current wallet (and the new one)     | Harmless; `RelinkNotReady`                                          | No token call                                 |
+| `finish_relink`                                        | Anyone, after 48 hours                   | `RelinkNotReady`                                                    | No token call                                 |
+| `claim`, `refund`                                      | Anyone, but only to the recorded address | `NotHeld`                                                           | Everything is undone                          |
+| `set_token`, `set_paused`, `set_operator`, `set_admin` | The admin                                | Same result                                                         | No token call                                 |
+
+| Finding                                                                                                                                                                                                                                                                                                                                                             | What was done                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The contract bills its own rent to a stranger.** Below 30 days, the next caller pays to renew its code. On testnet the first call after deployment was charged 34.08 XLM ([`6e13001455…`](https://stellar.expert/explorer/testnet/tx/6e130014555b9645dcd1fad5e3d2c323a5fdf7c8f420292332963d9b7c3251d2)). On mainnet it could be someone opening a Tab, 90 days in | The worker renews it at 45 days. No call with a fee over 5 XLM is signed. Tests: `the worker renews the contract's code before any caller could be billed for it`, `nobody is asked to sign a call with an absurd fee` |
+| Guests could create QR requests without limit, though the PRD sets one                                                                                                                                                                                                                                                                                              | 10 an hour for each address. Test: `a guest gets ten requests an hour, and only that address is slowed down`                                                                                                           |
+| Many tiny tips could use up the operator's XLM, and nobody would notice                                                                                                                                                                                                                                                                                             | `/healthz` turns red below 5 XLM. Test: `an operator that is running out of XLM is red before tips start to fail`                                                                                                      |
+| One key could serve both networks by mistake                                                                                                                                                                                                                                                                                                                        | The server doesn't start. Test: `no key or contract may serve twice, and the error names only the variables`                                                                                                           |
+| A frozen token, the contract named as payer, and a refund to the contract itself had no test                                                                                                                                                                                                                                                                        | No fault found. Contract tests: `a_token_that_fails_undoes_the_whole_call`, `nobody_can_spend_the_escrow_by_naming_the_contract_as_payer`, `a_tip_refunded_to_the_contract_itself_takes_nothing_from_others`           |
+| Filling the escrow cap blocks other held tips for 30 days                                                                                                                                                                                                                                                                                                           | Accepted and written down in `docs/SECURITY.md`                                                                                                                                                                        |
+
+The contract's code didn't change, so what goes to mainnet is what was proven on testnet.
+
+### The build
+
+`node scripts/deploy.ts --mainnet --admin G…` builds the contract, stops unless it is the committed file, and sends nothing:
+
+- SHA-256 `eb3172c7887a7018e91ac47e4813060e4b2b6931285d385d3281c895711b6076`, 23,826 bytes, without the `test_build` mark
+- Uploading it to mainnet: 32.15 XLM, simulated, nearly all of it 120 days of rent
+
+The same script deployed it to testnet again, as
+[`CA35AFNA…6KTX`](https://stellar.expert/explorer/testnet/contract/CA35AFNAWSV34VORYT4VZYI7JQDDEEZXZ37EEXSWKPD4PDNPUXA76KTX), and read every setting back.
+
+### Mainnet's issuers and servers
+
+- USDC and EURC match Circle's own pages and `circle.com/.well-known/stellar.toml` character by character. Horizon gives the same token contract IDs.
+- `mainnet.sorobanrpc.com` and `horizon.stellar.org` answered 113 requests in 45 seconds, about the worker's busiest pace, and refused none.
+
+### Networks stay apart
+
+`apps/worker/test/isolation.test.ts` fills both networks with the same people, comment, memo, tip IDs and hashes, runs everything the
+worker does on one, and compares every row of the other. It runs in both directions. Further tests: a signature for testnet is
+refused on mainnet, each network signs with its own operator, and a sponsorship on one leaves the other unused.
+`pnpm --filter web test:e2e` pictured the grass court on every screen where money moves (`docs/screens/grass-*`).

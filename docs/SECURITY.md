@@ -18,6 +18,11 @@ The contract, the worker and the GitHub bot run on testnet. The contract is **un
 - **The admin key** can pause new tips, change token limits, and appoint an operator with the powers above.
 - **Token issuers** may freeze or claw back their coin, including held tips. Escrow is counted separately for each token.
 
+Two more things follow from the design, and neither lets anyone take money:
+
+- Someone who locks up tips worth the whole escrow cap for 30 days stops other tips in that currency from being held. Tips to linked wallets still go through, and the admin can raise the cap.
+- Circle can freeze the contract's USDC or EURC. Then tips, claims and refunds in that currency fail as a whole and change nothing, until it is unfrozen.
+
 You can always revoke a Tab without Commend, by setting the token's approval for the contract to 0 with any Stellar tool.
 
 ## What the website does
@@ -26,6 +31,8 @@ You can always revoke a Tab without Commend, by setting the token's approval for
 - It checks the wallet's network before asking for a signature. Some wallets can't say which network they are on; then the page asks you to look, and a signature for another network is refused.
 - Commend pays the fees for linking a wallet, at most 10 times a day for each person, and sets up a new wallet once, only when a tip is waiting for it.
 - A tip with a hidden name is stored without its sender. The wallet address that paid stays public on Stellar, and the amount and time of a QR payment can link it to the tip.
+- Someone who isn't signed in can ask for 10 tips an hour from one address. The address is kept in memory for that hour, and never stored or logged.
+- Testnet and mainnet never share a key or a contract. The server refuses to start if they do.
 - Private repositories and hidden tippers are left out by the one query behind every board, page, badge and live update. An unknown name and a private one get the same answer.
 - A QR payment counts only if its memo matches a request. We never guess, and never use the paying address for a refund: it could belong to an exchange.
 - Sessions are stored as keyed hashes, and GitHub tokens encrypted. Requests that change something must come from the site itself.
