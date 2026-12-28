@@ -42,20 +42,32 @@ async function requestTokens(parameters: Record<string, string>): Promise<Tokens
       ...{ client_id: github.clientId, client_secret: github.clientSecret },
       ...parameters,
     }),
+    signal: AbortSignal.timeout(15_000),
   });
   const body = (await answer.json()) as Tokens & { error?: string };
   if (!body.access_token) throw new Error(`GitHub sign-in: ${body.error ?? answer.status}`);
   return body;
 }
 
-async function askGitHub<T>(token: string, path: string): Promise<T> {
+/** GitHub answered, and the answer was no. Without this, nobody knows whether it did the work. */
+export class GitHubRefused extends Error {
+  readonly status: number;
+  constructor(status: number, path: string) {
+    super(`GitHub answered ${status} for ${path.split('?')[0]}`);
+    this.status = status;
+  }
+}
+
+export async function askGitHub<T>(token: string, path: string, body?: object): Promise<T> {
   const answer = await fetch(`https://api.github.com${path}`, {
+    ...(body && { method: 'POST', body: JSON.stringify(body) }),
     headers: {
       ...{ accept: 'application/vnd.github+json', authorization: `Bearer ${token}` },
       'user-agent': 'commend',
     },
+    signal: AbortSignal.timeout(15_000),
   });
-  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} for ${path.split('?')[0]}`);
+  if (!answer.ok) throw new GitHubRefused(answer.status, path);
   return (await answer.json()) as T;
 }
 
@@ -89,22 +101,26 @@ export async function finishLogin(code: string): Promise<User> {
 }
 
 /** The person's own token, renewed if it ran out. Null when they have to sign in again. */
-async function userToken(user: User): Promise<string | null> {
-  if (!user.githubTokenEncrypted) return null;
-  const expires = user.githubTokenExpiresAt?.getTime() ?? Infinity;
-  if (expires > Date.now() + 60_000) return decrypt(user.githubTokenEncrypted);
-  if (!user.githubRefreshTokenEncrypted) return null;
-  try {
-    const tokens = await requestTokens({
-      grant_type: 'refresh_token',
-      refresh_token: decrypt(user.githubRefreshTokenEncrypted),
-    });
-    await app().db.update(users).set(stored(tokens)).where(eq(users.id, user.id));
-    return tokens.access_token;
-  } catch (error) {
-    console.warn('Renewing a GitHub token:', error instanceof Error ? error.message : error);
-    return null;
-  }
+export async function userToken({ id }: User): Promise<string | null> {
+  return app().db.transaction(async (tx) => {
+    // GitHub takes each refresh token once, so two requests must not renew it side by side.
+    const [user] = await tx.select().from(users).where(eq(users.id, id)).for('update');
+    if (!user?.githubTokenEncrypted) return null;
+    const expires = user.githubTokenExpiresAt?.getTime() ?? Infinity;
+    if (expires > Date.now() + 60_000) return decrypt(user.githubTokenEncrypted);
+    if (!user.githubRefreshTokenEncrypted) return null;
+    try {
+      const tokens = await requestTokens({
+        grant_type: 'refresh_token',
+        refresh_token: decrypt(user.githubRefreshTokenEncrypted),
+      });
+      await tx.update(users).set(stored(tokens)).where(eq(users.id, id));
+      return tokens.access_token;
+    } catch (error) {
+      console.warn('Renewing a GitHub token:', error instanceof Error ? error.message : error);
+      return null;
+    }
+  });
 }
 
 /** GitHub IDs of the repositories with Commend that this person can administer, asked afresh every

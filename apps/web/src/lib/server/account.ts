@@ -1,4 +1,4 @@
-import { commands, repos, sessions, tabs, users } from '@commend/core/schema';
+import { commands, extensionPosts, repos, sessions, tabs, users } from '@commend/core/schema';
 import { sampleRepo } from '@commend/fixtures/github';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { app } from './app.ts';
@@ -46,6 +46,7 @@ export async function openTabsOf(user: User): Promise<string[]> {
 export async function deleteAccount(user: User): Promise<void> {
   await app().db.transaction(async (tx) => {
     await tx.delete(sessions).where(eq(sessions.userId, user.id));
+    await tx.delete(extensionPosts).where(eq(extensionPosts.userId, user.id));
     await tx.update(commands).set({ note: null }).where(eq(commands.tipperUserId, user.id));
     await tx
       .update(users)

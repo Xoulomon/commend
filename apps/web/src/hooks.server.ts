@@ -13,13 +13,16 @@ export const init: ServerInit = () => {
 export const handle: Handle = async ({ event, resolve }) => {
   const { request, url } = event;
   const isWebhook = url.pathname.startsWith('/webhooks/');
+  // The extension brings its token itself. A browser never adds one, so no other site can use it.
+  const isExtension =
+    url.pathname.startsWith('/api/extension/') && request.headers.has('authorization');
   // GitHub signs its requests. Everything else that changes something must come from our own pages.
-  if (!['GET', 'HEAD'].includes(request.method) && !isWebhook) {
+  if (!['GET', 'HEAD'].includes(request.method) && !isWebhook && !isExtension) {
     if (request.headers.get('origin') !== url.origin) {
       return refuse(403, 'WrongOrigin', 'That request came from another site');
     }
   }
-  event.locals.user = isWebhook ? null : await readSession(event.cookies);
+  event.locals.user = isWebhook || isExtension ? null : await readSession(event.cookies);
   const response = await resolve(event);
   response.headers.set('x-content-type-options', 'nosniff');
   response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');

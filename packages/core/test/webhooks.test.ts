@@ -105,6 +105,13 @@ test('a new command is recorded and gets 👀', async () => {
   expect(github.reactions).toEqual([{ commentId: 500, reaction: 'eyes' }]);
 });
 
+test("a person's comment counts even when our own App posted it for them", async () => {
+  // This is how GitHub marks what the browser extension posts.
+  const app = { id: 1, slug: 'commend', owner: account };
+  await deliver('issue_comment', comment('/tip @tunde 5 XLM', { performed_via_github_app: app }));
+  expect(await db.$count(commands)).toBe(1);
+});
+
 test('edits, deletions and bots are ignored, ours included', async () => {
   await deliver('issue_comment', comment('/tip @tunde 5 XLM', {}, 'edited'));
   await deliver('issue_comment', comment('/tip @tunde 5 XLM', {}, 'deleted'));

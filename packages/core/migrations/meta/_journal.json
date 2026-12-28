@@ -36,6 +36,13 @@
       "when": 1798460582782,
       "tag": "0004_qr_deposits",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798473880520,
+      "tag": "0005_extension_posts",
+      "breakpoints": true
     }
   ]
 }

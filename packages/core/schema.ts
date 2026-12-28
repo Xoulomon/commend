@@ -68,6 +68,23 @@ export const sessions = pgTable('sessions', {
   expiresAt: time().notNull(),
 });
 
+/** One row for each time someone pressed Send in the extension, written before the comment is posted.
+ * A second press, or a retry after a lost answer, finds it and posts nothing. */
+export const extensionPosts = pgTable(
+  'extension_posts',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Made up by the extension, once per tip. */
+    requestId: uuid().notNull(),
+    /** Null while GitHub hasn't confirmed it, which may stay so after a crash. */
+    commentUrl: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.requestId] })],
+);
+
 export const installations = pgTable('installations', {
   githubInstallationId: githubId().primaryKey(),
   accountLogin: text().notNull(),
