@@ -7,11 +7,19 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# Tips expire after one minute, to show a refund on testnet. The build marks itself in its metadata.
+short-expiry = []
+
 [dependencies]
 soroban-sdk = "30.1.0"
 
 [dev-dependencies]
 soroban-sdk = { version = "30.1.0", features = ["testutils"] }
+
+# The randomised test spends its time in the host's crates.
+[profile.dev.package."*"]
+opt-level = 2
 
 [profile.release]
 opt-level = "z"
