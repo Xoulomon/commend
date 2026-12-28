@@ -1,0 +1,11 @@
+{
+  "name": "worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@commend/core": "workspace:*"
+  }
+}

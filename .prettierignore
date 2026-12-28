@@ -1,0 +1,9 @@
+PRD.md
+pnpm-lock.yaml
+packages/core/migrations/
+target/
+build/
+.svelte-kit/
+.output/
+.wxt/
+.stellar-keys/

@@ -1,0 +1,13 @@
+{
+  "name": "@commend/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.4.0"
+  }
+}

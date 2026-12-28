@@ -1,0 +1,77 @@
+import { execFileSync } from 'node:child_process';
+import { Asset, StrKey } from '@stellar/stellar-sdk';
+import { describe, expect, test } from 'vitest';
+import { loadConfig } from '../config.ts';
+import { explorerUrl, loadNetworks, type Env } from '../networks.ts';
+
+const MAINNET_ENV: Env = {
+  MAINNET_RPC_URL: 'https://rpc.example',
+  MAINNET_HORIZON_URL: 'https://horizon.example',
+  MAINNET_CONTRACT_ID: StrKey.encodeContract(Buffer.alloc(32, 1)),
+  MAINNET_OPERATOR_SECRET: 'not-a-real-operator-secret',
+  MAINNET_DEPOSIT_SECRET: 'not-a-real-deposit-secret',
+};
+
+describe('networks', () => {
+  test('mainnet stays off until every variable is set', () => {
+    expect(loadNetworks({}).mainnet).toBeNull();
+    for (const missing of Object.keys(MAINNET_ENV)) {
+      expect(loadNetworks({ ...MAINNET_ENV, [missing]: '' }).mainnet, missing).toBeNull();
+    }
+    expect(loadNetworks(MAINNET_ENV).mainnet).toMatchObject({
+      name: 'mainnet',
+      rpcUrl: MAINNET_ENV.MAINNET_RPC_URL,
+      contractId: MAINNET_ENV.MAINNET_CONTRACT_ID,
+    });
+  });
+
+  test('secrets never reach the network objects', () => {
+    const loaded = JSON.stringify(loadNetworks(MAINNET_ENV));
+    expect(loaded).not.toContain(MAINNET_ENV.MAINNET_OPERATOR_SECRET);
+    expect(loaded).not.toContain(MAINNET_ENV.MAINNET_DEPOSIT_SECRET);
+  });
+
+  test('every token contract is the one its asset derives to', () => {
+    const { testnet, mainnet } = loadNetworks(MAINNET_ENV);
+    for (const network of [testnet, mainnet!]) {
+      for (const { code, issuer, token } of network.currencies) {
+        const asset = issuer ? new Asset(code, issuer) : Asset.native();
+        expect(asset.contractId(network.passphrase), `${network.name} ${code}`).toBe(token);
+      }
+    }
+  });
+
+  test('a malformed contract ID is refused', () => {
+    expect(() => loadNetworks({ TESTNET_CONTRACT_ID: 'CABC' })).toThrow('TESTNET_CONTRACT_ID');
+  });
+
+  test('explorer links name the right network', () => {
+    expect(explorerUrl('mainnet', 'tx', 'ab')).toMatch(/\/public\/tx\/ab$/);
+    expect(explorerUrl('testnet', 'contract', 'C1')).toMatch(/\/testnet\/contract\/C1$/);
+  });
+
+  test('no other source file holds a passphrase, issuer, contract ID or explorer link', () => {
+    const pattern = String.raw`Test SDF Networ[k]|Public Global Stellar Networ[k]|\b[GC][A-Z2-7]{55}\b|stellar\.exper[t]/`;
+    const files = execFileSync(
+      'git',
+      // Documents quote these values on purpose.
+      ['grep', '--untracked', '-lP', pattern, '--', ':/', ':!*.md', ':!requirements.json'],
+      { encoding: 'utf8' },
+    );
+    expect(files.trim().split('\n')).toEqual(['packages/core/networks.ts']);
+  });
+});
+
+describe('config', () => {
+  const base = { DATABASE_URL: 'postgres://localhost/x' };
+
+  test('demo mode refuses to start beside any mainnet variable, without printing its value', () => {
+    const env = { ...base, DEMO: '1', MAINNET_OPERATOR_SECRET: 'hunter2' };
+    expect(() => loadConfig(env)).toThrow("DEMO=1 can't run with MAINNET_OPERATOR_SECRET set");
+    expect(loadConfig({ ...base, DEMO: '1', MAINNET_RPC_URL: '' }).demo).toBe(true);
+  });
+
+  test('a database is required', () => {
+    expect(() => loadConfig({})).toThrow('DATABASE_URL is not set');
+  });
+});

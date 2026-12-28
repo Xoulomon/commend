@@ -1,0 +1,47 @@
+name: commend
+
+x-app: &app
+  image: commend
+  init: true
+  environment:
+    DEMO: '1'
+    APP_URL: http://localhost:3000
+    ORIGIN: http://localhost:3000
+    DATABASE_URL: postgres://commend:commend@postgres:5432/commend
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: commend
+      POSTGRES_PASSWORD: commend
+      POSTGRES_DB: commend
+    ports: ['127.0.0.1:54329:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck:
+      # Over TCP: the socket answers early, while the image is still initialising.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'commend']
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *app
+    build: .
+    command: node packages/core/migrate.ts
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    <<: *app
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: node apps/worker/main.ts
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  postgres:

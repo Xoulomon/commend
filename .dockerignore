@@ -1,0 +1,11 @@
+**/node_modules
+**/build
+**/target
+**/.svelte-kit
+**/.wxt
+**/.output
+.git
+.env
+.env.*
+.stellar-keys
+.demo

@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+target/
+test_snapshots/
+.svelte-kit/
+.output/
+.wxt/
+test-results/
+playwright-report/
+
+# Secrets and generated accounts
+.env
+.env.*
+!.env.example
+.stellar-keys/
+.demo/
