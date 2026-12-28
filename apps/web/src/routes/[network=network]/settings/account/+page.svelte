@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { call } from '#lib/api.ts';
+  import { dayAndTime } from '#lib/format.ts';
   import { wallet } from '#lib/wallet.svelte.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
@@ -40,6 +41,22 @@
   <form method="POST" action={resolve('/auth/logout')} onsubmit={() => wallet.forget()}>
     <button class="button">Sign out</button>
   </form>
+</div>
+<div class="section stack">
+  <h2>Browser extension</h2>
+  {#if data.extensions.length > 0}
+    <p class="prose">
+      {data.extensions.length === 1 ? 'One connection' : `${data.extensions.length} connections`},
+      the latest until {dayAndTime(data.extensions[0]!)}. It can post tips as you, inside your
+      limits.
+    </p>
+    <form method="POST" action="?/disconnect">
+      <button class="button">Disconnect all</button>
+    </form>
+  {:else}
+    <p>No extension is connected.</p>
+    <a class="button" href={resolve('/extension')}>Get the extension</a>
+  {/if}
 </div>
 <div class="section stack">
   <h2>Delete my account</h2>

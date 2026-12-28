@@ -5,11 +5,18 @@
   "type": "module",
   "scripts": {
     "check": "wxt prepare && svelte-check --tsconfig ./tsconfig.json",
-    "build": "wxt build && wxt build --browser firefox --mv3"
+    "build": "wxt build && wxt build --browser firefox --mv3",
+    "test:chrome": "EXTENSION_APP_URL=http://localhost:4900 wxt build && node test/browsers.ts chrome",
+    "test:firefox": "EXTENSION_APP_URL=http://localhost:4901 wxt build --browser firefox --mv3 && node test/browsers.ts firefox",
+    "test:browsers": "pnpm run \"/^test:(chrome|firefox)$/\""
   },
   "devDependencies": {
     "@commend/core": "workspace:*",
+    "@fontsource-variable/sofia-sans": "6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "6.0.0",
     "@wxt-dev/module-svelte": "2.0.5",
+    "jsdom": "31.3.0",
+    "puppeteer-core": "26.3.0",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
     "typescript": "6.0.3",

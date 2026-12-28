@@ -1,0 +1,43 @@
+/* PRD section 11. The network is the court: clay for testnet, grass for mainnet. */
+:root,
+[data-court='clay'] {
+  --court: #a94727;
+  --court-deep: #6e2a16;
+  --board: #26120b;
+  --tile: #3a2015;
+  /* Clay's second cue, for people who can't tell it from grass: the marks of a drag brush. */
+  --texture: repeating-linear-gradient(
+    91deg,
+    transparent 0 5px,
+    rgb(38 18 11 / 9%) 5px 6px,
+    transparent 6px 11px,
+    rgb(255 255 255 / 4%) 11px 12px
+  );
+}
+[data-court='grass'] {
+  --court: #1f5b3a;
+  --court-deep: #123823;
+  --board: #0e1f16;
+  --tile: #1b3024;
+  --texture: none;
+}
+:root {
+  --line: #ffffff;
+  --ball: #ddf247;
+  --slip: #ffffff;
+  --ink: #16201b;
+  --ink-soft: #55605a;
+  --fault: #b3261e;
+
+  --condensed: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
+  --text: 'Sofia Sans Variable', sans-serif;
+  --mono: 'Martian Mono Variable', monospace;
+
+  --painted: 3px solid var(--line);
+  --pad: 12px;
+}
+@media (min-width: 768px) {
+  :root {
+    --pad: 32px;
+  }
+}

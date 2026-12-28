@@ -1,56 +1,9 @@
 @import '@fontsource-variable/sofia-sans/wght.css';
 @import '@fontsource-variable/sofia-sans-extra-condensed/wght.css';
 @import '@fontsource-variable/martian-mono/wght.css';
+@import './lib/ui/tokens.css';
+@import './lib/ui/controls.css';
 
-/* PRD section 11. The network is the court: clay for testnet, grass for mainnet. */
-:root,
-[data-court='clay'] {
-  --court: #a94727;
-  --court-deep: #6e2a16;
-  --board: #26120b;
-  --tile: #3a2015;
-  /* Clay's second cue, for people who can't tell it from grass: the marks of a drag brush. */
-  --texture: repeating-linear-gradient(
-    91deg,
-    transparent 0 5px,
-    rgb(38 18 11 / 9%) 5px 6px,
-    transparent 6px 11px,
-    rgb(255 255 255 / 4%) 11px 12px
-  );
-}
-[data-court='grass'] {
-  --court: #1f5b3a;
-  --court-deep: #123823;
-  --board: #0e1f16;
-  --tile: #1b3024;
-  --texture: none;
-}
-:root {
-  --line: #ffffff;
-  --ball: #ddf247;
-  --slip: #ffffff;
-  --ink: #16201b;
-  --ink-soft: #55605a;
-  --fault: #b3261e;
-
-  --condensed: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
-  --text: 'Sofia Sans Variable', sans-serif;
-  --mono: 'Martian Mono Variable', monospace;
-
-  --painted: 3px solid var(--line);
-  --pad: 12px;
-}
-@media (min-width: 768px) {
-  :root {
-    --pad: 32px;
-  }
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
 html {
   background: var(--court-deep);
   -webkit-text-size-adjust: 100%;
@@ -101,40 +54,10 @@ h2 {
 h3 {
   font-size: 20px;
 }
-a {
-  color: inherit;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-a:hover {
-  text-decoration-thickness: 3px;
-}
-code,
-.mono {
-  font: 400 14px/1.6 var(--mono);
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
 small,
 .small {
   font-size: 14px;
 }
-:focus-visible {
-  outline: 3px solid var(--focus, var(--ball));
-  outline-offset: 2px;
-}
-[hidden] {
-  display: none !important;
-}
-.unseen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* The court: painted sidelines, and lines across it instead of cards. */
 .court {
   flex: 1;
@@ -205,164 +128,6 @@ small,
 }
 .prose {
   max-width: 40em;
-}
-
-/* Buttons: primary, plain and danger. They take their colours from the surface they are on. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 8px 20px;
-  border: 2px solid var(--edge, var(--line));
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: 600 16px/1.2 var(--text);
-  text-decoration: none;
-  cursor: pointer;
-}
-.button:hover {
-  background: var(--edge, var(--line));
-  color: var(--on-edge, var(--court-deep));
-}
-.button:active {
-  translate: 0 2px;
-}
-.button.primary {
-  border-color: var(--ball);
-  background: var(--ball);
-  color: var(--ink);
-}
-.button.primary:hover {
-  border-color: var(--ink);
-}
-.on-slip .button.primary {
-  border-color: var(--ink);
-}
-.button.danger {
-  border-color: var(--fault);
-  background: #fff;
-  color: var(--fault);
-}
-.button.danger:hover {
-  background: var(--fault);
-  color: #fff;
-}
-.button:disabled {
-  border-style: dashed;
-  border-color: var(--edge, var(--line));
-  background: transparent;
-  color: inherit;
-  opacity: 0.65;
-  cursor: not-allowed;
-  translate: none;
-}
-/* Busy keeps its colour, and says what it is doing in words. */
-.button[aria-busy='true'] {
-  opacity: 1;
-  border-style: solid;
-  cursor: progress;
-}
-.button[aria-busy='true']::before {
-  content: '';
-  width: 10px;
-  height: 18px;
-  margin-right: 10px;
-  border-block: 8px solid currentcolor;
-  animation: busy 640ms steps(2) infinite;
-}
-@keyframes busy {
-  to {
-    border-block-color: transparent;
-  }
-}
-.link {
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.link:hover {
-  text-decoration-thickness: 3px;
-}
-
-/* Colours change with the surface: text on the court is white, on a slip it is ink. */
-.on-slip {
-  --edge: var(--ink);
-  --on-edge: #fff;
-  --focus: var(--ink);
-  color: var(--ink);
-}
-
-/* Fields */
-.field {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-width: 0;
-}
-.field label,
-.label {
-  font-weight: 600;
-}
-.field input:where(:not([type='checkbox'])),
-.field select,
-.field textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 2px solid var(--edge, #fff);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--ink);
-  font: 400 16px/1.4 var(--text);
-}
-.field select {
-  appearance: none;
-  padding-right: 34px;
-  background: #fff
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2316201b' stroke-width='2'/%3E%3C/svg%3E")
-    no-repeat right 12px center;
-}
-.field input.figure {
-  font: 700 28px/1.1 var(--condensed);
-  text-align: right;
-}
-.field input::placeholder,
-.field textarea::placeholder {
-  color: var(--ink-soft);
-  opacity: 1;
-}
-.field input:where(:not([type='checkbox'])):hover,
-.field select:hover,
-.field textarea:hover {
-  border-color: var(--ink);
-}
-.field :disabled {
-  border-style: dashed;
-  background-color: transparent;
-  color: inherit;
-}
-.field [aria-invalid='true'] {
-  border-color: var(--fault);
-  box-shadow: inset 0 0 0 2px var(--fault);
-}
-/* Red can't be read on clay, so an error always brings its own paper. */
-.fault {
-  padding: 8px 12px;
-  background: #fff;
-  color: var(--fault);
-  font-weight: 600;
-}
-.on-slip .fault {
-  padding: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
