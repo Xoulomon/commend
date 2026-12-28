@@ -4,7 +4,7 @@
     "priority": "P0",
     "phase": 0,
     "status": "passing",
-    "evidence": "Clean git clone: pnpm install, check, test (17 tests) and build pass through scripts/ci.sh"
+    "evidence": "Clean git clone: pnpm install, check, test (350 tests) and build pass through scripts/ci.sh"
   },
   {
     "id": "OPS-2",
@@ -151,7 +151,7 @@
     "priority": "P0",
     "phase": 2,
     "status": "passing",
-    "evidence": "Tests: verifier.test.ts and commands.test.ts. octokit.ts was read against public GitHub threads by hand; with a real GitHub App only in phase 3"
+    "evidence": "Tests: verifier.test.ts and commands.test.ts. octokit.ts was read against public GitHub threads by hand; not yet with a real GitHub App"
   },
   {
     "id": "CORE-4",
@@ -200,7 +200,7 @@
     "priority": "P0",
     "phase": 2,
     "status": "passing",
-    "evidence": "docker compose up from empty volumes: ready in 74 s with a new contract and four tips, hashes in docs/PROOF.md. Not yet tried on another machine"
+    "evidence": "docker compose up from empty volumes: ready in 74 s with a new contract and four tips, hashes in docs/PROOF.md. Also from an empty Docker daemon with no cached images (phase 9). Not yet tried on another machine"
   },
   {
     "id": "GH-1",
@@ -354,7 +354,7 @@
     "priority": "P0",
     "phase": 4,
     "status": "passing",
-    "evidence": "docs/screens, each scanned for accessibility by the browser tests. States of later phases (leaderboard, QR, extension) aren't included"
+    "evidence": "docs/screens, each scanned for accessibility by the browser tests, including the leaderboard, QR and extension states"
   },
   {
     "id": "DEMO-2",
@@ -389,7 +389,7 @@
     "priority": "P0",
     "phase": 5,
     "status": "passing",
-    "evidence": "qr.spec.ts 'a hidden QR tip from someone signed in shows no account anywhere' searches every table, the page, its data, the API, the live stream and the home page; jobs.test.ts 'a failed query is logged without its parameters'. The leaderboard doesn't exist until phase 6"
+    "evidence": "qr.spec.ts 'a hidden QR tip from someone signed in shows no account anywhere' searches every table, the page, its data, the API, the live stream and the home page; jobs.test.ts 'a failed query is logged without its parameters', and 8 boards and pages"
   },
   {
     "id": "QR-5",
@@ -522,14 +522,14 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": ""
+    "evidence": "The page exists: docs/screens/clay-extension-1280.png. No download until the first release, and nobody new to it has followed it yet"
   },
   {
     "id": "EXT-10",
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Workflow and scripts/release-extension.sh are written. Needs a public repository and a live site"
   },
   {
     "id": "EXT-11",
@@ -570,35 +570,35 @@
     "id": "REL-1",
     "priority": "P0",
     "phase": 9,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "docs/PROOF.md, 'Phase 9: a clean clone': empty Docker daemon, README only, 207 s from git clone to a paid tip, 2bc1fa90ea. The clone was local, because the repository isn't public yet"
   },
   {
     "id": "REL-2",
     "priority": "P0",
     "phase": 9,
-    "status": "todo",
-    "evidence": ""
+    "status": "passing",
+    "evidence": "docs/SECURITY.md, compared with PRD section 12 line by line: trust, mainnet limits, what is simulated. The site shows it at /security"
   },
   {
     "id": "REL-3",
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Steps in deploy/README.md. Not deployed: needs a hosting account and a yes"
   },
   {
     "id": "REL-4",
     "priority": "P0",
     "phase": 9,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Reviewed on 28 December: every evidence reference resolves, 83 of 83 hashes found on testnet, all suites run again, design review in docs/screens/README.md. Stays open until every P0 has evidence"
   },
   {
     "id": "REL-5",
     "priority": "P0",
     "phase": 9,
     "status": "todo",
-    "evidence": ""
+    "evidence": "docs/SUBMISSION.md is written, testnet only. Its links to github.com/Xoulomon/commend work once the repository is public"
   }
 ]

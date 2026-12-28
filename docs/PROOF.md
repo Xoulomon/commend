@@ -305,3 +305,20 @@ The same script deployed it to testnet again, as
 worker does on one, and compares every row of the other. It runs in both directions. Further tests: a signature for testnet is
 refused on mainnet, each network signs with its own operator, and a sponsorship on one leaves the other unused.
 `pnpm --filter web test:e2e` pictured the grass court on every screen where money moves (`docs/screens/grass-*`).
+
+## Phase 9: a clean clone, 28 December 2026
+
+An empty folder in an empty Docker daemon: no cached images, no `.env`. Only the commands under "How to run" in the README were
+used. The clone came from the local repository, because nothing was public yet.
+
+| Seconds | What happened                                                                                                                      |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 0       | `git clone`, then `docker compose up --build`                                                                                      |
+| 144     | The image is built and the site answers                                                                                            |
+| 188     | The demo's contract is deployed and its sample tips are paid or held                                                               |
+| 188     | `/tip @tunde 5 XLM for a clean clone` posted on the practice thread                                                                |
+| 207     | Paid: [`2bc1fa90ea…`](https://stellar.expert/explorer/testnet/tx/2bc1fa90ea161f107d44a66d4d19f38f972dd08f9b7146553739500fcc8a81ce) |
+
+The demo deployed [`CDCGPEZZ…7ZZ4I`](https://stellar.expert/explorer/testnet/contract/CDCGPEZZTBVNA6VBLSFJOBYRS3K2QKPHQVXXYFJRTDPA7QX7MHN7ZZ4I) for itself.
+
+On the same day the whole Git history was searched for Stellar seeds, private keys, GitHub tokens and every secret in the local `.env`. None were found.
