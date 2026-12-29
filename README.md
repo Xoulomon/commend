@@ -8,6 +8,8 @@ wallet yet, the contract holds the tip for her GitHub account until she adds one
 
 ![The leaderboard and the latest tips, on testnet](docs/screens/clay-home-1280.png)
 
+**Live on Stellar testnet:** <https://web-production-bac01006.up.railway.app>
+
 ## How to run
 
 You need Docker and an internet connection. No accounts, keys or `.env` file. Ports 3000 and 54329 must be free.
@@ -46,7 +48,7 @@ Not finished:
 - **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
 - **Team tips are unproven on real GitHub.** Tips to one person were held, claimed and paid straight away on a public pull
   request, on testnet. A team of two or more has only been paid in the simulated thread.
-- **There is no public site**, and so no published extension either.
+- **The browser extension is not released.** It is built and tested, but not yet published for the live site.
 - **Real wallets are barely tested.** One was linked on the site and received a claim. Opening a Tab and paying a QR tip
   were only done with test signers and SDK keys.
 - The contract is **unaudited**.
