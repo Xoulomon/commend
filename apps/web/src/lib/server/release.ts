@@ -1,7 +1,6 @@
 import { REPOSITORY } from '@commend/core/app';
 import { EXTENSION_VERSION } from '@commend/core/extension';
 import { logError } from './api.ts';
-import { app } from './app.ts';
 
 export interface ReleaseFile {
   name: string;
@@ -29,16 +28,14 @@ export async function findRelease(): Promise<Answer> {
   let release: Release | null = null;
   let isUnknown = false;
   try {
-    // Unnamed callers share 60 questions an hour with everyone at the same address, which on a host
-    // can be many. Naming our App gives us our own allowance.
-    const { github } = app().config;
-    const login = Buffer.from(`${github?.clientId}:${github?.clientSecret}`).toString('base64');
+    // Asked without a name, because GitHub refuses a GitHub App's client ID and secret here. Unnamed
+    // callers get 60 questions an hour per address, and this asks six.
     const answer = await fetch(
       `https://api.github.com/repos/${REPOSITORY}/releases/tags/extension-v${EXTENSION_VERSION}`,
       {
         headers: {
-          ...{ accept: 'application/vnd.github+json', 'user-agent': 'commend' },
-          ...(github?.clientId && { authorization: `Basic ${login}` }),
+          accept: 'application/vnd.github+json',
+          'user-agent': 'commend',
         },
         signal: AbortSignal.timeout(5000),
       },
@@ -47,7 +44,9 @@ export async function findRelease(): Promise<Answer> {
     else if (answer.status !== 404) throw new Error(`GitHub answered ${answer.status}`);
   } catch (error) {
     logError('Extension release', error);
-    isUnknown = true;
+    // A published file stays published, so the last answer still holds.
+    release = kept?.release ?? null;
+    isUnknown = release === null;
   }
   kept = { release, isUnknown, until: Date.now() + MINUTES * 60_000 };
   return kept;
