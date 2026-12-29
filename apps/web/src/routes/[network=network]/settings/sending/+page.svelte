@@ -35,7 +35,8 @@
     <p>
       The contract enforces these limits, not this website. <a
         href={resolve('/security')}
-        data-sveltekit-reload
+        target="_blank"
+        rel="noopener"
       >
         What you are trusting
       </a>

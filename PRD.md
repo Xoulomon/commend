@@ -777,8 +777,9 @@ Write plainly. Buttons say what happens. Tennis shapes the look, not the words: 
 
 - **Top strip:** name, board, "Tip someone", Settings or "Sign in with GitHub", and the network switch.
 - **Network switch:** two labelled positions, **Testnet: play money** and **Mainnet: real money**. Switching to mainnet for the first time asks: "Tips on mainnet use real money. Switch to mainnet?"
-- If mainnet isn't configured, its side is disabled with "Mainnet isn't set up on this server".
+- If mainnet isn't configured, its side is disabled and says "Mainnet: not available yet".
 - The current network's name also appears on every amount entry, confirmation and receipt.
+- **New tabs:** a link inside a page that starts a task ("Tip someone", "Add a wallet to claim it") or leaves the site opens a new tab. The top strip, settings tabs, board filters, tips and sign-in stay in the same tab. GitHub decides how links in its comments open.
 
 ### Home: the scoreboard (`/[network]`)
 
@@ -893,6 +894,8 @@ If it isn't found: "We can't find the extension. Install it, then check again."
 ### Install the extension (`/extension`)
 
 Two sets of numbered steps with a download button each. Chrome, Brave and Edge: download, unzip, open the extensions page, turn on Developer mode, press "Load unpacked", choose the folder. Firefox: open `about:debugging#/runtime/this-firefox`, press "Load Temporary Add-on", choose the zip. Say that Firefox removes it on restart, that Chrome needs the folder kept, and show the file checksums.
+
+Until a release is published, the page says "The extension isn't available yet." and leaves the steps out, and the account page says the same.
 
 ### Settings: Repositories and Account
 

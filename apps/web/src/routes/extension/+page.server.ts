@@ -1,3 +1,6 @@
 import { findRelease } from '#lib/server/release.ts';
 
-export const load = async () => ({ release: await findRelease() });
+export async function load() {
+  const { release, isUnknown } = await findRelease();
+  return { release, isUnknown };
+}

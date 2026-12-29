@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { ask, newPayer, payLink } from './phone.ts';
 import { shoot } from './shoot.ts';
-import { signIn, visit } from './wallet.ts';
+import { newTab, signIn, visit } from './wallet.ts';
 
 const board = (page: Page) => page.getByRole('region', { name: 'Board' });
 const line = (page: Page, name: string) =>
@@ -115,14 +115,14 @@ test('repository and person pages', async ({ page }) => {
       '[![Tips on Commend](http://localhost:3100/badge/testnet/mina/centre-court.svg)](http://localhost:3100/testnet/r/mina/centre-court)',
     );
   await shoot(page, 'clay-repository');
-  await page.getByRole('link', { name: 'Tip someone here' }).click();
-  await expect(page.getByRole('radio', { name: /tunde/ })).toBeVisible();
+  const tipHere = await newTab(page, 'Tip someone here');
+  await expect(tipHere.getByRole('radio', { name: /tunde/ })).toBeVisible();
 
   await visit(page, '/testnet/u/Tunde');
   await expect(page.getByRole('region', { name: 'Received, all time' })).toBeVisible();
   await shoot(page, 'clay-person');
-  await page.getByRole('link', { name: 'Tip @tunde' }).click();
-  await expect(page.getByRole('radio', { name: /tunde/ })).toBeChecked();
+  const tipTunde = await newTab(page, 'Tip @tunde');
+  await expect(tipTunde.getByRole('radio', { name: /tunde/ })).toBeChecked();
 });
 
 test('a tip without a price is explained, and still counts', async ({ page }) => {

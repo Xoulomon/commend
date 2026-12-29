@@ -11,7 +11,15 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { eq } from 'drizzle-orm';
 import { openTestnet } from '../../worker/testnet.ts';
 import { shoot } from './shoot.ts';
-import { connect, installWallet, sampleKey, signIn, visit, type TestWallet } from './wallet.ts';
+import {
+  connect,
+  installWallet,
+  newTab,
+  sampleKey,
+  signIn,
+  visit,
+  type TestWallet,
+} from './wallet.ts';
 
 /** Real people read these: every hash can be looked up on testnet. */
 function logHashes(page: Page, who: string) {
@@ -107,10 +115,11 @@ test('A: Sam opens a Tab with one signature, then tips from a comment', async ({
   await expect(page.locator('.comment').filter({ hasText: 'careful review' })).toContainText(
     'Sent',
   );
-  await line.getByRole('link', { name: 'Receipt' }).click();
-  await expect(page.getByRole('main')).toContainText('Checked against the contract just now');
-  await expect(page.getByRole('main')).toContainText('@sam');
-  await expect(page.getByRole('link', { name: 'See it on Stellar' })).toBeVisible();
+  const receipt = await newTab(page, 'Receipt', line);
+  await expect(receipt.getByRole('main')).toContainText('Checked against the contract just now');
+  await expect(receipt.getByRole('main')).toContainText('@sam');
+  await expect(receipt.getByRole('link', { name: 'See it on Stellar' })).toBeVisible();
+  await receipt.close();
 
   await test.step('Sam tips once more, straight from the wallet and without a name', async () => {
     step('tip from the wallet');
@@ -197,6 +206,12 @@ test('B: Kofi claims into an account that did not exist', async ({ page }) => {
   await page.locator('.tips li').first().getByRole('link').click();
   await expect(page.getByRole('main')).toContainText('Waiting for you.');
   await shoot(page, 'clay-receipt-waiting');
+  const adding = await newTab(page, 'Add a wallet to claim it');
+  await expect(adding.getByRole('main')).toContainText('3 tips are waiting for you.');
+  await adding.close();
+  const receipt = await page.context().newPage();
+  await visit(receipt, page.url());
+  await expect(receipt.getByRole('main')).toContainText('Waiting for you.');
   await visit(page, '/testnet/settings/receiving');
   await connect(page);
   step('set up and link the wallet');
@@ -214,6 +229,10 @@ test('B: Kofi claims into an account that did not exist', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText('Nothing is waiting');
   await expect(page.getByRole('main')).toContainText(kofi.publicKey());
   await shoot(page, 'clay-receiving-linked-and-paid');
+  // A headless browser calls every tab visible, so the return to this one is announced by hand.
+  await receipt.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(receipt.getByRole('main')).not.toContainText('Waiting for you.');
+  await receipt.close();
 
   await visit(page, '/testnet');
   const slip = page.locator('.latest li').filter({ hasText: 'to @kofi' }).first();

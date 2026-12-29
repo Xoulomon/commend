@@ -340,4 +340,9 @@ The server ran the build of 28 December, 16:52 UTC+1, from this machine through 
 The last three were posted at the same moment. The thread has [one bot comment](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8159132999) with four lines. The contract shows three
 held tips and 30 XLM left in the Tab.
 
-Not shown yet: a tip paid straight away, a claim, a team of two or more, and a refusal for someone who didn't contribute.
+On 29 December @Lex-Studios signed in with GitHub on the site, and a new wallet was set up, linked and paid. The operator created the account
+[`9474923a6f…`](https://stellar.expert/explorer/testnet/tx/9474923a6f1b826dde77cd227f7adaa42c92a3a2dbda160c0b6d0aebab1938e3), the wallet was linked [`3e3d2bc8a7…`](https://stellar.expert/explorer/testnet/tx/3e3d2bc8a77a20c188fc7b4468fec2204fc54149cf016020d4c453fc077cde77),
+and one transaction claimed all three tips, 10 XLM: [`e9ac50f130…`](https://stellar.expert/explorer/testnet/tx/e9ac50f130baa4ea098b8b8d205bb79572d6fdc3cc33fcfc842d23cf3e451eaf). The wallet then agreed to hold USDC and EURC.
+The bot's comment changed to "Paid" by itself.
+
+Not shown yet: a tip paid straight away, a team of two or more, and a refusal for someone who didn't contribute.

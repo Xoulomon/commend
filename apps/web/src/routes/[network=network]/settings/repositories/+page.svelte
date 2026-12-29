@@ -32,7 +32,9 @@
     </p>
   {/if}
   {#if data.install && !data.problem}
-    <a class="button" href={data.install}>Add Commend to a repository</a>
+    <a class="button" href={data.install} target="_blank" rel="noopener">
+      Add Commend to a repository
+    </a>
     <!-- eslint-enable svelte/no-navigation-without-resolve -->
   {/if}
 </div>

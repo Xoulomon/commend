@@ -90,7 +90,7 @@
           {#each pieces as { text, href, isCode }, at (at)}
             {#if href}
               <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the bot's links -->
-              <a {href}>{text}</a>
+              <a {href} target="_blank" rel="noopener">{text}</a>
             {:else if isCode}<code>{text}</code>{:else}{text}{/if}
           {/each}
         </li>
@@ -100,8 +100,13 @@
     </ol>
     <p>
       Mina's limits decide what gets through.
-      <a href={resolve('/[network=network]/settings/sending', { network })}>Change them</a> as Mina, then
-      try a bigger tip.
+      <a
+        href={resolve('/[network=network]/settings/sending', { network })}
+        target="_blank"
+        rel="noopener"
+      >
+        Change them
+      </a> as Mina, then try a bigger tip.
     </p>
   </section>
 

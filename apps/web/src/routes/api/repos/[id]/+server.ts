@@ -11,7 +11,7 @@ export const PATCH: RequestHandler = ({ params, request, locals }) =>
     const body = await readBody(request);
     const network = oneOf(body.network, ['testnet', 'mainnet'], 'The network');
     const settings = config.networks[network];
-    if (!settings) return refuse(409, 'NetworkOff', "Mainnet isn't set up on this server.");
+    if (!settings) return refuse(409, 'NetworkOff', "Mainnet isn't available yet.");
     const codes = settings.currencies.map(({ code }) => code);
     const defaultCurrency = oneOf(body.currency, codes, 'The currency');
     const repo = (await listAdminRepos(locals.user))?.find(({ id }) => id === params.id);

@@ -214,7 +214,7 @@
     "priority": "P0",
     "phase": 3,
     "status": "todo",
-    "evidence": "docs/PROOF.md, 'Real GitHub': real comments moved 10 XLM from the tipper's wallet into the contract, held for the receiver, e924c7600f. Stays open until one is paid to a linked wallet"
+    "evidence": "docs/PROOF.md, 'Real GitHub': real comments moved 10 XLM into the contract, and the receiver claimed it, e9ac50f130. Stays open until one is paid straight to a linked wallet"
   },
   {
     "id": "GH-3",
@@ -262,15 +262,15 @@
     "id": "WEB-1",
     "priority": "P0",
     "phase": 4,
-    "status": "todo",
-    "evidence": "Sign-out and sessions work with the demo's sample people (journeys.spec.ts A; account.test.ts). GitHub's own sign-in is written but unproven: it needs the GitHub App"
+    "status": "passing",
+    "evidence": "docs/PROOF.md, 'Real GitHub': @Lex-Studios signed in with GitHub and linked a wallet as that account, 3e3d2bc8a7. Reload and sign-out: journeys.spec.ts A and account.test.ts, with the demo's people"
   },
   {
     "id": "WEB-2",
     "priority": "P0",
     "phase": 4,
     "status": "todo",
-    "evidence": "Works against a test signer that speaks Varial's (formerly Freighter's) protocol. Unproven with a real browser wallet and a phone wallet"
+    "evidence": "docs/PROOF.md, 'Real GitHub': a wallet connected on the site signed a link, 3e3d2bc8a7. Which wallet it was isn't recorded, and no phone wallet has been tried"
   },
   {
     "id": "WEB-3",
@@ -522,7 +522,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": "The page exists: docs/screens/clay-extension-1280.png. No download until the first release, and nobody new to it has followed it yet"
+    "evidence": "docs/screens/clay-extension-1280.png shows the steps. Until the first release the page says the extension isn't available yet. Nobody new to it has followed it"
   },
   {
     "id": "EXT-10",

@@ -44,11 +44,11 @@ practice thread, team splits, held tips and claims, automatic refunds, tips by Q
 Not finished:
 
 - **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
-- **Real GitHub is only partly proven.** `/tip` comments on a public pull request moved testnet money into the contract, where it
-  is held. Nobody has claimed a tip there yet, or been paid straight away.
+- **Real GitHub is only partly proven.** `/tip` comments on a public pull request moved testnet money into the contract, and
+  the receiver signed in and claimed it. A tip paid straight away and a team of two or more are still to be shown there.
 - **There is no public site**, and so no published extension either.
-- **No real wallet app has signed or paid.** Browser tests use a test signer that speaks a real wallet's protocol, and QR
-  tips were paid with SDK keys.
+- **Real wallets are barely tested.** One was linked on the site and received a claim. Opening a Tab and paying a QR tip
+  were only done with test signers and SDK keys.
 - The contract is **unaudited**.
 
 [requirements.json](requirements.json) lists every requirement with its status and evidence.

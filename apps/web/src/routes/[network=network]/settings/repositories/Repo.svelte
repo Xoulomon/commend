@@ -64,7 +64,7 @@
       <select id="{id}-network" bind:value={network}>
         <option value="testnet">Testnet: play money</option>
         <option value="mainnet" disabled={!networks.mainnet}>
-          Mainnet: real money{networks.mainnet ? '' : ' (not set up on this server)'}
+          Mainnet: real money{networks.mainnet ? '' : ' (not available yet)'}
         </option>
       </select>
     </div>

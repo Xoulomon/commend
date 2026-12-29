@@ -16,13 +16,18 @@ export interface Release {
 }
 
 const MINUTES = 10;
-let kept: { release: Release | null; until: number } | undefined;
+interface Answer {
+  /** Null when nothing is published, or when GitHub didn't say. */
+  release: Release | null;
+  isUnknown: boolean;
+}
+let kept: (Answer & { until: number }) | undefined;
 
-/** The published files, straight from GitHub, so this page can't name one that isn't there. Null when
- * there is no release or GitHub doesn't answer. */
-export async function findRelease(): Promise<Release | null> {
-  if (kept && kept.until > Date.now()) return kept.release;
+/** The published files, straight from GitHub, so this page can't name one that isn't there. */
+export async function findRelease(): Promise<Answer> {
+  if (kept && kept.until > Date.now()) return kept;
   let release: Release | null = null;
+  let isUnknown = false;
   try {
     // Unnamed callers share 60 questions an hour with everyone at the same address, which on a host
     // can be many. Naming our App gives us our own allowance.
@@ -42,9 +47,10 @@ export async function findRelease(): Promise<Release | null> {
     else if (answer.status !== 404) throw new Error(`GitHub answered ${answer.status}`);
   } catch (error) {
     logError('Extension release', error);
+    isUnknown = true;
   }
-  kept = { release, until: Date.now() + MINUTES * 60_000 };
-  return release;
+  kept = { release, isUnknown, until: Date.now() + MINUTES * 60_000 };
+  return kept;
 }
 
 interface GitHubRelease {

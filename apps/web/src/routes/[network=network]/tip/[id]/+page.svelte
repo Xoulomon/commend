@@ -49,8 +49,14 @@
       problem = (error as Error).message;
     }
   }
+
+  /** Adding a wallet happens in another tab, and it can claim this tip. */
+  function refresh() {
+    if (!document.hidden && tip.state === 'held') void invalidateAll();
+  }
 </script>
 
+<svelte:document onvisibilitychange={refresh} />
 <svelte:head>
   <title>{tip.amount} {tip.currency} to @{tip.to}</title>
 </svelte:head>
@@ -87,12 +93,16 @@
               <dt>Thread</dt>
               <dd>
                 {#if data.isDemo}
-                  <a href={resolve('/[network=network]/practice', { network })}>
+                  <a
+                    href={resolve('/[network=network]/practice', { network })}
+                    target="_blank"
+                    rel="noopener"
+                  >
                     {tip.thread.label}
                   </a>
                 {:else}
                   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- on GitHub -->
-                  <a href={tip.thread.url}>{tip.thread.label}</a>
+                  <a href={tip.thread.url} target="_blank" rel="noopener">{tip.thread.label}</a>
                 {/if}
               </dd>
             </div>
@@ -135,6 +145,8 @@
               <a
                 class="button primary"
                 href={resolve('/[network=network]/settings/receiving', { network })}
+                target="_blank"
+                rel="noopener"
               >
                 Add a wallet to claim it
               </a>

@@ -98,7 +98,14 @@
       <button class="button" type="button" onclick={() => invalidate(TIPS)}>Try again</button>
     {:else if tips.length === 0}
       <p>No tips here yet. Send the first one.</p>
-      <a class="button" href={resolve('/[network=network]/tip', { network })}>Tip someone</a>
+      <a
+        class="button"
+        href={resolve('/[network=network]/tip', { network })}
+        target="_blank"
+        rel="noopener"
+      >
+        Tip someone
+      </a>
     {:else}
       <Slips {tips} {network} />
     {/if}
@@ -147,9 +154,16 @@
     </ol>
     {#if data.install}
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- on GitHub -->
-      <a class="button primary" href={data.install}>Add {APP_NAME} to a repository</a>
+      <a class="button primary" href={data.install} target="_blank" rel="noopener">
+        Add {APP_NAME} to a repository
+      </a>
     {:else if data.isDemo}
-      <a class="button primary" href={resolve('/[network=network]/practice', { network })}>
+      <a
+        class="button primary"
+        href={resolve('/[network=network]/practice', { network })}
+        target="_blank"
+        rel="noopener"
+      >
         Try it on the practice thread
       </a>
     {/if}

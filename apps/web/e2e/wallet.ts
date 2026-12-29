@@ -3,7 +3,7 @@
 import { readDemo } from '@commend/core/demo';
 import { loadNetworks } from '@commend/core/networks';
 import { hash, Keypair, TransactionBuilder } from '@stellar/stellar-sdk';
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 const { passphrase } = loadNetworks({}).testnet;
 export const sampleKey = (login: string) =>
@@ -82,6 +82,17 @@ export async function installWallet(page: Page, key: Keypair): Promise<TestWalle
 
 /** Loads a page and waits for its code, because a click before that does nothing. */
 export const visit = (page: Page, path: string) => page.goto(path, { waitUntil: 'networkidle' });
+
+/** Follows a link that must leave this page open, and returns the new tab. */
+export async function newTab(page: Page, name: string, within: Page | Locator = page) {
+  const before = page.url();
+  const opened = page.waitForEvent('popup');
+  await within.getByRole('link', { name, exact: true }).click();
+  const tab = await opened;
+  await tab.waitForLoadState('networkidle');
+  expect(page.url()).toBe(before);
+  return tab;
+}
 
 export async function signIn(page: Page, login: string, to: string) {
   await page.goto(`/auth/demo?to=${encodeURIComponent(to)}`);

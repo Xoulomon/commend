@@ -44,15 +44,8 @@
       <b>Mainnet:</b> real money
     </a>
   {:else}
-    <span
-      class="off"
-      data-court="grass"
-      role="link"
-      aria-disabled="true"
-      title="Mainnet isn't set up on this server"
-    >
-      <b>Mainnet:</b> real money
-      <span class="unseen">Mainnet isn't set up on this server</span>
+    <span class="off" data-court="grass" role="link" aria-disabled="true">
+      <b>Mainnet:</b> not available yet
     </span>
   {/if}
 </nav>

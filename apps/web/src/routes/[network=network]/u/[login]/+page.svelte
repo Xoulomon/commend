@@ -36,8 +36,10 @@
   {/if}
   <div class="row">
     <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved above; GitHub -->
-    <a class="button primary" href={tip}>Tip @{login}</a>
-    <a class="button" href="https://github.com/{login}">See them on GitHub</a>
+    <a class="button primary" href={tip} target="_blank" rel="noopener">Tip @{login}</a>
+    <a class="button" href="https://github.com/{login}" target="_blank" rel="noopener">
+      See them on GitHub
+    </a>
     <!-- eslint-enable svelte/no-navigation-without-resolve -->
   </div>
 </div>

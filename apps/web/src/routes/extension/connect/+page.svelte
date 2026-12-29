@@ -77,7 +77,9 @@
     {:else if step === 'missing'}
       <Status>We can't find the extension. Install it, then check again.</Status>
       <div class="row">
-        <a class="button primary" href={resolve('/extension')}>Install it</a>
+        <a class="button primary" href={resolve('/extension')} target="_blank" rel="noopener">
+          Install it
+        </a>
         <button class="button" type="button" onclick={() => location.reload()}>Check again</button>
       </div>
     {:else}

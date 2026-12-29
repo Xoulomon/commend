@@ -191,7 +191,14 @@
             : `No tips in the last ${PERIODS[choice.period]}. Try a longer period, or send the first one.`}
         </p>
         <div class="row">
-          <a class="button" href={resolve('/[network=network]/tip', { network })}>Tip someone</a>
+          <a
+            class="button"
+            href={resolve('/[network=network]/tip', { network })}
+            target="_blank"
+            rel="noopener"
+          >
+            Tip someone
+          </a>
           {#if choice.period !== 'all'}
             <a class="button" href={to({ period: 'all' })} data-sveltekit-reset="false">
               Show all time

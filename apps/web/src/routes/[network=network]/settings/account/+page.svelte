@@ -53,9 +53,13 @@
     <form method="POST" action="?/disconnect">
       <button class="button">Disconnect all</button>
     </form>
+  {:else if !data.hasDownload}
+    <p>The browser extension isn't available yet.</p>
   {:else}
     <p>No extension is connected.</p>
-    <a class="button" href={resolve('/extension')}>Get the extension</a>
+    <a class="button" href={resolve('/extension')} target="_blank" rel="noopener">
+      Get the extension
+    </a>
   {/if}
 </div>
 <div class="section stack">

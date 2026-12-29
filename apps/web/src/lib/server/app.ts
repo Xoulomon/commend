@@ -39,7 +39,7 @@ export function open(network: NetworkName): Open {
   const running = app();
   const chain = running.chains.find((each) => each.network.name === network);
   if (chain) return { ...running, chain };
-  if (network === 'mainnet') error(404, "Mainnet isn't set up on this server.");
+  if (network === 'mainnet') error(404, "Mainnet isn't available yet.");
   const setup = running.config.demo ? readDemo(process.env)?.setup : null;
   error(
     503,

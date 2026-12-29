@@ -75,10 +75,11 @@ A worker was killed at each step of a payment and restarted. Each tip was paid e
 ## What isn't finished
 
 - Nothing is on mainnet. The contract and a deploy script are ready, and the site shows mainnet as switched off.
-- Real GitHub is only partly proven. `/tip` comments on a public pull request moved testnet money into the contract, where it
-  is held. Nobody has claimed a tip there yet, or been paid straight away.
+- Real GitHub is only partly proven. `/tip` comments on a public pull request moved testnet money into the contract, and
+  the receiver signed in and claimed it. A tip paid straight away and a team of two or more are still to be shown there.
 - There is no public site, so the browser extension is built and tested but not released.
-- No real wallet app has signed or paid yet. The tests use a test signer and SDK keys.
+- Real wallets are barely tested. One was linked on the site and received a claim. Opening a Tab and paying a QR tip were
+  only done with test signers and SDK keys.
 - The contract is unaudited.
 
 ## Links
