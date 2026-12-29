@@ -345,4 +345,7 @@ On 29 December @Lex-Studios signed in with GitHub on the site, and a new wallet 
 and one transaction claimed all three tips, 10 XLM: [`e9ac50f130…`](https://stellar.expert/explorer/testnet/tx/e9ac50f130baa4ea098b8b8d205bb79572d6fdc3cc33fcfc842d23cf3e451eaf). The wallet then agreed to hold USDC and EURC.
 The bot's comment changed to "Paid" by itself.
 
-Not shown yet: a tip paid straight away, a team of two or more, and a refusal for someone who didn't contribute.
+Then [`/tip @Lex-Studios 1 XLM for claiming first`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8181837001) was paid
+straight to that wallet, on the ledger 14 seconds after the comment: [`b027f73e1c…`](https://stellar.expert/explorer/testnet/tx/b027f73e1c8d281ca5fd9a1079ddf84f9bb7185aabac48f025ded87356146fef).
+
+Not shown yet: a team of two or more, and a refusal for someone who didn't contribute.

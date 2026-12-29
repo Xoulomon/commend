@@ -213,8 +213,8 @@
     "id": "GH-2",
     "priority": "P0",
     "phase": 3,
-    "status": "todo",
-    "evidence": "docs/PROOF.md, 'Real GitHub': real comments moved 10 XLM into the contract, and the receiver claimed it, e9ac50f130. Stays open until one is paid straight to a linked wallet"
+    "status": "passing",
+    "evidence": "docs/PROOF.md, 'Real GitHub': a real comment paid 1 XLM to a linked wallet on testnet, b027f73e1c. Earlier ones were held and then claimed, e9ac50f130"
   },
   {
     "id": "GH-3",

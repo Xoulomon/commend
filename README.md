@@ -44,8 +44,8 @@ practice thread, team splits, held tips and claims, automatic refunds, tips by Q
 Not finished:
 
 - **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
-- **Real GitHub is only partly proven.** `/tip` comments on a public pull request moved testnet money into the contract, and
-  the receiver signed in and claimed it. A tip paid straight away and a team of two or more are still to be shown there.
+- **Team tips are unproven on real GitHub.** Tips to one person were held, claimed and paid straight away on a public pull
+  request, on testnet. A team of two or more has only been paid in the simulated thread.
 - **There is no public site**, and so no published extension either.
 - **Real wallets are barely tested.** One was linked on the site and received a claim. Opening a Tab and paying a QR tip
   were only done with test signers and SDK keys.
