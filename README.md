@@ -155,6 +155,9 @@ node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back
 node --env-file=.env apps/worker/trustlines.ts testnet   # what the deposit account still needs for QR tips
 ```
 
+The browser tests save their pictures in `docs/screens`. Those named `grass-*` show the mainnet look on a test server; nothing is
+on mainnet.
+
 To run the parts by hand, copy `.env.example` to `.env`, then:
 
 ```sh

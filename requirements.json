@@ -592,13 +592,13 @@
     "priority": "P0",
     "phase": 9,
     "status": "todo",
-    "evidence": "Reviewed on 28 December: every evidence reference resolves, 83 of 83 hashes found on testnet, all suites run again, design review in docs/screens/README.md. Stays open until every P0 has evidence"
+    "evidence": "Reviewed on 28 December: every evidence reference resolves, 83 of 83 hashes found on testnet, all suites run again, design review done. Stays open until every P0 has evidence"
   },
   {
     "id": "REL-5",
     "priority": "P0",
     "phase": 9,
     "status": "todo",
-    "evidence": "docs/SUBMISSION.md is written, testnet only. github.com/Xoulomon/commend is public; not submitted yet"
+    "evidence": "The text is written, testnet only, and kept outside the repository. github.com/Xoulomon/commend is public; not submitted yet"
   }
 ]
