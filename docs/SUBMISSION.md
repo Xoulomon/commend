@@ -77,7 +77,7 @@ A worker was killed at each step of a payment and restarted. Each tip was paid e
 - Nothing is on mainnet. The contract and a deploy script are ready, and the site shows mainnet as switched off.
 - Team tips are unproven on real GitHub. Tips to one person were held, claimed and paid straight away on a public pull
   request, on testnet. A team of two or more has only been paid in the simulated thread.
-- There is no public site, so the browser extension is built and tested but not released.
+- The site is live on testnet only. The browser extension is released, but has not sent a tip on real GitHub yet: it was tested in Chrome and Firefox against a stand-in server.
 - Real wallets are barely tested. One was linked on the site and received a claim. Opening a Tab and paying a QR tip were
   only done with test signers and SDK keys.
 - The contract is unaudited.
@@ -87,5 +87,6 @@ A worker was killed at each step of a payment and restarted. Each tip was paid e
 - Code: https://github.com/Xoulomon/commend
 - Security and trust: https://github.com/Xoulomon/commend/blob/main/docs/SECURITY.md
 - Every transaction: https://github.com/Xoulomon/commend/blob/main/docs/PROOF.md
-- Extension release: not published
-- Live site: none yet
+- Browser extension: https://web-production-bac01006.up.railway.app/extension
+- Extension release: https://github.com/Xoulomon/commend/releases/tag/extension-v1.0.0
+- Live site, on Stellar testnet: https://web-production-bac01006.up.railway.app

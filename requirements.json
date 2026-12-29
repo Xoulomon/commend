@@ -11,7 +11,7 @@
     "priority": "P0",
     "phase": 0,
     "status": "passing",
-    "evidence": "scripts/ci.sh runs the same steps as .github/workflows/ci.yml and passed in a fresh clone of the public repository at b8f0174 on 29 December: 350 app and 50 contract tests. The workflow itself has not run on GitHub: the account has a billing lock"
+    "evidence": "scripts/ci.sh runs the same steps as .github/workflows/ci.yml and passed in a fresh clone of the public repository on 29 December: 350 app and 50 contract tests. The workflow itself has not run on GitHub: the account has a billing lock"
   },
   {
     "id": "OPS-3",

@@ -348,4 +348,9 @@ The bot's comment changed to "Paid" by itself.
 Then [`/tip @Lex-Studios 1 XLM for claiming first`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8181837001) was paid
 straight to that wallet, on the ledger 14 seconds after the comment: [`b027f73e1c…`](https://stellar.expert/explorer/testnet/tx/b027f73e1c8d281ca5fd9a1079ddf84f9bb7185aabac48f025ded87356146fef).
 
+On the hosted site, https://web-production-bac01006.up.railway.app, on 29 December:
+
+- [`/tip @Lex-Studios 1 XLM`](https://github.com/Stellar-Shelter/StellarShelter/pull/1#issuecomment-8192325520) was paid 14 seconds after the comment: [`bb997680a7…`](https://stellar.expert/explorer/testnet/tx/bb997680a70e5a1c0cdbb4acd228c2262a9a6f2e7b848898c4143f7de412004d).
+- A guest's QR tip of 1 XLM, paid from a test key: deposit [`0ca020e3f6…`](https://stellar.expert/explorer/testnet/tx/0ca020e3f6193a2d86f8b9dfd345b969e285bb9c9e09905993e5a681826cd188), paid out in [`9fd3002ec5…`](https://stellar.expert/explorer/testnet/tx/9fd3002ec5ee36f82c143731af2b4093face1e2865ead00a3ba9cfe3366b0516).
+
 Not shown yet: a team of two or more, and a refusal for someone who didn't contribute.
