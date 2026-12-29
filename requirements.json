@@ -11,7 +11,7 @@
     "priority": "P0",
     "phase": 0,
     "status": "passing",
-    "evidence": "Nothing is pushed yet; scripts/ci.sh runs the same steps as .github/workflows/ci.yml and passes locally in a clean clone"
+    "evidence": "scripts/ci.sh runs the same steps as .github/workflows/ci.yml and passed in a fresh clone of the public repository at b8f0174 on 29 December: 350 app and 50 contract tests. The workflow itself has not run on GitHub: the account has a billing lock"
   },
   {
     "id": "OPS-3",
@@ -571,7 +571,7 @@
     "priority": "P0",
     "phase": 9,
     "status": "passing",
-    "evidence": "docs/PROOF.md, 'Phase 9: a clean clone': empty Docker daemon, README only, 207 s from git clone to a paid tip, 2bc1fa90ea. The clone was local, because the repository isn't public yet"
+    "evidence": "docs/PROOF.md, 'Phase 9: a clean clone': empty Docker daemon, README only, 207 s from git clone to a paid tip, 2bc1fa90ea. That clone was local. The public repository clones without credentials since 29 December"
   },
   {
     "id": "REL-2",
@@ -599,6 +599,6 @@
     "priority": "P0",
     "phase": 9,
     "status": "todo",
-    "evidence": "docs/SUBMISSION.md is written, testnet only. Its links to github.com/Xoulomon/commend work once the repository is public"
+    "evidence": "docs/SUBMISSION.md is written, testnet only. github.com/Xoulomon/commend is public; not submitted yet"
   }
 ]
