@@ -1,7 +1,6 @@
 # Security
 
-The contract is **unaudited**. Everything runs on testnet, where money has no value. Nothing is on mainnet yet, and the website
-runs only in the demo so far.
+The contract is **unaudited**. Everything runs on testnet, where money has no value. Nothing is on mainnet yet.
 
 ## What is simulated
 

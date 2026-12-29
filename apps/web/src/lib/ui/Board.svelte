@@ -3,8 +3,9 @@
   import { resolve } from '$app/paths';
   import type { BoardRow as Line } from '@commend/core/boards';
   import type { NetworkName } from '@commend/core/networks';
+  import type { Snippet } from 'svelte';
   import { BOARDS, canShowMore, PERIODS, queryOf, SORTS, STEP, type Choice } from '../board.ts';
-  import { figuresOf } from '../figures.ts';
+  import { figuresOf, headingsOf } from '../figures.ts';
   import type { Found } from '../server/board.ts';
   import BoardRow from './BoardRow.svelte';
   import Status from './Status.svelte';
@@ -61,10 +62,25 @@
     latest: '2000-01-10',
   };
   const blankFigures = $derived(figuresOf({ ...BLANK, tippers: 0, tips: 0 }, choice.board));
+  const headings = $derived.by(() => {
+    const { board, currency, sort } = shown?.choice ?? choice;
+    const { [sort]: ranked, ...others } = headingsOf(board, currency);
+    return [...Object.values(others), ranked];
+  });
   const signIn = $derived(
     `${resolve('/auth/github')}?to=${encodeURIComponent(to({ board: 'mine' }))}`,
   );
 </script>
+
+{#snippet lines(rows: Snippet)}
+  <div class="lines">
+    <!-- Each line says its own labels to a screen reader. -->
+    <p class="headings" aria-hidden="true">
+      {#each headings as heading (heading)}<span>{heading}</span>{/each}
+    </p>
+    {@render rows()}
+  </div>
+{/snippet}
 
 <section class="board" aria-label="Board" aria-busy={!shown}>
   <nav aria-label="Boards">
@@ -162,11 +178,14 @@
 
   {#if !shown}
     <p class="unseen" role="status">Loading the board</p>
-    <ol aria-hidden="true">
-      {#each { length: 5 }, index (index)}
-        <BoardRow rank={index + 1} figures={blankFigures} sort={choice.sort} />
-      {/each}
-    </ol>
+    {#snippet blank()}
+      <ol aria-hidden="true">
+        {#each { length: 5 }, index (index)}
+          <BoardRow rank={index + 1} figures={blankFigures} sort={choice.sort} />
+        {/each}
+      </ol>
+    {/snippet}
+    {@render lines(blank)}
   {:else if shown.state === 'failed'}
     <div class="message">
       <Status tone="fault">The board didn't load. Your tips aren't affected.</Status>
@@ -208,18 +227,21 @@
       {/if}
     </div>
   {:else}
-    <ol>
-      {#each shown.rows as line (line.id)}
-        <BoardRow
-          rank={line.rank}
-          name={line.name}
-          avatar={line.avatarUrl}
-          href={linkTo(line)}
-          figures={figuresOf(line, shown.choice.board, shown.choice.currency)}
-          sort={shown.choice.sort}
-        />
-      {/each}
-    </ol>
+    {#snippet ranked()}
+      <ol>
+        {#each shown.rows as line (line.id)}
+          <BoardRow
+            rank={line.rank}
+            name={line.name}
+            avatar={line.avatarUrl}
+            href={linkTo(line)}
+            figures={figuresOf(line, shown.choice.board, shown.choice.currency)}
+            sort={shown.choice.sort}
+          />
+        {/each}
+      </ol>
+    {/snippet}
+    {@render lines(ranked)}
     {#if shown.hasMore && canShowMore(choice)}
       <div class="message">
         <a class="button" href={to({ top: choice.top + STEP })} data-sveltekit-reset="false">
@@ -272,6 +294,27 @@
     font-size: 14px;
     font-weight: 400;
   }
+  /* Quiet, so that the leader is the brightest thing on the board. */
+  .board select,
+  .board input {
+    border-color: rgb(255 255 255 / 55%);
+    background-color: transparent;
+    color: #fff;
+  }
+  .board select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  .board select:hover,
+  .board input:hover {
+    border-color: #fff;
+  }
+  option {
+    background: #fff;
+    color: var(--ink);
+  }
+  .headings {
+    display: none;
+  }
   .more {
     grid-column: 1 / -1;
     justify-self: start;
@@ -322,6 +365,27 @@
     }
     .extra .field:last-child {
       grid-column: auto;
+    }
+    .lines {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) repeat(4, auto);
+      column-gap: 28px;
+    }
+    .lines ol {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    .headings {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      padding: 0 20px 6px;
+      font-size: 14px;
+      text-align: right;
+    }
+    .headings :first-child {
+      grid-column: 3;
     }
     .message {
       padding: 32px 20px;

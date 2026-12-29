@@ -49,6 +49,8 @@
     font: 800 var(--size) / 1 var(--condensed);
     white-space: nowrap;
     color: #fff;
+    /* The hinge runs behind the figure. In front of it, small amounts looked crossed out. */
+    --flap: linear-gradient(var(--board) 0 0) center / 100% 1px no-repeat var(--tile);
   }
   .large {
     --size: 44px;
@@ -85,7 +87,7 @@
     width: 0.56em;
     height: 1.12em;
     border-radius: 3px;
-    background: var(--tile);
+    background: var(--flap);
     text-align: center;
     perspective: 4em;
   }
@@ -94,15 +96,6 @@
     font-weight: inherit;
     line-height: 1.16em;
     height: 1.12em;
-  }
-  /* The hinge across the middle of a flap. */
-  .tile::after {
-    content: '';
-    position: absolute;
-    inset: 50% 0 auto;
-    height: 1px;
-    background: var(--board);
-    opacity: 0.7;
   }
   .mark {
     line-height: 1.12em;
@@ -120,7 +113,7 @@
     position: absolute;
     inset: 0;
     border-radius: 3px;
-    background: var(--tile);
+    background: var(--flap);
     font-style: normal;
   }
   .top {

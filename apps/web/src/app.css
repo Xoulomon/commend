@@ -73,6 +73,16 @@ small,
     margin-top: 32px;
   }
 }
+/* Lines run to the end of the court, however little stands beside them. */
+@media (min-width: 1024px) {
+  .court {
+    display: flex;
+    flex-direction: column;
+  }
+  .court > :last-child {
+    flex-grow: 1;
+  }
+}
 .section {
   padding: 24px var(--pad);
 }

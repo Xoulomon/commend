@@ -26,6 +26,10 @@ test('clay, signed out', async ({ page }) => {
   await shoot(page, 'clay-sign-in-demo');
   await visit(page, '/testnet/settings/sending');
   await shoot(page, 'clay-settings-signed-out');
+  await visit(page, '/security');
+  await expect(main(page).getByRole('heading', { name: 'What you must trust' })).toBeVisible();
+  await expect(main(page)).not.toContainText('**');
+  await shoot(page, 'clay-security');
   await visit(page, '/testnet/no-such-page');
   await shoot(page, 'clay-not-found');
 });

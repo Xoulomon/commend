@@ -17,7 +17,7 @@
   <p>
     <code>{markdown}</code>
   </p>
-  <CopyButton text={markdown} what="Markdown" />
+  <CopyButton text={markdown} what="Markdown" isNamed />
 </div>
 
 <style>

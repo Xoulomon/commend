@@ -88,6 +88,26 @@ test('a view of the board is an address, and a search keeps the ranks', async ({
   await shoot(page, 'clay-board-received');
 });
 
+test('every figure ends exactly under its heading', async ({ page }) => {
+  await visit(page, '/testnet');
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [headings, ...lines] = await board(page).evaluate((element) => {
+      const ends = (parent: Element, what: string) =>
+        [...parent.querySelectorAll(what)]
+          .map((each) => Math.round(each.getBoundingClientRect().right * 10) / 10)
+          .sort((a, b) => a - b);
+      return [
+        ends(element, '.headings span'),
+        ...[...element.querySelectorAll('ol > li')].map((line) => ends(line, '.tiles')),
+      ];
+    });
+    expect(headings).toHaveLength(4);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) expect(line).toEqual(headings);
+  }
+});
+
 test('my repos asks for sign-in, and then lists what this person runs', async ({ page }) => {
   await visit(page, '/testnet?board=mine');
   await expect(board(page)).toContainText('Sign in to see the repositories you run.');

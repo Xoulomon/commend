@@ -228,9 +228,4 @@
   .amount {
     font: 700 28px/1.1 var(--condensed);
   }
-  @media (min-width: 1024px) {
-    .slip {
-      padding: 48px 12%;
-    }
-  }
 </style>

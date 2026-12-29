@@ -316,9 +316,4 @@
   .team span {
     text-align: right;
   }
-  @media (min-width: 1024px) {
-    .slip {
-      padding: 48px 12%;
-    }
-  }
 </style>

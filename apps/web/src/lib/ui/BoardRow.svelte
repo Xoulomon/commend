@@ -3,8 +3,9 @@
   import type { Figure } from '../figures.ts';
   import Avatar from './Avatar.svelte';
   import Digits from './Digits.svelte';
-  /** One line of the scoreboard: the figure it is ranked by, large, and the other three. The leader
-   * gets more room. Without a name it is a line still to come. */
+  /** One line of the scoreboard: the figure it is ranked by, large, and the other three. On wide
+   * screens every line shares the board's columns, and the headings name them. Without a name it is a
+   * line still to come. */
   let {
     rank,
     name = null,
@@ -123,58 +124,37 @@
   }
   @media (min-width: 768px) {
     li {
-      grid-template-columns: 28px 1fr auto auto;
-      column-gap: 20px;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      /* The board's own gap, so that the figures stand under their headings. */
+      column-gap: normal;
       padding: 12px 20px;
     }
     .rank {
       font-size: 28px;
     }
-    .figure {
-      grid-column: 4;
-    }
     .others {
-      grid-area: 1 / 3;
-      flex-wrap: nowrap;
-      gap: 20px;
+      display: contents;
     }
+    .figure,
     .others > span {
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
+      display: block;
+      text-align: right;
     }
-    /* Wide enough for most figures, so that they line up from row to row. */
-    .others .tippers,
-    .others .tips {
-      min-width: 48px;
+    .figure {
+      grid-area: 1 / 6;
     }
-    .others .value {
-      min-width: 112px;
-    }
-    .others .latest {
-      min-width: 64px;
+    /* The headings say it once for everyone who can see them. */
+    .label {
+      position: absolute;
+      clip-path: inset(50%);
     }
     .leader {
-      grid-template-columns: 28px 1fr auto;
-      grid-template-rows: auto auto;
       padding-block: 20px;
     }
     .leader b {
       font-size: 44px;
       font-weight: 800;
-    }
-    .leader .figure {
-      grid-area: 1 / 3 / span 2;
-    }
-    .leader .others {
-      grid-area: 2 / 2;
-      gap: 28px;
-    }
-    .leader .others > span {
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
     }
   }
 </style>

@@ -22,3 +22,11 @@ export function figuresOf(line: BoardRow, board: Board, currency = ''): Figure[]
     { sort: 'latest', label: 'latest', text: line.latest ? day(line.latest) : '–' },
   ];
 }
+
+/** What the board calls its columns. */
+export const headingsOf = (board: Board, currency = ''): Record<Sort, string> => ({
+  tippers: board === 'given' ? 'People tipped' : 'Tippers',
+  value: currency || 'Value',
+  tips: 'Tips',
+  latest: 'Latest',
+});
