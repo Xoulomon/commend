@@ -50,7 +50,8 @@ Not finished:
 - **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
 - **Team tips are unproven on real GitHub.** Tips to one person were held, claimed and paid straight away on a public pull
   request, on testnet. A team of two or more has only been paid in the simulated thread.
-- **The browser extension is not released.** It is built and tested, but not yet published for the live site.
+- **The browser extension has not sent a tip on real GitHub yet.** It is [released](https://github.com/Xoulomon/commend/releases/tag/extension-v1.0.0) and tested in Chrome and Firefox against a stand-in
+  server. It is not in the browser stores, so you load it by hand.
 - **Real wallets are barely tested.** One was linked on the site and received a claim. Opening a Tab and paying a QR tip
   were only done with test signers and SDK keys.
 - The contract is **unaudited**.
@@ -114,6 +115,9 @@ flowchart LR
 Start reading at `contracts/tipjar/src/lib.rs`, then `apps/worker/submitter.ts`, the one path by which the server sends a tip.
 
 ## The browser extension
+
+**[Install it](https://web-production-bac01006.up.railway.app/extension)** from the live site, which has the steps, or get the files from the
+[GitHub release](https://github.com/Xoulomon/commend/releases/tag/extension-v1.0.0).
 
 It puts a **Tip** button beside the people on a GitHub pull request or issue, in Chrome, Brave, Edge and Firefox. It only
 posts the `/tip` comment as you; it can't sign with your wallet or change your limits. It needs real GitHub and a public
