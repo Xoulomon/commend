@@ -1,5 +1,6 @@
+import { NETWORK_NAMES } from '@commend/core/networks';
 import type { RequestHandler } from '@sveltejs/kit';
-import { answerExtension, readBody, text, uuid } from '#lib/server/api.ts';
+import { answerExtension, oneOf, readBody, text, uuid } from '#lib/server/api.ts';
 import { postTip } from '#lib/server/extension.ts';
 
 /** Posts a comment as the person who connected the extension. Its webhook makes the tip. */
@@ -8,6 +9,7 @@ export const POST: RequestHandler = ({ request }) =>
     const body = await readBody(request);
     const url = await postTip(user, {
       requestId: uuid(body.requestId, 'The request ID'),
+      network: oneOf(body.network, NETWORK_NAMES, 'The network'),
       repo: text(body.repo, 'The repository'),
       number: Number(body.number),
       receiver: text(body.receiver, 'The name', 40),

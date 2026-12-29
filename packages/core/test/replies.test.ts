@@ -132,7 +132,14 @@ test('every other refusal has its own sentence', () => {
     ...['NeedsAt', 'NeedsAmount', 'BadAmount', 'TooPrecise', 'UnknownCurrency', 'OnePersonOnly'],
     ...['OnMergeUnsupported', 'NoSuchAccount', 'NotAPerson', 'AccountTooNew', 'OwnTip'],
     ...['NotAPullRequest', 'NoTeam', 'TeamTooLarge', 'RateLimited', 'BelowMinimum'],
-    ...['GitHubUnavailable', 'BalanceFrozen', 'AboveMaxTip', 'EscrowFull', 'Paused'],
+    ...[
+      'NetworkChanged',
+      'GitHubUnavailable',
+      'BalanceFrozen',
+      'AboveMaxTip',
+      'EscrowFull',
+      'Paused',
+    ],
     ...['StellarUnavailable', 'WaitedTooLong', 'SomethingNew'],
   ];
   const texts = codes.map((errorCode) => write(line([], { errorCode })));

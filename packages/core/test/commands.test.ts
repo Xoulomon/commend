@@ -30,6 +30,7 @@ afterAll(() => Promise.all(opened.map((each) => each.$client.end())));
 const receive = (body: string, change = {}) =>
   receiveComment(db, networks, repo, {
     ...{ id: 500, body, author: people.mina, threadNumber: samplePullRequest },
+    writtenAt: new Date(),
     ...change,
   });
 const errorOf = async (id: string) =>
@@ -54,6 +55,15 @@ describe('receiving a comment', () => {
     await receive('/tip @tunde 5');
     expect(await db.$count(commands)).toBe(0);
     expect(await db.$count(users)).toBe(0);
+  });
+
+  test('a comment from before a switch of network sends nothing, however late it comes', async () => {
+    repo = { ...repo, networkChangedAt: new Date('2026-12-29T12:00:00.500Z') };
+    await receive('/tip @tunde 5', { id: 1, writtenAt: new Date('2026-12-29T11:59:00Z') });
+    await receive('/tip @tunde 5', { id: 2, writtenAt: new Date('2026-12-29T12:00:01Z') });
+    const rows = await db.select().from(commands).orderBy(asc(commands.commentId));
+    expect(rows.map(({ errorCode }) => errorCode)).toEqual(['NetworkChanged', null]);
+    expect(await db.$count(jobs, eq(jobs.kind, 'verify_command'))).toBe(1);
   });
 
   test('a bad line is kept for the reply and the good one still counts', async () => {

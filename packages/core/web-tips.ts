@@ -1,12 +1,12 @@
 /** Tips sent from the website: who may get one, and those paid straight from someone's own wallet. */
 import { randomBytes } from 'node:crypto';
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Refused, walletTipId } from './chain.ts';
 import type { Db, Tx } from './db.ts';
 import type { GitHub, Person, Thread } from './github.ts';
 import { minimumTip } from './money.ts';
 import type { NetworkName } from './networks.ts';
-import { commands, repos, tips, users } from './schema.ts';
+import { commands, installations, repos, tips, users } from './schema.ts';
 import { transition } from './states.ts';
 import type { Context } from './sync.ts';
 import { verifyPerson } from './verifier.ts';
@@ -32,9 +32,14 @@ export function parseThreadUrl(text: string): ThreadRef | null {
   return match && { owner: match[1]!, name: match[2]!, number: Number(match[3]) };
 }
 
-/** A public repository that has Commend installed. Without that we wouldn't hear when it becomes
+/** A public repository where Commend is installed and not suspended. Without that we wouldn't hear when it becomes
  * private, so its name must not be shown. */
-export const isPublic = and(eq(repos.isPrivate, false), isNotNull(repos.installationId));
+export const isPublic = and(
+  eq(repos.isPrivate, false),
+  sql`exists (select from ${installations}
+    where ${installations.githubInstallationId} = ${repos.installationId}
+      and ${installations.suspendedAt} is null)`,
+);
 
 /** A public thread and everyone on it who can be tipped. Null when we can't see it. */
 export async function findThread(db: Db, github: GitHub, ref: ThreadRef, tipperGithubId: number) {

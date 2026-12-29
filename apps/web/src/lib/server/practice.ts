@@ -33,7 +33,10 @@ export function signedComment(login: string, body: string) {
   const payload = JSON.stringify({
     action: 'created',
     issue: { number: samplePullRequest },
-    comment: { id, body, user: { id: author.id, login: author.login, type: 'User' } },
+    comment: {
+      ...{ id, body, created_at: new Date().toISOString() },
+      user: { id: author.id, login: author.login, type: 'User' },
+    },
     repository: {
       ...{ id: githubRepoId, name, full_name: `${owner}/${name}`, private: false },
       owner: { login: owner },

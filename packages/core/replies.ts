@@ -109,6 +109,8 @@ function explain(code: string, line: Line, settings: string, currencies: string[
       return "That's too many for now. The limits are 20 commands an hour, and 5 tips a day to one person in a thread.";
     case 'BelowMinimum':
       return `The smallest tip is ${showAmount(minimumTip(currency))} ${currency} per person.`;
+    case 'NetworkChanged':
+      return 'This repository switched between testnet and mainnet after you wrote that, so nothing was sent. Please comment again.';
     case 'GitHubUnavailable':
       return "GitHub didn't respond, so the tip wasn't sent. Please try again.";
 
@@ -230,7 +232,10 @@ export async function writeThread(
     // Whoever deleted their account here is `ghost`, as on GitHub.
     .select({ tip: tips, receiver: sql<string>`coalesce(${users.login}, 'ghost')` })
     .from(tips)
-    .leftJoin(users, eq(users.githubId, tips.receiverGithubId))
+    .leftJoin(
+      users,
+      and(eq(users.githubId, tips.receiverGithubId), eq(tips.receiverDeleted, false)),
+    )
     .where(inArray(tips.commandId, ids))
     .orderBy(desc(tips.amount), asc(tips.receiverGithubId));
   const failing = await db

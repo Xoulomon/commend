@@ -47,6 +47,10 @@ export function fakeGitHub(
   return {
     comments,
     reactions,
+    getRepo: async (_installationId, githubRepoId) =>
+      githubRepoId === sampleRepo.githubRepoId
+        ? { owner: sampleRepo.owner, name: sampleRepo.name, isPrivate: false }
+        : null,
     getPerson: async (_repo, login) =>
       accounts.find((account) => account.login.toLowerCase() === login.toLowerCase()) ?? null,
     getThread: async (_repo, number) => threads[number] ?? null,

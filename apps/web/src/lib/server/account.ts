@@ -1,6 +1,7 @@
-import { commands, extensionPosts, repos, sessions, tabs, users } from '@commend/core/schema';
+import { commands, extensionPosts, repos, sessions, tabs, tips, users } from '@commend/core/schema';
+import { isOwnTab } from '@commend/core/tabs';
 import { sampleRepo } from '@commend/fixtures/github';
-import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { app } from './app.ts';
 import { adminRepoIds } from './github-login.ts';
 
@@ -21,13 +22,13 @@ export async function listAdminRepos(user: User) {
     .orderBy(repos.owner, repos.name);
 }
 
-/** Tabs that are still open on-chain, as "USDC on testnet". Deleting an account can't close them. */
+/** Their own Tabs that are still open on-chain, as "USDC on testnet". Deleting an account can't close them. */
 export async function openTabsOf(user: User): Promise<string[]> {
   const { db, chains } = app();
   const known = await db
     .select()
     .from(tabs)
-    .where(and(eq(tabs.githubId, user.githubId), isNull(tabs.closedAt)));
+    .where(and(eq(tabs.githubId, user.githubId), isNull(tabs.closedAt), isOwnTab));
   const open = await Promise.all(
     known.map(async ({ network, currency, ownerAddress }) => {
       const chain = chains.find((each) => each.network.name === network);
@@ -47,7 +48,18 @@ export async function deleteAccount(user: User): Promise<void> {
   await app().db.transaction(async (tx) => {
     await tx.delete(sessions).where(eq(sessions.userId, user.id));
     await tx.delete(extensionPosts).where(eq(extensionPosts.userId, user.id));
-    await tx.update(commands).set({ note: null }).where(eq(commands.tipperUserId, user.id));
+    const given = tx
+      .select({ id: tips.commandId })
+      .from(tips)
+      .where(eq(tips.tipperUserId, user.id));
+    await tx
+      .update(commands)
+      .set({ note: null })
+      .where(or(eq(commands.tipperUserId, user.id), inArray(commands.id, given)));
+    await tx
+      .update(tips)
+      .set({ receiverDeleted: true })
+      .where(eq(tips.receiverGithubId, user.githubId));
     await tx
       .update(users)
       .set({

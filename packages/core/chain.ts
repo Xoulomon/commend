@@ -285,6 +285,9 @@ export function openChain(
       inspectAuthEntry(entry).address === signer.publicKey();
     const [call] = first.draft.operations;
     if (!auth.some(isOurs) || call?.type !== 'invokeHostFunction') return first;
+    // Only what the simulation itself asked for. Entries that came with the call may be anyone's, and
+    // our signature on one would let them make that call in our name.
+    if (call.auth?.length) throw new Refused('BadSignature');
     const until = first.simulation.latestLedger + (2 * seconds) / 5;
     const signed = await Promise.all(
       auth.map((entry) =>
@@ -505,10 +508,16 @@ export function openChain(
       proof: { auth: string[]; until: number; signature: string },
     ): Promise<xdr.Operation> {
       const signature = Buffer.from(proof.signature, 'base64');
+      const isTheirs = (entry: xdr.SorobanAuthorizationEntry) => {
+        const { credentialType, address: whose } = inspectAuthEntry(entry);
+        return credentialType === 'sourceAccount' || whose === newWallet;
+      };
       const signer = async () => ({ signature, publicKey: newWallet });
       const auth = await Promise.all(
-        proof.auth.map((each) => {
+        proof.auth.map(async (each) => {
           const entry = xdr.SorobanAuthorizationEntry.fromXdr(each, 'base64');
+          // These come from the browser, so nobody else's may be among them, least of all ours.
+          if (!isTheirs(entry)) throw new Refused('BadSignature');
           if (inspectAuthEntry(entry).address !== newWallet) return entry;
           return authorizeEntry(entry, signer, proof.until, network.passphrase);
         }),

@@ -16,6 +16,8 @@ const WORDS: Record<string, string> = {
   LowBalance: "Your wallet doesn't hold enough for this tip.",
   Misread:
     'Commend would read that differently, so nothing was posted. Check the amount and the note, which has to be one line of up to 120 characters.',
+  NetworkChanged:
+    'This repository has switched to another network, so nothing was posted. Close this and open it again.',
   NotAPerson: "That isn't a person's account, so it can't be tipped.",
   NotInstalled: "Commend isn't on this repository yet.",
   NotOnLedger: 'It never reached the ledger, so no money moved.',
@@ -60,6 +62,6 @@ export const explainRejection = (reason: string): string =>
   ({
     txInsufficientBalance: "Your wallet doesn't hold enough XLM for the network fee.",
     txNoAccount: 'That wallet has no account on this network yet.',
-    txBadSeq: 'Your wallet sent something else in the meantime. Please try again.',
+    txBadSeq: 'Your wallet sent something else in the meantime.',
     txBadAuth: "That wallet needs more than one signature, which Commend can't collect.",
   })[reason] ?? "Stellar didn't take the transaction.";

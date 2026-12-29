@@ -73,9 +73,10 @@
 <div class="home">
   <div class="section stack first">
     <div>
-      <h1>Tip the people behind a pull request.</h1>
+      <h1>Tip the people behind open source.</h1>
       <p class="lead">
-        Comment <code>/tip @name 5 USDC</code> and {APP_NAME} pays them on Stellar.
+        For an issue, a pull request, a review or a helpful comment: write
+        <code>/tip @name 5 USDC</code> in the thread and {APP_NAME} pays them on Stellar.
       </p>
     </div>
     <div class="wide">
@@ -171,6 +172,10 @@
 </div>
 
 <style>
+  /* The command reads as one piece. */
+  .lead code {
+    white-space: nowrap;
+  }
   .home > * {
     min-width: 0;
   }

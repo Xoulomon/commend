@@ -28,6 +28,11 @@ export interface RepoRef {
 }
 
 export interface GitHub {
+  /** By GitHub's ID, so a new name doesn't matter. Null when the App can't see it. */
+  getRepo(
+    installationId: number,
+    githubRepoId: number,
+  ): Promise<{ owner: string; name: string; isPrivate: boolean } | null>;
   /** Null when there is no such account. */
   getPerson(repo: RepoRef, login: string): Promise<Person | null>;
   /** Null when there is no such thread, or the App can't see it. */

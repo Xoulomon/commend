@@ -18,6 +18,8 @@ export interface NewComment {
   id: number;
   body: string;
   threadNumber: number;
+  /** By GitHub's clock. It may reach us much later. */
+  writtenAt: Date;
   author: { id: number; login: string; isPerson: boolean };
 }
 
@@ -36,6 +38,8 @@ export async function receiveComment(
     network.currencies.map(({ code }) => code),
   );
   if (parsed.length === 0) return [];
+  const { networkChangedAt } = repo;
+  const isOutdated = networkChangedAt !== null && !(comment.writtenAt > networkChangedAt);
   await db.transaction(async (tx) => {
     const { id: githubId, login } = comment.author;
     const [tipper] = await tx
@@ -62,6 +66,8 @@ export async function receiveComment(
                 note: command.note,
               }
             : { currency: repo.defaultCurrency, errorCode: command.error }),
+          // Play money must never turn into real money on the way here.
+          ...(isOutdated && { errorCode: 'NetworkChanged' }),
         })
         .onConflictDoNothing()
         .returning();
@@ -96,19 +102,18 @@ export async function verifyCommand(db: Db, github: GitHub, commandId: string): 
   const { threadNumber } = command;
   const now = new Date();
 
-  // The nth command within an hour is judged by its place in line, so retries agree.
+  // The nth command within an hour is judged by its place in line, so retries agree. Postgres
+  // compares the times: ours lack its microseconds, and one comment's commands share theirs.
   const [recent] = await db
     .select({ count: count() })
     .from(commands)
     .where(
       and(
         eq(commands.tipperUserId, tipper.id),
-        gt(
-          commands.createdAt,
-          sql`${command.createdAt.toISOString()}::timestamptz - interval '1 hour'`,
-        ),
-        sql`${commands.createdAt} <= ${command.createdAt.toISOString()}::timestamptz`,
-        ne(commands.id, commandId),
+        sql`${commands.createdAt} > (select c.created_at - interval '1 hour'
+          from ${commands} c where c.id = ${commandId})`,
+        sql`(${commands.createdAt}, ${commands.commentId}, ${commands.commandIndex}) <
+          (select c.created_at, c.comment_id, c.command_index from ${commands} c where c.id = ${commandId})`,
       ),
     );
   if (recent!.count >= COMMANDS_PER_HOUR) return rejectCommand(db, commandId, 'RateLimited');
@@ -144,6 +149,9 @@ export async function verifyCommand(db: Db, github: GitHub, commandId: string): 
     await tx.select().from(commands).where(eq(commands.id, commandId)).for('update');
     if ((await tx.$count(tips, eq(tips.commandId, commandId))) > 0) return;
 
+    // Two commands at once would each miss the other's tips.
+    const line = `tips:${repo.id}:${threadNumber}:${tipper.id}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${line}))`);
     const isOverLimit = await Promise.all(
       receivers.map(async ({ person }) => {
         const [earlier] = await tx

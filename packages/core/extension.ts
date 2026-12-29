@@ -36,6 +36,8 @@ export interface ThreadView {
 export interface TipPost {
   /** Made once for each tip, so that sending it again posts nothing new. */
   requestId: string;
+  /** What the panel showed. If the repository has switched since, nothing is posted. */
+  network: NetworkName;
   repo: string;
   number: number;
   receiver: string;

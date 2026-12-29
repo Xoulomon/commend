@@ -83,7 +83,11 @@ export async function readBoard(
       other: tipper,
       names: namesOfRepos(and(isPublic, inArray(repos.githubRepoId, mine))!),
     },
-    received: { key: receiver, other: tipper, names: namesOfUsers(sql`${users.githubId}::text`) },
+    received: {
+      key: sql`case when ${tips.receiverDeleted} then null else ${receiver} end`,
+      other: tipper,
+      names: namesOfUsers(sql`${users.githubId}::text`),
+    },
     given: { key: tipper, other: receiver, names: namesOfUsers(sql`${users.id}::text`) },
   };
   const { key, other, names } = lines[board];

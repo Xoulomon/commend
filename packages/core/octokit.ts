@@ -30,6 +30,16 @@ const toPeople = (actors: (Actor | null)[]): Person[] =>
 
 export function octokitGitHub(clientFor: (installationId: number | null) => Promise<Octokit>) {
   const github: GitHub = {
+    async getRepo(installationId, githubRepoId) {
+      const octokit = await clientFor(installationId);
+      try {
+        const { data } = await octokit.request('GET /repositories/{id}', { id: githubRepoId });
+        return { owner: data.owner.login, name: data.name, isPrivate: data.private };
+      } catch (error) {
+        return ifMissing(error);
+      }
+    },
+
     async getPerson(repo, login) {
       const octokit = await clientFor(repo.installationId);
       try {

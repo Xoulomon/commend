@@ -99,6 +99,8 @@ export const repos = pgTable('repos', {
   name: text().notNull(),
   isPrivate: boolean().notNull(),
   network: network().default('testnet'),
+  /** A comment written before this meant the other network's money. */
+  networkChangedAt: time(),
   defaultCurrency: text().notNull().default('XLM'),
 });
 
@@ -218,6 +220,8 @@ export const tips = pgTable(
     tipperUserId: uuid().references(() => users.id),
     hidden: boolean().notNull().default(false),
     receiverGithubId: githubId().notNull(),
+    /** They deleted their account after this tip. A later tip brings their name back, but not here. */
+    receiverDeleted: boolean().notNull().default(false),
     amount: amount().notNull(),
     usdCents: bigint({ mode: 'bigint' }),
     reason: text(),

@@ -1,9 +1,9 @@
 # Commend
 
-Tip the people behind a pull request, on Stellar.
+Tip the people behind open source, on Stellar.
 
 A maintainer comments `/tip @alice 5 USDC for the review` on GitHub. Commend checks that Alice really contributed to
-that thread, then pays her from the maintainer's own wallet, inside limits a smart contract enforces. If she has no
+that thread, by opening the issue or pull request, writing its code, reviewing it or commenting, then pays her from the maintainer's own wallet, inside limits a smart contract enforces. If she has no
 wallet yet, the contract holds the tip for her GitHub account until she adds one.
 
 ![The leaderboard and the latest tips, on testnet](docs/screens/clay-home-1280.png)
@@ -134,7 +134,7 @@ and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
 ```sh
 pnpm install
 pnpm check         # format, lint, types
-pnpm test          # 350 tests; starts its own throwaway Postgres in Docker
+pnpm test          # 364 tests; starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
 pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
@@ -166,7 +166,7 @@ pnpm build
 node --env-file=.env apps/web/build   # and, in another terminal: pnpm dev:worker
 ```
 
-Install the App on a repository, open a Tab, and comment `/tip @name 1 XLM` on a pull request.
+Install the App on a repository, open a Tab, and comment `/tip @name 1 XLM` on an issue or a pull request.
 
 ## Licence
 

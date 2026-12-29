@@ -1,6 +1,6 @@
 # Commend: Product Requirements Document
 
-**Tip the people behind a pull request, on Stellar.**
+**Tip the people behind open source, on Stellar.**
 
 - Version 1.0, 28 December 2026
 - Target: Stellar Hacks: Full Orbit. Submissions close 29 December 2026, 20:00 UTC (21:00 WAT)
@@ -36,7 +36,7 @@ Reviews, triage, documentation and small fixes keep open source running, and alm
 
 ### Product
 
-A maintainer comments `/tip @alice 5 USDC for the review` on a pull request. Commend:
+A maintainer comments `/tip @alice 5 USDC for the review` on an issue or a pull request. Commend:
 
 1. checks on GitHub that Alice really contributed to that thread;
 2. moves 5 USDC from the maintainer's own Stellar wallet, inside limits the maintainer set on-chain;
@@ -47,7 +47,7 @@ A maintainer comments `/tip @alice 5 USDC for the review` on a pull request. Com
 
 | Idea | Why it matters |
 | --- | --- |
-| **Verified work** | The receiver must have contributed to the thread. Most tipping tools pay whoever is named. |
+| **Verified work** | The receiver must have contributed to the thread: opened the issue or pull request, written its code, reviewed it or commented. Most tipping tools pay whoever is named. |
 | **The Tab** | One wallet signature sets a budget, caps and an expiry **enforced by the contract**. It replaces Nostr Wallet Connect, and our server can't exceed it. |
 | **Tips before wallets** | Someone with no wallet can be tipped. The contract holds the money against their GitHub ID. |
 | **Team split** | `/tip team 30 USDC` shares one tip among a pull request's author and reviewers. |
@@ -59,7 +59,7 @@ A maintainer comments `/tip @alice 5 USDC for the review` on a pull request. Com
 - G3. A receiver with no wallet balance can claim without buying XLM first.
 - G4. No tip is ever paid twice, including after a crash.
 - G5. Testnet and mainnet both work, and can't be confused.
-- G6. A tipper with the browser extension can tip from a pull request in two clicks, without typing a command.
+- G6. A tipper with the browser extension can tip from an issue or a pull request in two clicks, without typing a command.
 
 ### Non-goals
 
@@ -117,7 +117,7 @@ In-app wallet with recovery phrases, passkey smart wallets, email notifications,
 ### Journey E: Mina tips with the browser extension
 
 1. Mina installs the extension from the GitHub release and connects it once.
-2. On a pull request, a **Tip** button sits beside each contributor's name.
+2. On an issue or a pull request, a **Tip** button sits beside each contributor's name.
 3. She clicks it. A panel shows @tunde, his payment status and what she has left today.
 4. She picks 5 USDC and sends. The extension posts the `/tip` comment as her.
 5. From there it is Journey A: same checks, same contract, same receipt.
@@ -412,6 +412,10 @@ Use one numbered `contracterror` enum. The app maps each to the wording in secti
 
 The owner's signature covers the arguments of the nested token `approve`, and a transaction lands some ledgers after it is signed. So no nested argument may depend on the current ledger. `close_tab` approves 0 until ledger 0, which tokens allow for a zero amount.
 
+### Several Tabs for one person
+
+Anyone can open a Tab that names someone else's GitHub ID. So the worker first tries Tabs from wallets known to be the tipper's (linked, or signed for on the site), and passes over one that is closed, expired or empty. A limit on the tipper's own Tab always ends the search.
+
 ### Storage lifetime
 
 Extend persistent entries whenever they are touched. A weekly job extends every `Held` tip and linked wallet. It also renews the contract and its code 45 days before their rent runs out, because from 30 days on the contract would bill that to whoever calls it next: about 24 XLM on mainnet. Tip expiry uses the ledger timestamp. Tab expiry uses a ledger number, because token approvals do; the app converts the chosen date using recent ledger speed and labels it "about". The network's maximum entry lifetime was 3,110,400 ledgers (about 180 days) when read on 3 December 2026, so the app offers 7, 30 or 90 days.
@@ -659,7 +663,7 @@ Pages and endpoints carry the network in the path: `/testnet/…` and `/mainnet/
 | `GET /badge/[network]/[owner]/[repo].svg` | public | README badge |
 | `GET /healthz` | public | Health |
 
-`POST /transactions` accepts only an envelope whose hash matches one the server prepared. Otherwise it would be an open relay spending our fees. The operator pays the fee for at most 10 wallet changes a day per person.
+`POST /transactions` accepts only an envelope whose hash matches one the server prepared. Otherwise it would be an open relay spending our fees. The operator pays the fee for at most 10 wallet changes a day per person, counted again when a signed one arrives. It never signs an authorisation that came from a browser. Once a transaction may have been sent, no answer says that it wasn't.
 
 ### Jobs
 
@@ -672,7 +676,7 @@ The indexer uses an event only to learn what changed, then reads the current val
 - Comments posted by the extension use the user's own GitHub App token, so GitHub shows the user as the author. Decide whether a comment is from a bot by its **author's account type**, not by whether an app sent it, or these tips would be ignored.
 - Permissions: Metadata read, Issues read and write, Pull requests read and write. Add Contents read only if GH-8 ships.
 - Events: issue comment, pull request, repository. Installation events arrive by default. The repository event says when a repository is renamed or becomes private; without it a private name could stay on public pages.
-- After an uninstall those events stop, so public pages show only repositories that are public **and** still have an installation.
+- After an uninstall those events stop, so public pages show only repositories that are public **and** still have an installation that isn't suspended. When a suspension ends, Commend asks GitHub about each repository before showing it again.
 - Keep a manifest at `deploy/github-app.json`. `scripts/create-github-app.ts` creates the App from it and saves the keys in `.env`.
 
 ### Environment
@@ -708,7 +712,7 @@ The admin secret is never given to the app.
 
 - It only posts a comment. The signed webhook for that comment creates the tip, so there is no second way to pay.
 - The server builds the `/tip` line, then reads it back with the normal parser. If the result differs from the request, it refuses. A note therefore can't smuggle in a second command.
-- The network comes from the repository's settings on the server. The extension can't choose it.
+- The network comes from the repository's settings on the server. The extension can't choose it, but says which one it showed. If the repository has switched since, nothing is posted.
 - Permissions: `storage`, `github.com` and Commend's own address. Nothing else, and no remote code.
 - The token is kept in the browser's session storage, so closing the browser disconnects it. It is stored only as a hash on our side.
 - The background worker accepts a token only from Commend's connect page.
@@ -785,8 +789,8 @@ Write plainly. Buttons say what happens. Tennis shapes the look, not the words: 
 
 The leaderboard **is** the home page. The first screen has one line of explanation, the board and its filters.
 
-- Line: "Tip the people behind a pull request. Comment `/tip @name 5 USDC` and Commend pays them on Stellar."
-- Board: up to 10 rows, then "Show more", 10 at a time up to 100.
+- Line: "Tip the people behind open source. For an issue, a pull request, a review or a helpful comment: write `/tip @name 5 USDC` in the thread and Commend pays them on Stellar."
+- Board: the four figures in fixed columns, named once above them on wide screens and beside each figure on phones. The filters are outlined, so that the leader is the brightest thing on it. Up to 10 rows, then "Show more", 10 at a time up to 100.
 - Beside it on wide screens, below it on phones: the five latest tips as score slips.
 - Below: one annotated pull request thread showing command, bot reply and receipt, using real tip data when available, with one button, "Add Commend to a repository".
 
@@ -821,7 +825,7 @@ QR view: large code, then address, memo and amount, each with Copy, and a live s
 
 ### Receipt (`/[network]/tip/[id]`)
 
-A single score slip: amount, from, to, reason, note, thread, time and status. Below it, "Checked against the contract just now", contract ID, tip ID and explorer link.
+A single score slip, as wide as the board: amount, from, to, reason, note, thread, time and status. Below it, "Checked against the contract just now", contract ID, tip ID and explorer link.
 
 - If the contract disagrees with our database, show the contract's answer and "Our records are catching up."
 - Held tips say "Waiting for @tunde to add a wallet", with a claim button for that person.
@@ -902,6 +906,10 @@ Until a release is published, the page says "The extension isn't available yet."
 - **Repositories:** network, default currency and badge for each. Choosing mainnet asks: "Tips in owner/repo will use real money from now on."
 - **Account:** connected extensions with "Disconnect all", sign out, and "Delete my account". If Tabs are open: "Revoke your Tabs first. Deleting your account doesn't cancel them."
 
+### Security (`/security`)
+
+`docs/SECURITY.md` from the repository, set on the court with one section for each heading, so the two can't differ.
+
 ### Practice thread (`/testnet/practice`)
 
 A pull request thread drawn in Commend's own style, not a copy of GitHub's interface. Banner: "This thread is made up. The Stellar testnet payments are real." The visitor types a command as a sample maintainer, or as the sample person they signed in as, and sees reactions, reply and receipt. The comment box comes first, with the reply and receipt beside it and the newest comment under it, so the command and its result share a screen. It exists only in demo mode.
@@ -923,6 +931,7 @@ One comment per thread, updated in place.
 | Daily cap | `That would pass your daily limit of 30 USDC. You have 2.50 left today. [Change limits]` |
 | Budget used | `Your Tab has 1.20 USDC left. [Change limits]` |
 | Revoked or expired | `Your USDC Tab is closed. [Open a Tab]` |
+| Network switched since the comment | `This repository switched between testnet and mainnet after you wrote that, so nothing was sent. Please comment again.` |
 | Low balance | `Your wallet doesn't hold enough USDC for this tip.` |
 | Bad command | `I couldn't read that. Try: /tip @name 5 USDC for the review` |
 | Network trouble | `Stellar isn't responding. We'll keep trying; you won't be charged twice.` |

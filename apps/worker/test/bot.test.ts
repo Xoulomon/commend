@@ -43,7 +43,10 @@ async function setUp({ onTestFinished }: TestContext) {
   const say = (id: number, body: string, delivery = `delivery-${id}`) =>
     storeDelivery(db, delivery, 'issue_comment', {
       ...{ action: 'created', installation: { id: 7 }, issue: { number: samplePullRequest } },
-      comment: { id, body, user: { ...people.mina, type: 'User' } },
+      comment: {
+        ...{ id, body, created_at: new Date().toISOString() },
+        user: { ...people.mina, type: 'User' },
+      },
       repository: {
         ...{ id: sampleRepo.githubRepoId, name: sampleRepo.name, private: false },
         ...{ full_name: 'mina/centre-court', owner: { login: 'mina' } },

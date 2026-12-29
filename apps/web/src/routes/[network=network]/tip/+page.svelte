@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { call, post } from '#lib/api.ts';
   import { networkLabel } from '#lib/format.ts';
-  import { Signing } from '#lib/signing.svelte.ts';
+  import { Signing, Unconfirmed } from '#lib/signing.svelte.ts';
   import { wallet } from '#lib/wallet.svelte.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
   import Signs from '#lib/ui/Signs.svelte';
@@ -44,6 +44,14 @@
     Boolean(receiver && amount.trim() && (method === 'qr' || wallet.current)),
   );
 
+  /** The same lines as on the receipt. */
+  const draft = $derived([
+    ['From', hidden ? 'Anonymous' : data.user ? `@${data.user.login}` : 'A guest'],
+    ['To', receiver && `@${receiver}`],
+    ['For', reason],
+    ['Note', note],
+  ]);
+
   onMount(() => {
     const given = page.url.searchParams.get('thread');
     if (given) {
@@ -81,15 +89,23 @@
         ...{ note: note.trim() || null, hidden, ...payment },
       });
     await signing.run(async () => {
-      let tipId: string;
+      let tipId = '';
       if (method === 'qr') {
         ({ tipId } = await ask<{ tipId: string }>({ pay: 'qr', refund: refund.trim() || null }));
       } else {
         const from = wallet.current!;
-        const { prepared } = await signing.send(data.wallets, from, data.target, () =>
-          ask<{ tipId: string; envelope: string }>({ pay: 'wallet', wallet: from.address }),
-        );
-        tipId = prepared.tipId;
+        const prepare = async () => {
+          const payment = { pay: 'wallet', wallet: from.address };
+          const prepared = await ask<{ tipId: string; envelope: string }>(payment);
+          tipId = prepared.tipId;
+          return prepared;
+        };
+        try {
+          await signing.send(data.wallets, from, data.target, prepare);
+        } catch (error) {
+          // Its receipt follows it from here. Staying would invite a second payment.
+          if (!(error instanceof Unconfirmed)) throw error;
+        }
       }
       await goto(resolve('/[network=network]/tip/[id]', { network, id: tipId }));
     });
@@ -268,12 +284,15 @@
   <div class="section draft" aria-hidden="true">
     <div>
       <Slip>
-        <p class="draft-figure">{amount.trim() || '0'} <span>{currency}</span></p>
-        <p class="line">{hidden ? 'Anonymous' : data.user ? `@${data.user.login}` : 'A guest'}</p>
-        <p class="line">{receiver ? `to @${receiver}` : 'to'}</p>
-        <p class="line">{reason ?? ''}</p>
-        <p class="line">{note}</p>
-        <p class="line">{found?.thread ?? ''}</p>
+        <p class="draft-figure">{amount.trim()} <span>{currency}</span></p>
+        <dl>
+          {#each draft as [name, text] (name)}
+            <div>
+              <dt>{name}</dt>
+              <dd>{text}</dd>
+            </div>
+          {/each}
+        </dl>
       </Slip>
       <p class="small">
         The slip you're writing. It counts once you {method === 'qr' ? 'pay' : 'sign'}.
@@ -398,10 +417,18 @@
   .draft-figure span {
     font-size: 44px;
   }
-  .line {
-    min-height: 40px;
+  .draft dl div {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 12px;
     padding: 8px 0;
     border-bottom: 1px solid #c9cfcb;
+  }
+  .draft dt {
+    color: var(--ink-soft);
+  }
+  .draft dd {
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 </style>

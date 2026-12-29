@@ -52,7 +52,12 @@ interface Payloads {
   issue_comment: {
     action: string;
     issue: { number: number };
-    comment: { id: number; body: string; user: { id: number; login: string; type: string } | null };
+    comment: {
+      id: number;
+      body: string;
+      created_at: string;
+      user: { id: number; login: string; type: string } | null;
+    };
     repository: HookRepo & { owner: Account };
     installation?: { id: number };
   };
@@ -102,7 +107,18 @@ const detach = (db: Db, installationId: number, githubRepoIds?: number[]) =>
       ),
     );
 
-async function onInstallation(db: Db, payload: Payloads['installation']) {
+/** GitHub says nothing while an installation is suspended. Before its repositories show again, asks
+ * which are still public and what they are called now. */
+async function catchUp(db: Db, github: GitHub, installationId: number) {
+  const known = await db.select().from(repos).where(eq(repos.installationId, installationId));
+  for (const { id, githubRepoId } of known) {
+    const now = await github.getRepo(installationId, githubRepoId);
+    if (now) await db.update(repos).set(now).where(eq(repos.id, id));
+    else await detach(db, installationId, [githubRepoId]);
+  }
+}
+
+async function onInstallation(db: Db, github: GitHub, payload: Payloads['installation']) {
   const { action, installation } = payload;
   const row = eq(installations.githubInstallationId, installation.id);
   if (action === 'deleted') {
@@ -111,6 +127,7 @@ async function onInstallation(db: Db, payload: Payloads['installation']) {
     return;
   }
   await saveInstallation(db, installation.id, installation.account.login);
+  if (action === 'unsuspend') await catchUp(db, github, installation.id);
   if (action === 'suspend' || action === 'unsuspend') {
     const suspendedAt = action === 'suspend' ? new Date() : null;
     await db.update(installations).set({ suspendedAt }).where(row);
@@ -133,6 +150,7 @@ async function onComment(
     id: comment.id,
     body: comment.body,
     threadNumber: issue.number,
+    writtenAt: new Date(comment.created_at),
     // The author decides, not the app that sent it: the extension posts through ours for people.
     author: {
       id: comment.user.id,
@@ -155,7 +173,7 @@ export async function processWebhook(
   if (!delivery || delivery.processedAt) return;
   const { event, payload } = delivery;
   if (event === 'installation') {
-    await onInstallation(db, payload as Payloads['installation']);
+    await onInstallation(db, github, payload as Payloads['installation']);
   } else if (event === 'installation_repositories') {
     const changed = payload as Payloads['installation_repositories'];
     const { id, account } = changed.installation;

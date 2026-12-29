@@ -152,7 +152,13 @@ export const openTab = (db: Db) =>
 export async function comment(db: Db, repo: typeof repos.$inferSelect, body: string) {
   const id = nextComment++;
   const author = people.mina;
-  await receiveComment(db, networks, repo, { id, body, author, threadNumber: samplePullRequest });
+  await receiveComment(db, networks, repo, {
+    id,
+    body,
+    author,
+    threadNumber: samplePullRequest,
+    writtenAt: new Date(),
+  });
   const [command] = await db
     .select()
     .from(commands)

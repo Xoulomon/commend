@@ -33,7 +33,7 @@ function realGitHub(): GitHub {
   console.warn('GitHub is off: the GITHUB_ variables are not set');
   const off = () => Promise.reject(new Error('The GitHub App is not configured'));
   return {
-    ...{ getPerson: off, getThread: off, react: off },
+    ...{ getRepo: off, getPerson: off, getThread: off, react: off },
     ...{ findComment: off, createComment: off, updateComment: off },
   };
 }

@@ -1,5 +1,5 @@
 import { repos } from '@commend/core/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { RequestHandler } from './$types';
 import { listAdminRepos } from '#lib/server/account.ts';
 import { answer, oneOf, readBody, refuse, signInFirst } from '#lib/server/api.ts';
@@ -23,6 +23,11 @@ export const PATCH: RequestHandler = ({ params, request, locals }) =>
         `Tips in ${repo.owner}/${repo.name} will use real money from now on.`,
       );
     }
-    await db.update(repos).set({ network, defaultCurrency }).where(eq(repos.id, repo.id));
+    // Judged by the row as it is now, so two at once can't miss a change.
+    const networkChangedAt = sql`case when ${repos.network} = ${network} then ${repos.networkChangedAt} else now() end`;
+    await db
+      .update(repos)
+      .set({ network, defaultCurrency, networkChangedAt })
+      .where(eq(repos.id, repo.id));
     return { network, currency: defaultCurrency };
   });

@@ -136,6 +136,7 @@ async function testStop(stop: string, wallet: Keypair) {
     await receiveComment(db, loadNetworks({}), repo!, {
       ...{ id: 1, body: '/tip @tunde 5 XLM', author: people.mina },
       threadNumber: samplePullRequest,
+      writtenAt: new Date(),
     });
     const [command] = await db.select().from(commands);
     await verifyCommand(db, fakeGitHub(), command!.id);

@@ -212,6 +212,7 @@ test.each([
 
 const post = (change: Partial<TipPost> = {}): TipPost => ({
   ...{ ...wish, repo: repoName, number: 42, requestId: crypto.randomUUID() },
+  network: 'testnet',
   ...change,
 });
 

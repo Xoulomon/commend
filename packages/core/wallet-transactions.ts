@@ -1,6 +1,6 @@
 /** Transactions that a person's wallet signs. The website prepares them, and accepts back only
  * those: otherwise it would be an open relay that spends the operator's money. */
-import { and, count, eq, gt, inArray, sql, sum } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNotNull, or, sql, sum } from 'drizzle-orm';
 import { Refused, type Prepared } from './chain.ts';
 import { withLock, type Db } from './db.ts';
 import { enqueue } from './jobs.ts';
@@ -68,7 +68,10 @@ export async function savePrepared(
 }
 
 /** The operator's money is limited per person, so nobody can drain it by asking again and again. */
-export async function checkPaidFees({ db, chain }: Context, githubId: number): Promise<void> {
+export async function checkPaidFees(
+  { db, chain }: { db: Pick<Db, 'select'>; chain: Context['chain'] },
+  githubId: number,
+): Promise<void> {
   const [today] = await db
     .select({ count: count() })
     .from(submissions)
@@ -77,7 +80,8 @@ export async function checkPaidFees({ db, chain }: Context, githubId: number): P
         eq(submissions.network, chain.network.name),
         eq(submissions.githubId, githubId),
         inArray(submissions.kind, PAID_KINDS),
-        inArray(submissions.status, ['pending', 'succeeded']),
+        // One that failed on the ledger cost its fee too.
+        or(inArray(submissions.status, ['pending', 'succeeded']), isNotNull(submissions.ledger)),
         gt(submissions.createdAt, sql`now() - interval '1 day'`),
       ),
     );
@@ -150,6 +154,12 @@ export async function acceptSigned(
   return db.transaction(async (tx) => {
     const [taken] = await tx.select().from(submissions).where(row).for('update');
     if (taken!.status !== 'prepared') return taken!;
+    if (PAID_KINDS.includes(kind)) {
+      // Again, because any number can be prepared before the first is sent. One at a time.
+      const lock = `fees:${network}:${known.githubId}`;
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${lock}))`);
+      await checkPaidFees({ db: tx, chain }, known.githubId!);
+    }
     if (kind === 'sponsor') {
       // One at a time, so that two together can't pass the limit.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`sponsor:${network}`}))`);

@@ -21,7 +21,7 @@
 <div class="section stack">
   <h1>Tip from GitHub's own pages</h1>
   <p class="lead">
-    The extension puts a Tip button beside the people on a pull request or an issue. Press it,
+    The extension puts a Tip button beside the people on an issue or a pull request. Press it,
     choose an amount, and it posts the <code>/tip</code> comment as you.
   </p>
   <p class="prose">
@@ -89,8 +89,8 @@
   <div class="section stack">
     <h2>Then connect it</h2>
     <p class="prose">
-      Connecting lasts 7 days, or until you close the browser. After that, open a pull request where
-      Commend is installed and press Tip.
+      Connecting lasts 7 days, or until you close the browser. After that, open an issue or pull
+      request where Commend is installed and press Tip.
     </p>
     <a class="button" href={resolve('/extension/connect')} target="_blank" rel="noopener">
       Connect the extension

@@ -27,7 +27,12 @@ export async function load({ params, depends }) {
     ]);
     if (!received && !given) continue;
     const [toThem, fromThem] = await Promise.all([
-      latestTips(db, network, SHOWN, eq(tips.receiverGithubId, githubId)),
+      latestTips(
+        db,
+        network,
+        SHOWN,
+        and(eq(tips.receiverGithubId, githubId), eq(tips.receiverDeleted, false)),
+      ),
       latestTips(db, network, SHOWN, eq(tips.tipperUserId, person.id)),
     ]);
     return { stamp, login: person.login, avatarUrl, received, given, toThem, fromThem };

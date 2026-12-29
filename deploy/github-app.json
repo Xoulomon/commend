@@ -1,6 +1,6 @@
 {
   "name": "Commend",
-  "description": "Tip the people behind a pull request, on Stellar.",
+  "description": "Tip the people behind open source, on Stellar.",
   "url": "APP_URL",
   "hook_attributes": { "url": "APP_URL/webhooks/github", "active": true },
   "callback_urls": ["APP_URL/auth/github/callback"],

@@ -205,7 +205,11 @@ export async function sendSampleTips(
   const ids = COMMENTS.map((_, index) => FIRST_COMMENT + index);
   for (const [index, body] of COMMENTS.entries()) {
     const comment = { id: ids[index]!, body, threadNumber: samplePullRequest };
-    await receiveComment(db, networks, repo!, { ...comment, author: people.mina });
+    await receiveComment(db, networks, repo!, {
+      ...comment,
+      writtenAt: new Date(),
+      author: people.mina,
+    });
   }
 
   const read = () =>

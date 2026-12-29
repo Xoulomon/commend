@@ -75,6 +75,13 @@ test('real money needs an explicit yes', async () => {
     });
   }
   expect(await saved()).toBe('testnet');
+  const changedAt = async () => (await db.select().from(repos))[0]!.networkChangedAt;
+  // A new currency is no switch.
+  expect(await changedAt()).toBeNull();
   expect((await change({ ...body, realMoney: true })).status).toBe(200);
   expect(await saved()).toBe('mainnet');
+  const first = await changedAt();
+  expect(first).toBeInstanceOf(Date);
+  await change({ ...body, realMoney: true });
+  expect(await changedAt()).toEqual(first);
 });

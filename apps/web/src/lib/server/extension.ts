@@ -81,10 +81,8 @@ function viewCurrency(
   arrival: CurrencyView['arrival'],
 ): CurrencyView {
   const base = { code, minimum: showAmount(minimumTip(code)), arrival };
-  // The one that the worker would pay from.
-  const [tab] = openTabs
-    .filter(({ currency, isCutOff }) => currency === code && !isCutOff)
-    .sort((a, b) => (units(b.left) > units(a.left) ? 1 : -1));
+  // The one that the worker would try first.
+  const tab = openTabs.find(({ currency, isCutOff }) => currency === code && !isCutOff);
   if (!tab) {
     return { ...base, tab: hadTab ? 'closed' : 'none', left: null, isDaily: false, perTip: null };
   }
@@ -214,6 +212,8 @@ export async function postTip(user: User, post: TipPost): Promise<string> {
           gt(extensionPosts.createdAt, sql`now() - interval '1 hour'`),
         ),
       );
+    // The panel named a network, and said whether the money is real.
+    if (repo.network !== post.network) throw new Refused('NetworkChanged');
     if (recent!.count > POSTS_PER_HOUR) throw new Refused('RateLimited');
     const comment = await asUser<{ html_url: string }>(user, `${pathOf(ref)}/comments`, { body });
     await db.update(extensionPosts).set({ commentUrl: comment.html_url }).where(key);

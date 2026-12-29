@@ -13,6 +13,7 @@ import {
   walletLinks,
 } from '@commend/core/schema';
 import type { TipState } from '@commend/core/states';
+import { isOwnTab } from '@commend/core/tabs';
 import { isPublic } from '@commend/core/web-tips';
 import { aliasedTable, and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '@commend/core/db';
@@ -64,7 +65,9 @@ export async function readTabs(open: Open, user: User): Promise<TabView[]> {
   const known = await db
     .select()
     .from(tabs)
-    .where(and(eq(tabs.network, chain.network.name), eq(tabs.githubId, user.githubId)));
+    .where(and(eq(tabs.network, chain.network.name), eq(tabs.githubId, user.githubId)))
+    // As the worker tries them.
+    .orderBy(desc(isOwnTab), desc(tabs.remaining));
   if (known.length === 0) return [];
   const pace = await chain.getPace();
   const views = await Promise.all(
@@ -133,7 +136,10 @@ export async function listTips(db: Db, where: SQL | undefined, limit = 50) {
     .innerJoin(commands, eq(commands.id, tips.commandId))
     .innerJoin(repos, eq(repos.id, commands.repoId))
     .leftJoin(users, eq(users.id, tips.tipperUserId))
-    .leftJoin(receivers, eq(receivers.githubId, tips.receiverGithubId))
+    .leftJoin(
+      receivers,
+      and(eq(receivers.githubId, tips.receiverGithubId), eq(tips.receiverDeleted, false)),
+    )
     .leftJoin(submissions, eq(submissions.id, tips.submissionId))
     .where(where)
     .orderBy(desc(tips.createdAt), desc(tips.amount), tips.receiverGithubId)

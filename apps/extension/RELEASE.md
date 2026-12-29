@@ -1,4 +1,4 @@
-Tip the people behind a pull request or an issue without leaving GitHub. Press **Tip** beside a name, pick an amount and send.
+Tip the people behind open source, on any issue or pull request, without leaving GitHub. Press **Tip** beside a name, pick an amount and send.
 
 ## Install
 

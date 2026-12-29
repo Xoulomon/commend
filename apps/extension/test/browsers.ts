@@ -187,6 +187,7 @@ async function run() {
       const { requestId, ...tip } = posts[0]!;
       assert.match(requestId, /^[\da-f-]{36}$/);
       assert.deepEqual(tip, {
+        network: 'testnet',
         ...{ repo: 'mina/centre-court', number: 42, receiver: 'tunde' },
         ...{ amount: '5', currency: 'XLM', note: '' },
       });

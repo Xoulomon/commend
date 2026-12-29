@@ -37,7 +37,11 @@ const hookRepo = (change = {}) => ({
 });
 const comment = (body: string, change = {}, action = 'created') => ({
   ...{ action, issue: { number: samplePullRequest }, installation, repository: hookRepo() },
-  comment: { id: 500, body, user: { ...people.mina, type: 'User' }, ...change },
+  comment: {
+    ...{ id: 500, body, created_at: '2026-12-29T12:00:00Z' },
+    user: { ...people.mina, type: 'User' },
+    ...change,
+  },
 });
 const repo = async () => (await db.select().from(repos))[0]!;
 
@@ -97,6 +101,13 @@ test('a private repository stays private when an older comment arrives late', as
   expect((await repo()).isPrivate).toBe(true);
   await deliver('repository', { action: 'publicized', installation, repository: hookRepo() });
   expect((await repo()).isPrivate).toBe(false);
+});
+
+test("a comment's own date decides whether it came before a switch of network", async () => {
+  await deliver('issue_comment', comment('Hello'));
+  await db.update(repos).set({ networkChangedAt: new Date('2026-12-29T13:00:00Z') });
+  await deliver('issue_comment', comment('/tip @tunde 5 XLM'));
+  expect((await db.select().from(commands))[0]).toMatchObject({ errorCode: 'NetworkChanged' });
 });
 
 test('a new command is recorded and gets 👀', async () => {

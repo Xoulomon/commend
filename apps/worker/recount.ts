@@ -13,6 +13,7 @@ import { connect } from '@commend/core/db';
 import { formatAmount, parseAmount } from '@commend/core/money';
 import type { Network } from '@commend/core/networks';
 import { chainEvents, commands, cursors, repos, tips, users } from '@commend/core/schema';
+import { isPublic } from '@commend/core/web-tips';
 import { Keypair } from '@stellar/stellar-sdk';
 import { aliasedTable, and, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { indexEvents } from './indexer.ts';
@@ -107,7 +108,7 @@ async function compareBoards({ name, currencies }: Network): Promise<boolean> {
     .select({
       id: tips.chainTipId,
       repo: sql<string>`${repos.owner} || '/' || ${repos.name}`,
-      isShown: sql<boolean>`${repos.isPrivate} = false and ${repos.installationId} is not null`,
+      isShown: sql<boolean>`${isPublic}`,
       from: users.login,
       isFromGone: sql<boolean>`${users.deletedAt} is not null`,
       to: receivers.login,
@@ -116,7 +117,10 @@ async function compareBoards({ name, currencies }: Network): Promise<boolean> {
     .innerJoin(commands, eq(commands.id, tips.commandId))
     .innerJoin(repos, eq(repos.id, commands.repoId))
     .leftJoin(users, eq(users.id, tips.tipperUserId))
-    .leftJoin(receivers, eq(receivers.githubId, tips.receiverGithubId))
+    .leftJoin(
+      receivers,
+      and(eq(receivers.githubId, tips.receiverGithubId), eq(tips.receiverDeleted, false)),
+    )
     .where(and(eq(tips.network, name), isNotNull(tips.chainTipId)));
   const about = new Map(known.map((tip) => [tip.id!, tip]));
 

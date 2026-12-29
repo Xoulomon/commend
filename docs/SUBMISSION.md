@@ -11,14 +11,14 @@ Commend
 
 ## One line
 
-Tip the people behind a pull request, on Stellar, with a comment on GitHub.
+Tip the people behind open source, on Stellar, with a comment on GitHub.
 
 ## Description
 
 Reviews, triage, documentation and small fixes keep open source running, and almost none of it is paid. Saying thank you with
 money means leaving GitHub, asking how someone can be paid, and hoping their country is supported.
 
-With Commend, a maintainer comments `/tip @alice 5 USDC for the review` on a pull request. Commend checks that Alice
+With Commend, a maintainer comments `/tip @alice 5 USDC for the review` on an issue or a pull request. Commend checks that Alice
 contributed to that thread, pays her from the maintainer's own Stellar wallet, and replies with a receipt anyone can check.
 If Alice has no wallet yet, a smart contract holds the tip for her GitHub account until she adds one, even one with no XLM.
 
@@ -27,13 +27,13 @@ it, not our server. Limits can be changed or revoked at any time, and only with 
 
 ## Who it is for
 
-- Maintainers who want to thank reviewers without leaving GitHub, and never overspend.
+- Maintainers who want to thank people for issues, code, reviews and helpful comments without leaving GitHub, and never overspend.
 - Contributors who want to receive dollars without a US bank account, or without a wallet to begin with.
 - Anyone who wants to tip once from a phone by QR code, without signing up or showing a name.
 
 ## What is new
 
-- **Verified work.** The receiver must have contributed to the thread.
+- **Verified work.** The receiver must have contributed to the thread: opened it, written its code, reviewed it or commented.
 - **The Tab.** One signature sets limits that the contract enforces, and our server can't exceed them.
 - **Tips before wallets.** The contract holds a tip against a GitHub ID. Commend pays to set up a new wallet when it is claimed.
 - **Team split.** `/tip team 30 USDC` shares one tip among a pull request's author and reviewers, all or nothing.

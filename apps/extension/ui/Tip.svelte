@@ -110,7 +110,13 @@
     if (isSending || !event.isTrusted) return;
     if (!unsure && (!view || !currency || !amount.ok || objection)) return;
     const tip: TipPost = unsure ?? {
-      ...{ requestId, repo: view!.repo, number, receiver: view!.receiver!.login },
+      ...{
+        requestId,
+        network: view!.network,
+        repo: view!.repo,
+        number,
+        receiver: view!.receiver!.login,
+      },
       ...{ amount: formatAmount(amount.ok ? amount.units : 0n), currency: code },
       note: note.trim().replace(/\s+/g, ' '),
     };

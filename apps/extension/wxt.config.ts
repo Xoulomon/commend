@@ -14,7 +14,7 @@ export default defineConfig({
   manifest: {
     name: APP_NAME,
     version: EXTENSION_VERSION,
-    description: 'Tip the people behind a pull request or an issue, from GitHub.',
+    description: 'Tip the people behind open source, on any issue or pull request, from GitHub.',
     permissions: ['storage'],
     // Firefox takes no port here.
     host_permissions: ['https://github.com/*', `${app.protocol}//${app.hostname}/*`],

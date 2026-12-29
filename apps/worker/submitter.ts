@@ -13,6 +13,7 @@ import {
   users,
 } from '@commend/core/schema';
 import { transition } from '@commend/core/states';
+import { isOwnTab } from '@commend/core/tabs';
 import { checkWalletTransaction } from '@commend/core/wallet-transactions';
 import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { applyTips, type Context } from '@commend/core/sync';
@@ -85,14 +86,22 @@ export async function submitTips(context: Context, commandId: string): Promise<v
   });
 }
 
-/** Step 2: build, simulate and sign. */
+/** This Tab can't pay anything now, so another one may. */
+const UNUSABLE = [
+  ...['TabMissing', 'TabExpired', 'WrongSender', 'ApprovalMissing', 'LowBalance', 'BalanceFrozen'],
+];
+const OVER_LIMIT = ['AbovePerTipCap', 'AboveDailyCap', 'AboveBudget'];
+/** Each costs a simulation, and strangers can open as many as they like. */
+const MOST_TABS = 5;
+
+/** Step 2: build, simulate and sign. The tipper may have several Tabs, some of them useless. */
 async function prepareTips(
-  { db, chain }: Context,
+  context: Context,
   commandId: string,
   waiting: (typeof tips.$inferSelect)[],
 ): Promise<Prepared> {
-  const [row] = await db
-    .select()
+  const rows = await context.db
+    .select({ tab: tabs, tipper: users, command: commands, isOwn: isOwnTab })
     .from(commands)
     .innerJoin(users, eq(users.id, commands.tipperUserId))
     .innerJoin(
@@ -104,12 +113,32 @@ async function prepareTips(
       ),
     )
     .where(eq(commands.id, commandId))
-    // An open Tab before a closed one, then the one with the most left.
-    .orderBy(sql`${tabs.closedAt} is not null`, desc(tabs.remaining))
-    .limit(1);
-  if (!row) throw new Refused('TabMissing');
-  const { tabs: tab, users: tipper, commands: command } = row;
-  const currency = chain.network.currencies.find(({ code }) => code === command.currency);
+    // Those known to be the tipper's, then open before closed, then the one with the most left.
+    .orderBy(desc(isOwnTab), sql`${tabs.closedAt} is not null`, desc(tabs.remaining))
+    .limit(MOST_TABS);
+  let refused: Refused | null = null;
+  for (const { tab, tipper, command, isOwn } of rows) {
+    try {
+      return await prepareFromTab(context, tab, tipper.githubId, command.currency, waiting);
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      // A limit that the tipper set is an answer. One that a stranger set is not.
+      const isFinal = OVER_LIMIT.includes(error.code) ? isOwn : !UNUSABLE.includes(error.code);
+      if (isFinal) throw error;
+      refused ??= error;
+    }
+  }
+  throw refused ?? new Refused('TabMissing');
+}
+
+async function prepareFromTab(
+  { chain }: Context,
+  tab: typeof tabs.$inferSelect,
+  githubId: number,
+  code: string,
+  waiting: (typeof tips.$inferSelect)[],
+): Promise<Prepared> {
+  const currency = chain.network.currencies.find((each) => each.code === code);
   if (!currency) throw new Refused('TokenNotAllowed');
   const legs = waiting.map((tip) => ({
     tipId: tip.chainTipId!,
@@ -117,9 +146,7 @@ async function prepareTips(
     amount: tip.amount,
   }));
   try {
-    return await chain.prepare(
-      chain.tipFromTab(tab.ownerAddress, tipper.githubId, currency.token, legs),
-    );
+    return await chain.prepare(chain.tipFromTab(tab.ownerAddress, githubId, currency.token, legs));
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
     const { code } = error;
@@ -127,7 +154,7 @@ async function prepareTips(
       const total = waiting.reduce((sum, { amount }) => sum + amount, 0n);
       throw new Refused(await chain.explainTokenRefusal(tab.ownerAddress, currency, total));
     }
-    if (!['AbovePerTipCap', 'AboveDailyCap', 'AboveBudget'].includes(code)) throw error;
+    if (!OVER_LIMIT.includes(code)) throw error;
     const current = await chain.getTab(tab.ownerAddress, currency.token);
     if (!current) throw error;
     const { perTipCap, dailyCap, spentToday, remaining } = current;

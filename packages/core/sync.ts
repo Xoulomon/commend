@@ -95,7 +95,8 @@ export async function syncFromLedger(
     for (const { owner, token, tab } of changedTabs) {
       const currency = chain.network.currencies.find((listed) => listed.token === token)?.code;
       if (!currency) continue;
-      if (!tab) {
+      // A Tab may name any 64-bit number. Past this one it is nobody's GitHub ID, and can't be stored.
+      if (!tab || !Number.isSafeInteger(tab.githubId)) {
         await tx
           .update(tabs)
           .set({ closedAt: sql`now()` })
