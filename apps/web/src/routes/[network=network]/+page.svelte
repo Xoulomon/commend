@@ -154,10 +154,15 @@
       </li>
     </ol>
     {#if data.install}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- on GitHub -->
-      <a class="button primary" href={data.install} target="_blank" rel="noopener">
-        Add {APP_NAME} to a repository
-      </a>
+      <div class="start">
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- on GitHub -->
+        <a class="button primary" href={data.install} target="_blank" rel="noopener">
+          Add {APP_NAME} to a repository
+        </a>
+        <a class="button" href={resolve('/extension')} target="_blank" rel="noopener">
+          Get the browser extension
+        </a>
+      </div>
     {:else if data.isDemo}
       <a
         class="button primary"
@@ -226,6 +231,11 @@
   }
   .receipt {
     max-width: 420px;
+  }
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
   }
   @media (min-width: 768px) {
     h1 {

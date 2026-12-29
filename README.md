@@ -121,7 +121,7 @@ Start reading at `contracts/tipjar/src/lib.rs`, then `apps/worker/submitter.ts`,
 
 It puts a **Tip** button beside the people on a GitHub pull request or issue, in Chrome, Brave, Edge and Firefox. It only
 posts the `/tip` comment as you; it can't sign with your wallet or change your limits. It needs real GitHub and a public
-site, so it doesn't work with the demo, and there is no release to download yet.
+site, so it doesn't work with the demo.
 
 ![The panel beside a pull request](docs/screens/extension-panel-clay.png)
 
