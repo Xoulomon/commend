@@ -10,6 +10,8 @@ wallet yet, the contract holds the tip for her GitHub account until she adds one
 
 **Live on Stellar testnet:** <https://web-production-bac01006.up.railway.app>
 
+[![Tips on our test repository](https://web-production-bac01006.up.railway.app/badge/testnet/Stellar-Shelter/StellarShelter.svg)](https://web-production-bac01006.up.railway.app/testnet/r/Stellar-Shelter/StellarShelter)
+
 ## How to run
 
 You need Docker and an internet connection. No accounts, keys or `.env` file. Ports 3000 and 54329 must be free.
@@ -136,7 +138,7 @@ and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
 ```sh
 pnpm install
 pnpm check         # format, lint, types
-pnpm test          # 364 tests; starts its own throwaway Postgres in Docker
+pnpm test          # 365 tests; starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
 pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome

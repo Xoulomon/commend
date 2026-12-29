@@ -140,6 +140,18 @@ describe('verifying a command', () => {
     expect(await statesOf(db, await comment(db, repo, '/tip @kofi 1'))).toEqual(['submitting']);
   });
 
+  test('a tip that paid nobody does not use up the five a day', async () => {
+    for (const state of ['failed', 'cancelled', 'rejected'] as const) {
+      const id = await comment(db, repo, '/tip @ada 1');
+      await statesOf(db, id);
+      await db.update(tips).set({ state }).where(eq(tips.commandId, id));
+    }
+    for (let count = 0; count < 5; count++) {
+      expect(await statesOf(db, await comment(db, repo, '/tip @ada 1'))).toEqual(['submitting']);
+    }
+    expect(await errorOf(await comment(db, repo, '/tip @ada 1'))).toBe('RateLimited');
+  });
+
   test('the twenty-first command in an hour is refused', async () => {
     const [mina] = await db.select().from(users).where(eq(users.githubId, people.mina.id));
     const tipper =

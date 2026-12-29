@@ -1,4 +1,4 @@
-import { and, count, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gt, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from './db.ts';
 import type { GitHub, Person } from './github.ts';
 import { commentTipId } from './ids.ts';
@@ -164,7 +164,7 @@ export async function verifyCommand(db: Db, github: GitHub, commandId: string): 
               eq(commands.threadNumber, threadNumber),
               eq(tips.tipperUserId, tipper.id),
               eq(tips.receiverGithubId, person.id),
-              ne(tips.state, 'rejected'),
+              notInArray(tips.state, ['rejected', 'failed', 'cancelled']),
               gt(tips.createdAt, sql`now() - interval '1 day'`),
             ),
           );

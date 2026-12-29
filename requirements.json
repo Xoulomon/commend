@@ -4,7 +4,7 @@
     "priority": "P0",
     "phase": 0,
     "status": "passing",
-    "evidence": "Clean git clone: pnpm install, check, test (350 tests) and build pass through scripts/ci.sh"
+    "evidence": "Clean git clone: pnpm install, check, test (365 tests) and build pass through scripts/ci.sh"
   },
   {
     "id": "OPS-2",
@@ -375,7 +375,7 @@
     "priority": "P0",
     "phase": 5,
     "status": "passing",
-    "evidence": "qr.spec.ts 'C: a guest pays by QR code, with the name hidden': waiting to paid with no reload. pnpm test:deposits: paid while the worker was off, exactly one tip each. Hashes in docs/PROOF.md, 'QR tips'"
+    "evidence": "qr.spec.ts 'C: a guest pays by QR code, with the name hidden': waiting to paid with no reload. pnpm test:deposits: paid while the worker was off, exactly one tip each. Hashes in docs/PROOF.md, 'QR tips'. On the live site a guest's 1 XLM deposit, 0ca020e3f6, was paid out in 9fd3002ec5"
   },
   {
     "id": "QR-3",
@@ -451,8 +451,8 @@
     "id": "LB-7",
     "priority": "P0",
     "phase": 6,
-    "status": "todo",
-    "evidence": "Not yet shown in a GitHub README: that needs a public address. The badge renders as an image on the repository page (docs/screens/clay-repository-1280.png), and escaping and caching are tested (apps/web/test/board.test.ts)"
+    "status": "passing",
+    "evidence": "README.md shows the badge from the live site, linked to the repository page; GitHub's image proxy answers 200 image/svg+xml for it. Escaping and caching: apps/web/test/board.test.ts"
   },
   {
     "id": "LB-8",
@@ -480,14 +480,14 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Only against a stand-in server: pnpm --filter extension test:browsers, in Chrome and Firefox. Not yet compared with the contract on real GitHub"
   },
   {
     "id": "EXT-4",
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Only against a stand-in server: pnpm --filter extension test:browsers. No tip has been sent from the extension on real GitHub"
   },
   {
     "id": "EXT-5",
@@ -515,7 +515,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": ""
+    "evidence": "Both builds load and pass pnpm --filter extension test:browsers. No real tip has been sent from either"
   },
   {
     "id": "EXT-9",
@@ -529,7 +529,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": "Workflow and scripts/release-extension.sh are written. Needs a public repository and a live site"
+    "evidence": "scripts/release-extension.sh built both zips and checksums for the live site on 29 December, asking only for storage, github.com and the site. Not published yet"
   },
   {
     "id": "EXT-11",
@@ -585,7 +585,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": "Steps in deploy/README.md. Not deployed: needs a hosting account and a yes"
+    "evidence": "Live on testnet since 29 December: https://web-production-bac01006.up.railway.app, with no sleep setting. A real comment was answered in 8 seconds. An hour without any visit has not been timed, and Railway's free plan sleeps once the 30-day trial ends"
   },
   {
     "id": "REL-4",
