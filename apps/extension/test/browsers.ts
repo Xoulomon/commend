@@ -174,7 +174,7 @@ async function run() {
     postAnswer = { status: 200, body: { url: `${PULL}#issuecomment-1` } };
     await check('pressing Send twice posts one comment, with the token', async () => {
       await open(ok(thread([XLM, USDC])));
-      await picture('clay');
+      await picture('testnet');
       await says(
         'Testnet: play money',
         'Paid straight away',
@@ -226,7 +226,7 @@ async function run() {
     const mainnet = thread([USDC], { network: 'mainnet' });
     const states: [string, typeof threadAnswer, string[]][] = [
       [
-        'grass',
+        'mainnet',
         ok(mainnet),
         [
           'Mainnet: real money',
@@ -298,13 +298,13 @@ async function run() {
       };
       await check('popup: the same form for the open thread, and its tips', async () => {
         threadAnswer = ok(thread([XLM]));
-        const shown = await popup(PULL, 'clay', '@mina', '@tunde', '82.50 XLM left', '@ada');
+        const shown = await popup(PULL, 'testnet', '@mina', '@tunde', '82.50 XLM left', '@ada');
         await shown.close();
         threadAnswer = ok(mainnet);
-        await (await popup(PULL, 'grass', 'Mainnet: real money')).close();
+        await (await popup(PULL, 'mainnet', 'Mainnet: real money')).close();
       });
       await check('popup: someone else by name, then away from a thread', async () => {
-        const shown = await popup(PULL, 'grass');
+        const shown = await popup(PULL, 'mainnet');
         await shown.evaluate(() =>
           [...document.querySelectorAll('button')]
             .find((each) => each.textContent === 'Tip someone else')!
@@ -322,7 +322,7 @@ async function run() {
         ).close();
       });
       await check('popup: Disconnect forgets the token and tells Commend', async () => {
-        const shown = await popup(PULL, 'grass');
+        const shown = await popup(PULL, 'mainnet');
         tokens = [];
         await shown.evaluate(() =>
           [...document.querySelectorAll('button')]

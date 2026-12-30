@@ -60,7 +60,7 @@
   nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border-bottom: var(--painted);
+    border-bottom: var(--rule);
   }
   nav a {
     display: flex;
@@ -82,10 +82,10 @@
   }
   nav [aria-current] {
     background: var(--line);
-    color: var(--court-deep);
+    color: var(--on-line);
   }
   .content > :global(* + *) {
-    border-top: var(--painted);
+    border-top: var(--rule);
   }
   @media (min-width: 1024px) {
     .settings {
@@ -95,7 +95,7 @@
     }
     nav {
       display: block;
-      border-right: var(--painted);
+      border-right: var(--rule);
       border-bottom: 0;
     }
     nav a,

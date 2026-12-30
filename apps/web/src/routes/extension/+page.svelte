@@ -106,7 +106,7 @@
 
 <style>
   .browsers > * + * {
-    border-top: var(--painted);
+    border-top: var(--rule);
   }
   @media (min-width: 1024px) {
     .browsers {
@@ -115,7 +115,7 @@
     }
     .browsers > * + * {
       border-top: 0;
-      border-left: var(--painted);
+      border-left: var(--rule);
     }
   }
   /* Steps are numbered like sets on a board. */
@@ -139,6 +139,7 @@
     width: 32px;
     border-radius: 3px;
     background: var(--tile);
+    color: #fff;
     font: 800 28px/36px var(--condensed);
     text-align: center;
   }

@@ -1,10 +1,20 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  /** An umpire's score slip, torn off at the bottom. For tips and receipts only. */
-  let { children, arriving = false }: { children: Snippet; arriving?: boolean } = $props();
+  import { tilt } from './tilt.ts';
+  /** A paper receipt, torn off at the bottom. For tips and receipts only. */
+  let {
+    children,
+    arriving = false,
+    leans = false,
+  }: {
+    children: Snippet;
+    arriving?: boolean;
+    /** Whether it answers to the pointer, as something to pick up. */
+    leans?: boolean;
+  } = $props();
 </script>
 
-<div class={['shadow', { arriving }]}>
+<div class={['shadow', { arriving }]} {@attach (element) => (leans ? tilt(element) : undefined)}>
   <div class="paper on-slip">{@render children()}</div>
 </div>
 
@@ -12,6 +22,7 @@
   .shadow {
     filter: drop-shadow(0 4px 0 rgb(0 0 0 / 28%));
     min-width: 0;
+    transition: transform 140ms ease-out;
   }
   .paper {
     padding: 16px 20px 28px;

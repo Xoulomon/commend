@@ -6,7 +6,7 @@
   let { line, board, title }: { line: BoardRow; board: Board; title: string } = $props();
 </script>
 
-<section aria-label={title}>
+<section class="dark" aria-label={title}>
   <h2>{title}</h2>
   <dl>
     {#each figuresOf(line, board) as { sort, label, text } (sort)}

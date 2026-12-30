@@ -58,7 +58,7 @@ if (process.env.WEB === 'dev') {
 /** A second website on the next port, for looking at only. Nothing here can reach mainnet: its
  * "mainnet" is the demo's contract on testnet. Its testnet is unreachable, to show what happens when
  * Stellar doesn't answer. It shares the database and sessions. */
-// For the screenshots, which copy tips to the other court.
+// For the screenshots, which copy tips to the other network.
 writeFileSync(join(demoDir, 'database-url'), `${process.env.TEST_POSTGRES}/template_commend`);
 while (!isStopping && !readDemo({ DEMO_DIR: demoDir })?.setup.ready) await setTimeout(500);
 if (!isStopping) {

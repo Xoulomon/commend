@@ -14,7 +14,7 @@
   }: { tip: TipView; network: NetworkName; arriving?: boolean } = $props();
 </script>
 
-<Slip {arriving}>
+<Slip {arriving} leans>
   <a href={resolve('/[network=network]/tip/[id]', { network, id: tip.id })}>
     <b>{tip.amount} <span>{tip.currency}</span></b>
     <span class="state">{stateWord(tip.state)}</span>

@@ -6,7 +6,9 @@ A maintainer comments `/tip @alice 5 USDC for the review` on GitHub. Commend che
 that thread, by opening the issue or pull request, writing its code, reviewing it or commenting, then pays her from the maintainer's own wallet, inside limits a smart contract enforces. If she has no
 wallet yet, the contract holds the tip for her GitHub account until she adds one.
 
-![The leaderboard and the latest tips, on testnet](docs/screens/clay-home-1280.png)
+![The welcome page: a desk at midnight, somebody reading code, and the word Commend behind them](docs/screens/welcome-1280.png)
+
+![The leaderboard and the latest tips, on testnet](docs/screens/testnet-home-1280.png)
 
 **Live on Stellar testnet:** <https://web-production-bac01006.up.railway.app>
 
@@ -123,7 +125,7 @@ It puts a **Tip** button beside the people on a GitHub pull request or issue, in
 posts the `/tip` comment as you; it can't sign with your wallet or change your limits. It needs real GitHub and a public
 site, so it doesn't work with the demo.
 
-![The panel beside a pull request](docs/screens/extension-panel-clay.png)
+![The panel beside a pull request](docs/screens/extension-panel-testnet.png)
 
 `pnpm --filter extension test:browsers` drives the built extension in real Chrome and Firefox, against saved GitHub pages.
 To load your own build, run `EXTENSION_APP_URL=https://your-site pnpm --filter extension build` and load
@@ -155,7 +157,7 @@ node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back
 node --env-file=.env apps/worker/trustlines.ts testnet   # what the deposit account still needs for QR tips
 ```
 
-The browser tests save their pictures in `docs/screens`. Those named `grass-*` show the mainnet look on a test server; nothing is
+The browser tests save their pictures in `docs/screens`. Those named `mainnet-*` show the mainnet look on a test server; nothing is
 on mainnet.
 
 To run the parts by hand, copy `.env.example` to `.env`, then:

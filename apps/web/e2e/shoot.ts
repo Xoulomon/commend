@@ -23,7 +23,8 @@ export async function shoot(page: Page, name: string) {
     expect.soft(overflow, `${name} at ${width} scrolls sideways`).toBeLessThanOrEqual(width);
     if (width === 768 && !name.includes('-home')) continue;
     // An open dialog covers the window, so the rest of the page would only be dimmed.
-    const fullPage = (await page.locator('dialog[open]').count()) === 0;
+    // The welcome story's set stays in the window while the page scrolls past it.
+    const fullPage = name !== 'welcome' && (await page.locator('dialog[open]').count()) === 0;
     await page.screenshot({
       ...{ path: join(folder, `${name}-${width}.png`), fullPage, animations: 'disabled' },
     });

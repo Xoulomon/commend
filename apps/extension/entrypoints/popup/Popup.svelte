@@ -42,8 +42,8 @@
   <a {href} target="_blank" rel="noopener">{words}</a>
 {/snippet}
 
-<div class="ground" data-court={view && (view.network === 'mainnet' ? 'grass' : 'clay')}>
-  <header>
+<div class={['ground', { dark: !view }]} data-network={view?.network}>
+  <header class="dark">
     <b>Commend</b>
     {#if account}
       <span>
@@ -114,17 +114,16 @@
   :global(p) {
     margin: 0;
   }
-  /* Ink until Commend says which court this repository plays on. */
+  /* Black until Commend says which network this repository is on. */
   .ground {
     width: 376px;
-    background: var(--court) var(--texture);
-    color: #fff;
+    background: var(--ground) var(--texture);
+    color: var(--line);
     font: 400 16px/1.5 var(--text);
     font-variant-numeric: tabular-nums;
   }
-  .ground:not([data-court]) {
-    --court: var(--ink);
-    --court-deep: var(--ink);
+  .ground:not([data-network]) {
+    --ground: var(--ink);
     --texture: none;
   }
   .ground :global(.patch) {
@@ -139,8 +138,7 @@
     padding: 0 16px;
   }
   header {
-    background: var(--court-deep);
-    border-bottom: 3px solid var(--line);
+    background: var(--black);
   }
   header b {
     font: 800 28px/1 var(--condensed);

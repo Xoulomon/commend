@@ -156,7 +156,7 @@
     }
     .practice > .thread {
       grid-area: 2 / 1;
-      border-top: var(--painted);
+      border-top: var(--rule);
       border-left: 0;
     }
   }

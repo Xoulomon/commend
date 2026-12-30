@@ -13,7 +13,7 @@
   import { networkLabel } from '../../web/src/lib/format.ts';
   import { APP, ask, Problem } from '../lib/messages.ts';
 
-  /** One tip on a score slip, from who to sent. The panel and the popup both show it. */
+  /** One tip on a slip, from who to sent. The panel and the popup both show it. */
   let {
     repo,
     number,
@@ -137,8 +137,8 @@
   <a {href} target="_blank" rel="noopener">{words}</a>
 {/snippet}
 
-<!-- The slip lies on a patch of the repository's court. Until Commend names the network it is ink. -->
-<div class="patch" data-court={view && (view.network === 'mainnet' ? 'grass' : 'clay')}>
+<!-- The slip lies on a patch of the network's colour. Until Commend names the network it is black. -->
+<div class={['patch', { dark: !view }]} data-network={view?.network}>
   <div class="strip">
     <b>{view ? networkLabel(view.network) : 'Commend'}</b>
     {#if onclose}<button class="link" type="button" onclick={onclose}>Close</button>{/if}
@@ -278,8 +278,9 @@
     background: var(--ink);
     color: #fff;
   }
-  .patch[data-court] {
-    background: var(--court) var(--texture);
+  .patch[data-network] {
+    background: var(--ground) var(--texture);
+    color: var(--ink);
   }
   .strip {
     display: flex;

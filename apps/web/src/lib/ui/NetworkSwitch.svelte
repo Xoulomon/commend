@@ -3,7 +3,7 @@
   import Dialog from './Dialog.svelte';
   import type { NetworkName } from '@commend/core/networks';
 
-  /** Two courts side by side. Moving to real money asks once per browser. */
+  /** Two networks side by side. Moving to real money asks once per browser. */
   let {
     current,
     hrefs,
@@ -29,7 +29,7 @@
 <nav aria-label="Network">
   <a
     href={hrefs.testnet}
-    data-court="clay"
+    data-network="testnet"
     aria-current={current === 'testnet' ? 'true' : undefined}
   >
     <b>Testnet:</b> play money
@@ -37,14 +37,14 @@
   {#if hrefs.mainnet}
     <a
       href={hrefs.mainnet}
-      data-court="grass"
+      data-network="mainnet"
       aria-current={current === 'mainnet' ? 'true' : undefined}
       onclick={choose}
     >
       <b>Mainnet:</b> real money
     </a>
   {:else}
-    <span class="off" data-court="grass" role="link" aria-disabled="true">
+    <span class="off" data-network="mainnet" role="link" aria-disabled="true">
       <b>Mainnet:</b> not available yet
     </span>
   {/if}
@@ -68,10 +68,10 @@
     display: block;
     padding: 6px 10px;
     border: 2px solid transparent;
-    background: var(--court) var(--texture);
-    color: #fff;
+    background: var(--ground) var(--texture);
+    color: var(--ink);
     text-decoration: none;
-    opacity: 0.72;
+    opacity: 0.8;
   }
   nav > :first-child {
     border-radius: 6px 0 0 6px;
@@ -89,6 +89,7 @@
   }
   .off {
     background: none;
+    color: #fff;
     border: 2px dashed rgb(255 255 255 / 60%);
     opacity: 1;
     cursor: not-allowed;

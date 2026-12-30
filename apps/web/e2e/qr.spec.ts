@@ -43,12 +43,12 @@ test('C: a guest pays by QR code, with the name hidden', async ({ page }) => {
   await page.getByRole('button', { name: 'Show the QR code' }).click();
   await expect(page.getByRole('alert')).toContainText('not a Stellar account address');
   await page.getByLabel('Where should we return this').fill('');
-  await shoot(page, 'clay-tip-by-qr');
+  await shoot(page, 'testnet-tip-by-qr');
   const { link } = await show();
   const memo = fieldsOf(link).memo!;
   await expect(main(page).locator('.memo')).toHaveText(memo);
   await expect(main(page)).toContainText('stays available to @tunde');
-  await shoot(page, 'clay-qr-waiting');
+  await shoot(page, 'testnet-qr-waiting');
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const { destination, amount } = fieldsOf(link);
@@ -61,7 +61,7 @@ test('C: a guest pays by QR code, with the name hidden', async ({ page }) => {
   await expect(main(page)).toContainText('Enter 5 XLM yourself.');
   const address = await scan(code(page));
   expect(address).toBe(muxedAddress(destination!, memo));
-  await shoot(page, 'clay-qr-address-code');
+  await shoot(page, 'testnet-qr-address-code');
 
   const paid = await payLink(payer, link, { asPath: true });
   // Nothing is reloaded or clicked here.
@@ -69,7 +69,7 @@ test('C: a guest pays by QR code, with the name hidden', async ({ page }) => {
   await expect(main(page)).toContainText('Anonymous');
   await expect(main(page)).toContainText('Checked against the contract just now');
   console.log(`Guest, QR as a path payment: ${paid}`);
-  await shoot(page, 'clay-qr-paid');
+  await shoot(page, 'testnet-qr-paid');
 });
 
 test('a hidden QR tip from someone signed in shows no account anywhere', async ({ page }) => {
@@ -169,7 +169,7 @@ test('a wrong amount is explained, and a payment without a memo is only recorded
   const low = await payLink(payer, link, { amount: '0.05' });
   await expect(main(page)).toContainText("0.05 XLM, which can't be sent on");
   await expect(main(page)).toContainText('quote reference');
-  await shoot(page, 'clay-qr-wrong-amount');
+  await shoot(page, 'testnet-qr-wrong-amount');
   const before = await db.$count(deposits, isNull(deposits.memo));
   const bare = await payLink(payer, link, { memo: null });
   await expect
@@ -184,13 +184,13 @@ test('a wrong amount is explained, and a payment without a memo is only recorded
       .set({ createdAt: sql`now() - interval '61 minutes'` })
       .where(eq(tips.id, id));
     await expect(main(page)).toContainText('This code has expired');
-    await shoot(page, 'clay-qr-expired');
+    await shoot(page, 'testnet-qr-expired');
     const late = await payLink(payer, link, { amount: '3' });
     await expect(main(page)).toContainText('Held for @mina');
     await expect(main(page)).toContainText('It has no end date');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('3 XLM');
     console.log(`Late, and 3 XLM instead of 2: ${late}`);
-    await shoot(page, 'clay-qr-held');
+    await shoot(page, 'testnet-qr-held');
   });
 });
 
@@ -203,7 +203,7 @@ test('a tip in a stablecoin carries its issuer', async ({ page }) => {
     ...{ memo_type: 'MEMO_ID', network_passphrase: testnet.passphrase },
   });
   await expect(main(page)).toContainText('goes to the refund address you gave');
-  await shoot(page, 'clay-qr-stablecoin');
+  await shoot(page, 'testnet-qr-stablecoin');
   // The other code, as a wallet that only reads addresses would pay it.
   await page.getByRole('button', { name: 'Show an address code' }).click();
   const hash = await payLink(issuer, link, { to: await scan(code(page)), memo: null });

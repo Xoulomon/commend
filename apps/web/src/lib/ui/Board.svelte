@@ -82,7 +82,7 @@
   </div>
 {/snippet}
 
-<section class="board" aria-label="Board" aria-busy={!shown}>
+<section class="board dark" aria-label="Board" aria-busy={!shown}>
   <nav aria-label="Boards">
     {#each Object.entries(BOARDS) as [board, name] (board)}
       <!-- eslint-disable svelte/no-navigation-without-resolve -- `home` is resolved -->

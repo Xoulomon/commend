@@ -7,6 +7,8 @@
   import { follow } from '#lib/live.ts';
   import { sender } from '#lib/tips.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import CopyButton from '#lib/ui/CopyButton.svelte';
+  import TipLine from '#lib/ui/TipLine.svelte';
   import Board from '#lib/ui/Board.svelte';
   import Slip from '#lib/ui/Slip.svelte';
   import Slips from '#lib/ui/Slips.svelte';
@@ -44,6 +46,15 @@
       ...{ isHidden: false, state: 'paid' as const },
     },
   );
+  let to = $state('');
+  let amount = $state('5');
+  // svelte-ignore state_referenced_locally
+  let currency = $state(data.currencies.includes('USDC') ? 'USDC' : (data.currencies[0] ?? 'XLM'));
+  let note = $state('');
+  const command = $derived(
+    `/tip @${to || 'name'} ${amount || '5'} ${currency}${note ? ` for ${note}` : ''}`,
+  );
+
   $effect(() =>
     follow(
       network,
@@ -75,9 +86,16 @@
     <div>
       <h1>Tip the people behind open source.</h1>
       <p class="lead">
-        For an issue, a pull request, a review or a helpful comment: write
-        <code>/tip @name 5 USDC</code> in the thread and {APP_NAME} pays them on Stellar.
+        For an issue, a pull request, a review or a helpful comment: write one line in the thread
+        and
+        {APP_NAME} pays them on Stellar.
       </p>
+    </div>
+    <div class="wide">
+      <TipLine bind:to bind:amount bind:currency bind:note currencies={data.currencies}>
+        <CopyButton text={command} what="this comment" isNamed />
+        <span class="small">Then paste it on GitHub, where {APP_NAME} is installed.</span>
+      </TipLine>
     </div>
     <div class="wide">
       <Board
@@ -178,14 +196,11 @@
 
 <style>
   /* The command reads as one piece. */
-  .lead code {
-    white-space: nowrap;
-  }
   .home > * {
     min-width: 0;
   }
   .home > * + * {
-    border-top: var(--painted);
+    border-top: var(--rule);
   }
   /* The slips keep to their side of the centre line, all the way down. */
   @media (min-width: 1024px) {
@@ -196,7 +211,7 @@
     .home > .latest {
       grid-area: 1 / 2 / span 2;
       border-top: 0;
-      border-left: var(--painted);
+      border-left: var(--rule);
     }
     .how {
       grid-area: 2 / 1;
@@ -243,9 +258,6 @@
     }
     .lead {
       font-size: 20px;
-    }
-    .lead code {
-      font-size: 16px;
     }
     .thread > li {
       grid-template-columns: 200px 1fr;

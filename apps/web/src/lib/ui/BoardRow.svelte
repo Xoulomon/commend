@@ -62,6 +62,23 @@
     padding: 12px;
     border-top: 1px solid rgb(255 255 255 / 22%);
   }
+  /* The row under the pointer lights up, digits and all. */
+  li:has(a) {
+    position: relative;
+    transition: background-color 120ms;
+  }
+  li:has(a:hover) {
+    background: #222226;
+  }
+  li:has(a:hover) :global(.digits),
+  li:has(a:hover) .rank {
+    color: var(--ball);
+  }
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
   .rank {
     font: 700 20px/1 var(--condensed);
     text-align: right;

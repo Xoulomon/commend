@@ -235,7 +235,7 @@ back: 4 XLM in [`9067521128`](https://stellar.expert/explorer/testnet/tx/9067521
 
 ### A tip landing
 
-[`screens/tip-landing.gif`](screens/tip-landing.gif) is a real testnet payment of 40 XLM by QR code. The page was not reloaded.
+[`screens/tip-landing.gif`](screens/tip-landing.gif) is a real testnet payment of 40 XLM by QR code. The page was not reloaded. Hash: `38969a1751ed75961e71e46eb517830e8c391247171098ac4704c823ce3e961f`.
 
 ## Phase 7: browser extension
 
@@ -304,7 +304,7 @@ The same script deployed it to testnet again, as
 `apps/worker/test/isolation.test.ts` fills both networks with the same people, comment, memo, tip IDs and hashes, runs everything the
 worker does on one, and compares every row of the other. It runs in both directions. Further tests: a signature for testnet is
 refused on mainnet, each network signs with its own operator, and a sponsorship on one leaves the other unused.
-`pnpm --filter web test:e2e` pictured the grass court on every screen where money moves (`docs/screens/grass-*`).
+`pnpm --filter web test:e2e` pictured the mainnet look on every screen where money moves (`docs/screens/mainnet-*`).
 
 ## Phase 9: a clean clone, 28 December 2026
 

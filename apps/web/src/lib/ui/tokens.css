@@ -1,39 +1,52 @@
-/* PRD section 11. The network is the court: clay for testnet, grass for mainnet. */
+/* PRD section 11. The whole page takes the network's colour, all from Stellar's own palette: lilac for
+ * testnet's play money, teal for mainnet's real money. */
 :root,
-[data-court='clay'] {
-  --court: #a94727;
-  --court-deep: #6e2a16;
-  --board: #26120b;
-  --tile: #3a2015;
-  /* Clay's second cue, for people who can't tell it from grass: the marks of a drag brush. */
+[data-network] {
+  --ground: #b7ace8;
+  /* Lilac's second cue, for people who can't tell it from teal: the fine lines of a banknote. */
   --texture: repeating-linear-gradient(
-    91deg,
-    transparent 0 5px,
-    rgb(38 18 11 / 9%) 5px 6px,
-    transparent 6px 11px,
-    rgb(255 255 255 / 4%) 11px 12px
+    118deg,
+    transparent 0 6px,
+    rgb(15 15 15 / 5%) 6px 7px,
+    transparent 7px 13px
   );
+  --line: #0f0f0f;
+  --on-line: #ffffff;
+  --focus: #0f0f0f;
+  --primary-edge: #0f0f0f;
+  --rule: 3px solid var(--line);
 }
-[data-court='grass'] {
-  --court: #1f5b3a;
-  --court-deep: #123823;
-  --board: #0e1f16;
-  --tile: #1b3024;
+[data-network='mainnet'] {
+  --ground: #00a7b5;
   --texture: none;
 }
-:root {
+/* Black surfaces: the top strip, the board, dialogs. Lines and text turn white on them. */
+.dark {
   --line: #ffffff;
-  --ball: #ddf247;
+  --on-line: #0f0f0f;
+  --focus: #fdda24;
+  --primary-edge: #fdda24;
+  --rule: 3px solid var(--line);
+  color: #ffffff;
+}
+:root {
+  --black: #0f0f0f;
+  --board: #0f0f0f;
+  --tile: #2a2a2e;
+  --navy: #002e5d;
+  --sand: #d6d2c4;
+  --lilac: #b7ace8;
+  --teal: #00a7b5;
+  --ball: #fdda24;
   --slip: #ffffff;
-  --ink: #16201b;
-  --ink-soft: #55605a;
+  --ink: #0f0f0f;
+  --ink-soft: #57564f;
   --fault: #b3261e;
 
   --condensed: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
   --text: 'Sofia Sans Variable', sans-serif;
   --mono: 'Martian Mono Variable', monospace;
 
-  --painted: 3px solid var(--line);
   --pad: 12px;
 }
 @media (min-width: 768px) {

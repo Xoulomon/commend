@@ -284,14 +284,14 @@
     "priority": "P0",
     "phase": 4,
     "status": "passing",
-    "evidence": "journeys.spec.ts 'D: Mina raises, lowers, removes and revokes her limits', with a test signer. Hashes in docs/PROOF.md; docs/screens/clay-sending-change-1280.png"
+    "evidence": "journeys.spec.ts 'D: Mina raises, lowers, removes and revokes her limits', with a test signer. Hashes in docs/PROOF.md; docs/screens/testnet-sending-change-1280.png"
   },
   {
     "id": "WEB-5",
     "priority": "P0",
     "phase": 4,
     "status": "passing",
-    "evidence": "journeys.spec.ts D: allowance read as 0 on testnet and the next tip refused. Hash in docs/PROOF.md; docs/screens/clay-sending-revoked-1280.png"
+    "evidence": "journeys.spec.ts D: allowance read as 0 on testnet and the next tip refused. Hash in docs/PROOF.md; docs/screens/testnet-sending-revoked-1280.png"
   },
   {
     "id": "WEB-6",
@@ -312,21 +312,21 @@
     "priority": "P0",
     "phase": 4,
     "status": "passing",
-    "evidence": "journeys.spec.ts A and B open receipts checked against the contract; docs/screens/clay-receipt-paid-1280.png"
+    "evidence": "journeys.spec.ts A and B open receipts checked against the contract; docs/screens/testnet-receipt-paid-1280.png"
   },
   {
     "id": "WEB-9",
     "priority": "P0",
     "phase": 4,
     "status": "todo",
-    "evidence": "screens.spec.ts 'grass' shows the switch on a stand-in. No mainnet contract exists to switch to until phase 8"
+    "evidence": "screens.spec.ts 'mainnet' shows the switch on a stand-in. No mainnet contract exists to switch to until phase 8"
   },
   {
     "id": "WEB-10",
     "priority": "P0",
     "phase": 4,
     "status": "passing",
-    "evidence": "journeys.spec.ts A: on the wrong network nothing is signed; docs/screens/clay-sending-wrong-network-1280.png"
+    "evidence": "journeys.spec.ts A: on the wrong network nothing is signed; docs/screens/testnet-sending-wrong-network-1280.png"
   },
   {
     "id": "WEB-11",
@@ -396,7 +396,7 @@
     "priority": "P0",
     "phase": 5,
     "status": "passing",
-    "evidence": "deposits.test.ts 'the refund address is the one that was typed, or none'; qr.spec.ts C: skipping it says the tip stays available; docs/screens/clay-tip-by-qr-1280.png"
+    "evidence": "deposits.test.ts 'the refund address is the one that was typed, or none'; qr.spec.ts C: skipping it says the tip stays available; docs/screens/testnet-tip-by-qr-1280.png"
   },
   {
     "id": "QR-6",
@@ -445,7 +445,7 @@
     "priority": "P0",
     "phase": 6,
     "status": "passing",
-    "evidence": "board.spec.ts 'repository and person pages'; docs/screens/clay-repository-1280.png, clay-person-1280.png"
+    "evidence": "board.spec.ts 'repository and person pages'; docs/screens/testnet-repository-1280.png, testnet-person-1280.png"
   },
   {
     "id": "LB-7",
@@ -508,7 +508,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "passing",
-    "evidence": "pnpm test:browsers, states clay and grass. Pictures: docs/screens/extension-panel-clay.png and extension-panel-grass.png"
+    "evidence": "pnpm test:browsers, states testnet and mainnet. Pictures: docs/screens/extension-panel-testnet.png and extension-panel-mainnet.png"
   },
   {
     "id": "EXT-8",
@@ -522,7 +522,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": "docs/screens/clay-extension-1280.png shows the steps. Until the first release the page says the extension isn't available yet. Nobody new to it has followed it"
+    "evidence": "docs/screens/testnet-extension-1280.png shows the steps. Until the first release the page says the extension isn't available yet. Nobody new to it has followed it"
   },
   {
     "id": "EXT-10",

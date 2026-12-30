@@ -7,7 +7,7 @@
   import Avatar from './Avatar.svelte';
   import NetworkSwitch from './NetworkSwitch.svelte';
 
-  /** The top strip and the court around every page. */
+  /** The top strip and the ground around every page. */
   let {
     network,
     user,
@@ -22,7 +22,7 @@
     children: Snippet;
   } = $props();
 
-  /** The same page on the other court, unless it is about one tip, person or repository. */
+  /** The same page on the other network, unless it is about one tip, person or repository. */
   function onNetwork(name: NetworkName): string {
     const { id } = page.route;
     const [, , ...rest] = page.url.pathname.split('/');
@@ -35,10 +35,10 @@
   const is = (path: string) => (page.url.pathname.startsWith(path) ? 'page' : undefined);
 </script>
 
-<div class="ground" data-court={network === 'mainnet' ? 'grass' : 'clay'}>
+<div class="ground" data-network={network}>
   <a class="skip" href="#main">Skip to the page</a>
-  <header>
-    <a class="name" href={resolve('/[network=network]', { network })}>{APP_NAME}</a>
+  <header class="dark">
+    <a class="name" href={resolve('/')} title="The story of {APP_NAME}">{APP_NAME}</a>
     <nav aria-label="Main">
       <a
         href={resolve('/[network=network]', { network })}
@@ -85,7 +85,7 @@
       />
     </div>
   </header>
-  <main id="main" class="court">{@render children()}</main>
+  <main id="main" class="sheet">{@render children()}</main>
 </div>
 
 <style>
@@ -95,7 +95,7 @@
     gap: 4px 12px;
     align-items: center;
     padding: 10px 12px 0;
-    background: var(--court-deep);
+    background: var(--black);
   }
   .name {
     font: 800 28px/1 var(--condensed);

@@ -43,7 +43,7 @@
   }
   input:checked::before {
     left: 22px;
-    background: var(--on-edge, var(--court-deep));
+    background: var(--on-edge, var(--on-line));
   }
   label:hover span {
     text-decoration: underline;

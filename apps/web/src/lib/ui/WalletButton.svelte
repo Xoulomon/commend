@@ -113,7 +113,7 @@
   }
   li > :hover {
     background: var(--line);
-    color: var(--court-deep);
+    color: var(--on-line);
   }
   li span {
     font-size: 14px;

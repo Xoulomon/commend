@@ -13,7 +13,7 @@
   });
 </script>
 
-<dialog bind:this={element} aria-labelledby={id} onclose={() => (open = false)}>
+<dialog class="dark" bind:this={element} aria-labelledby={id} onclose={() => (open = false)}>
   {#if open}
     <div class="stack">
       <h2 {id}>{title}</h2>
@@ -27,8 +27,8 @@
     width: min(480px, calc(100vw - 24px));
     max-height: calc(100dvh - 24px);
     padding: 24px;
-    border: var(--painted);
-    background: var(--court-deep);
+    border: var(--rule);
+    background: var(--black);
     color: var(--line);
   }
   dialog::backdrop {

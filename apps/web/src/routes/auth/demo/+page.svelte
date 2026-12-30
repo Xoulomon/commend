@@ -49,7 +49,7 @@
     align-items: center;
     padding: 16px var(--pad);
     border: 0;
-    border-bottom: var(--painted);
+    border-bottom: var(--rule);
     background: none;
     color: inherit;
     font: inherit;
@@ -57,7 +57,8 @@
     cursor: pointer;
   }
   button:hover {
-    background: var(--court-deep);
+    background: var(--line);
+    color: var(--on-line);
   }
   b {
     font: 800 28px/1 var(--condensed);

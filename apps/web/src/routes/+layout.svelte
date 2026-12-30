@@ -6,7 +6,7 @@
 
   $effect(() => wallet.restore(data.wallets));
 
-  // The new court wipes across. Anything else just changes.
+  // The new ground wipes across. Anything else just changes.
   onNavigate(({ from, to }) => {
     const before = from?.params?.network;
     const after = to?.params?.network;

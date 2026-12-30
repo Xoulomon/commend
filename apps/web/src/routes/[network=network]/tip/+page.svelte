@@ -346,7 +346,7 @@
     cursor: pointer;
   }
   fieldset label:hover {
-    background: var(--court-deep);
+    background: rgb(15 15 15 / 10%);
   }
   fieldset span {
     grid-column: 3;
@@ -368,7 +368,7 @@
   }
   input[type='radio']:checked {
     background: var(--line);
-    box-shadow: inset 0 0 0 4px var(--court);
+    box-shadow: inset 0 0 0 4px var(--ground);
   }
   .money {
     display: grid;

@@ -43,7 +43,7 @@ test('a tip lands on the board by itself: its slip slides in and the changed dig
     const tile = document.querySelector('.board .tile.flips');
     if (!tile) return false;
     const flap = getComputedStyle(tile.querySelector('i')!).display;
-    return flap === 'none' && getComputedStyle(tile).boxShadow.includes('rgb(221, 242, 71)');
+    return flap === 'none' && getComputedStyle(tile).boxShadow.includes('rgb(253, 218, 36)');
   });
 
   // From a guest, so that nobody's hourly number of comments is used up.
@@ -82,10 +82,10 @@ test('a view of the board is an address, and a search keeps the ranks', async ({
   await expect(page.getByLabel('Search')).toHaveValue('kof');
   await page.getByLabel('Search').fill('nobody at all');
   await expect(board(page)).toContainText('Nothing matches these filters.');
-  await shoot(page, 'clay-board-no-match');
+  await shoot(page, 'testnet-board-no-match');
   await board(page).getByRole('link', { name: 'Clear the filters' }).click();
   await expect(line(page, 'tunde')).toBeVisible();
-  await shoot(page, 'clay-board-received');
+  await shoot(page, 'testnet-board-received');
 });
 
 test('every figure ends exactly under its heading', async ({ page }) => {
@@ -134,13 +134,13 @@ test('repository and person pages', async ({ page }) => {
     .toBe(
       '[![Tips on Commend](http://localhost:3100/badge/testnet/mina/centre-court.svg)](http://localhost:3100/testnet/r/mina/centre-court)',
     );
-  await shoot(page, 'clay-repository');
+  await shoot(page, 'testnet-repository');
   const tipHere = await newTab(page, 'Tip someone here');
   await expect(tipHere.getByRole('radio', { name: /tunde/ })).toBeVisible();
 
   await visit(page, '/testnet/u/Tunde');
   await expect(page.getByRole('region', { name: 'Received, all time' })).toBeVisible();
-  await shoot(page, 'clay-person');
+  await shoot(page, 'testnet-person');
   const tipTunde = await newTab(page, 'Tip @tunde');
   await expect(tipTunde.getByRole('radio', { name: /tunde/ })).toBeChecked();
 });

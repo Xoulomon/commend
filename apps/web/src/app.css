@@ -5,7 +5,7 @@
 @import './lib/ui/controls.css';
 
 html {
-  background: var(--court-deep);
+  background: var(--black);
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -19,7 +19,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   color: var(--line);
-  background: var(--court) var(--texture);
+  background: var(--ground) var(--texture);
 }
 h1,
 h2,
@@ -58,28 +58,28 @@ small,
 .small {
   font-size: 14px;
 }
-/* The court: painted sidelines, and lines across it instead of cards. */
-.court {
+/* The page: a ruled sheet, with lines across it instead of cards. */
+.sheet {
   flex: 1;
   width: calc(100% - 16px);
   max-width: 1280px;
   margin: 16px auto 0;
-  border: var(--painted);
+  border: var(--rule);
   border-bottom: 0;
 }
 @media (min-width: 768px) {
-  .court {
+  .sheet {
     width: calc(100% - 48px);
     margin-top: 32px;
   }
 }
-/* Lines run to the end of the court, however little stands beside them. */
+/* Lines run to the end of the sheet, however little stands beside them. */
 @media (min-width: 1024px) {
-  .court {
+  .sheet {
     display: flex;
     flex-direction: column;
   }
-  .court > :last-child {
+  .sheet > :last-child {
     flex-grow: 1;
   }
 }
@@ -91,8 +91,8 @@ small,
     padding-block: 32px;
   }
 }
-.court > * + * {
-  border-top: var(--painted);
+.sheet > * + * {
+  border-top: var(--rule);
 }
 /* The first screen's centre line, about 8 to 4. */
 .halves {
@@ -102,7 +102,7 @@ small,
   min-width: 0;
 }
 .halves > * + * {
-  border-top: var(--painted);
+  border-top: var(--rule);
 }
 @media (min-width: 1024px) {
   .halves {
@@ -110,7 +110,7 @@ small,
   }
   .halves > * + * {
     border-top: 0;
-    border-left: var(--painted);
+    border-left: var(--rule);
   }
 }
 .stack {
@@ -153,7 +153,7 @@ small,
   }
 }
 
-/* Switching network wipes the new court colour across. */
+/* Switching network wipes the new ground colour across. */
 ::view-transition-old(root) {
   animation: none;
 }

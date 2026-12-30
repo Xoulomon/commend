@@ -124,7 +124,7 @@
       </Status>
     {/if}
     <div class="figures">
-      <div class="board">
+      <div class="board dark">
         <p>Left to spend</p>
         <Digits value={onBoard(tab.left)} />
         <p>{tab.budget ? `of ${tab.budget} ${currency}` : currency}</p>

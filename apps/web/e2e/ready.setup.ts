@@ -6,7 +6,7 @@ test('the demo has a contract, open Tabs and its first tips', async ({ page }) =
   await page.goto('/testnet');
   // Only when the demo has just been started.
   if (await page.getByText('The demo is setting itself up').isVisible()) {
-    await shoot(page, 'clay-home-setting-up');
+    await shoot(page, 'testnet-home-setting-up');
   }
   await expect(async () => {
     await page.goto('/testnet');

@@ -203,7 +203,7 @@ In-app wallet with recovery phrases, passkey smart wallets, email notifications,
 | WEB-6 | P0 | 4 | Link a receiving wallet | A wallet with no XLM can link with sponsored fees |
 | WEB-7 | P0 | 4 | Claim every waiting tip | One action pays all held tips, across currencies |
 | WEB-8 | P0 | 4 | Public receipt for every tip, checked against the contract | The page shows the live contract status and a transaction link |
-| WEB-9 | P0 | 4 | Network switch | Changes URL, data, contract and court colour together |
+| WEB-9 | P0 | 4 | Network switch | Changes URL, data, contract and ground colour together |
 | WEB-10 | P0 | 4 | Block signing with a wallet on the wrong network | A clear message appears before any signature request |
 | WEB-11 | P0 | 4 | Tip from the web with a connected wallet | One signature, no Tab needed |
 | WEB-12 | P0 | 4 | Repository settings for people with admin rights | Mainnet needs an explicit confirmation |
@@ -245,7 +245,7 @@ In-app wallet with recovery phrases, passkey smart wallets, email notifications,
 | EXT-4 | P0 | 7 | Send posts a `/tip` comment as the user | The comment creates one tip through the normal webhook path |
 | EXT-5 | P0 | 7 | Toolbar popup | Shows the account, tips on the current thread, links to limits, and disconnects |
 | EXT-6 | P0 | 7 | The extension can never move money or change limits | Its token is refused by every endpoint except its own |
-| EXT-7 | P0 | 7 | Clear network and real-money labels | The panel uses the repository's court colour and names the network |
+| EXT-7 | P0 | 7 | Clear network and real-money labels | The panel uses the repository's ground colour and names the network |
 | EXT-8 | P0 | 7 | Chrome and Firefox builds from one codebase | Both load, and a tip has been sent from each |
 | EXT-9 | P0 | 7 | Install page at `/extension` | A person who has never loaded an extension by hand can follow it |
 | EXT-10 | P0 | 7 | Release workflow that attaches both zips and checksums to a GitHub release | The files from the release install and connect to the live site |
@@ -775,7 +775,7 @@ Read XLM and EUR prices from an on-chain oracle listed in Stellar's docs. Treat 
 
 ## 10. Screens and wording
 
-Write plainly. Buttons say what happens. Tennis shapes the look, not the words: no puns about aces, love or match point.
+Write plainly. Buttons say what happens. No puns about space, stars or lumens.
 
 ### Shared frame
 
@@ -791,7 +791,7 @@ The leaderboard **is** the home page. The first screen has one line of explanati
 
 - Line: "Tip the people behind open source. For an issue, a pull request, a review or a helpful comment: write `/tip @name 5 USDC` in the thread and Commend pays them on Stellar."
 - Board: the four figures in fixed columns, named once above them on wide screens and beside each figure on phones. The filters are outlined, so that the leader is the brightest thing on it. Up to 10 rows, then "Show more", 10 at a time up to 100.
-- Beside it on wide screens, below it on phones: the five latest tips as score slips.
+- Beside it on wide screens, below it on phones: the five latest tips as slips.
 - Below: one annotated pull request thread showing command, bot reply and receipt, using real tip data when available, with one button, "Add Commend to a repository".
 
 | State | Wording |
@@ -825,7 +825,7 @@ QR view: large code, then address, memo and amount, each with Copy, and a live s
 
 ### Receipt (`/[network]/tip/[id]`)
 
-A single score slip, as wide as the board: amount, from, to, reason, note, thread, time and status. Below it, "Checked against the contract just now", contract ID, tip ID and explorer link.
+A single slip, as wide as the board: amount, from, to, reason, note, thread, time and status. Below it, "Checked against the contract just now", contract ID, tip ID and explorer link.
 
 - If the contract disagrees with our database, show the contract's answer and "Our records are catching up."
 - Held tips say "Waiting for @tunde to add a wallet", with a claim button for that person.
@@ -863,7 +863,7 @@ Per day           30.00        12.50 used today, resets 00:00 UTC
 ### Extension: buttons, panel and popup
 
 - **Button on GitHub:** reads "Tip", or "Tip author" beside the title. It follows GitHub's own button size and theme so it doesn't disturb the page. No icon or emoji.
-- **Panel:** a score slip at the top right, with a strip in the repository's court colour reading "Testnet: play money" or "Mainnet: real money".
+- **Panel:** a slip at the top right, with a strip in the repository's ground colour reading "Testnet: play money" or "Mainnet: real money".
 
 | Panel part | Content |
 | --- | --- |
@@ -908,7 +908,7 @@ Until a release is published, the page says "The extension isn't available yet."
 
 ### Security (`/security`)
 
-`docs/SECURITY.md` from the repository, set on the court with one section for each heading, so the two can't differ.
+`docs/SECURITY.md` from the repository, set on the ground with one section for each heading, so the two can't differ.
 
 ### Practice thread (`/testnet/practice`)
 
@@ -950,39 +950,50 @@ Before posting, escape notes and remove `@mentions` and links from them, so nobo
 
 ### Idea
 
-**A tennis scoreboard beside a court.** The network is the court surface: grass for mainnet, clay for testnet. People know which one they're on before reading a word. The interface is built from three things only: the court, the board and the slip.
+**A scoreboard on Stellar's colours.** The ground says which network you're on before you read a word: lilac for testnet, teal for mainnet. The interface is built from three things only: the ground, the board and the slip.
 
-- **Court:** flat colour to the edges of the screen, with white painted lines that align to the layout grid. Lines divide sections; there are no card borders.
-- **Board:** a dark panel of digit tiles. Used for rankings and key figures only.
-- **Slip:** a white umpire's score slip with one torn edge. Used for tips and receipts only.
+- **Ground:** flat colour to the edges of the screen, with black lines that align to the layout grid. Lines divide sections; there are no card borders.
+- **Board:** a black panel of digit tiles. Used for rankings and key figures only.
+- **Slip:** a white receipt with one torn edge. Used for tips and receipts only.
 
 ### Colour
 
-| Token | Mainnet (grass) | Testnet (clay) | Use |
+The palette is Stellar's own: black, yellow, lilac, teal, navy and sand.
+
+| Token | Mainnet | Testnet | Use |
 | --- | --- | --- | --- |
-| `--court` | `#1F5B3A` | `#A94727` | Page ground |
-| `--court-deep` | `#123823` | `#6E2A16` | Top strip, footer |
-| `--board` | `#0E1F16` | `#26120B` | Scoreboard panel |
-| `--tile` | `#1B3024` | `#3A2015` | Digit tiles |
+| `--ground` | `#00A7B5` teal | `#B7ACE8` lilac | Page ground |
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--line` | `#FFFFFF` | Court lines and text on court |
-| `--ball` | `#DDF247` | Primary button, focus ring on dark, changed digits. Nothing else |
+| `--black`, `--board` | `#0F0F0F` | Top strip, footer, scoreboard panel |
+| `--tile` | `#2A2A2E` | Digit tiles |
+| `--line` | `#0F0F0F`, white inside `.dark` | Lines and text on the ground |
+| `--ball` | `#FDDA24` | Primary button, focus ring on black, changed digits, blanks to fill in |
 | `--slip` | `#FFFFFF` | Slip paper |
-| `--ink` | `#16201B` | Text on slips and on `--ball` |
-| `--ink-soft` | `#55605A` | Secondary text on slips |
-| `--fault` | `#B3261E` | Errors on slips, always with words |
+| `--ink` | `#0F0F0F` | Text on slips and on `--ball` |
+| `--ink-soft` | `#57564F` | Secondary text on slips |
+| `--fault` | see `tokens.css` | Errors, always with words |
 
-There is one theme. A dark and light mode would weaken the grass and clay signal.
+There is one theme. A dark and light mode would weaken the signal of the ground.
 
-Red-green colour blindness can make grass and clay look alike, so the network name is always written out and clay has a second cue: a fine brushed-line texture drawn in CSS.
+Colour is never the only cue: the network name is always written out, and testnet's ground has a fine line texture drawn in CSS, like the paper of a banknote.
+
+### Welcome page
+
+`/` tells one story in eight chapters, on one 3D set that changes as you scroll: Tunde reviews a stranger's code at midnight, gets a thumbs-up for it, a bounty board shows why it couldn't have paid, Mina writes `/tip`, the limit holds, the tip waits for a wallet, and thousands of desks light up.
+
+- Tunde and Mina are made up, and the page says so. It ends with real tips from testnet.
+- Nothing on the page sends anything, and it says that too.
+- Everything the set does has a button in the text. The set itself is hidden from screen readers.
+- The words don't need the set: without WebGL, or before it loads, the page still reads from top to bottom.
+- three.js loads on this page only.
 
 ### Type
 
 | Role | Font | Notes |
 | --- | --- | --- |
-| Digits, headings | **Sofia Sans Extra Condensed**, 700 to 800 | Tabular figures; tall like a stadium board |
+| Digits, headings | **Sofia Sans Extra Condensed**, 700 to 800 | Tabular figures; tall like a departures board |
 | Text, controls | **Sofia Sans**, 400 to 600 | Same family, so the page holds together |
 | Addresses, hashes, commands | **Martian Mono**, 400 | Small amounts only |
 
@@ -991,30 +1002,30 @@ Red-green colour blindness can make grass and clay look alike, so the network na
 
 ### Layout
 
-- 12 columns, maximum width 1280 px, on a visible court. The first screen's vertical centre line divides board from slips, about 8 to 4.
-- Corners: 0 on court and slips, 3 px on tiles, 6 px on controls. Radio buttons are round, so a single choice doesn't look like a checkbox.
+- 12 columns, maximum width 1280 px, on a visible grid. The first screen's vertical centre line divides board from slips, about 8 to 4.
+- Corners: 0 on ground and slips, 3 px on tiles, 6 px on controls. Radio buttons are round, so a single choice doesn't look like a checkbox.
 - Shadows: only under slips, one short hard shadow.
 - Phones (from 360 px): the board keeps rank, name and the sorted figure; other columns fold into a line beneath.
 - Numbers are right-aligned and never wrap.
 
 ### Motion
 
-One signature moment: when a tip lands, its slip slides in and only the changed digits flip, top half over bottom, 320 ms each, 40 ms apart. Network switching wipes the court colour across in 400 ms. Nothing else moves beyond simple hover and focus changes. With reduced motion, digits change at once and briefly show the `--ball` underline.
+One signature moment: when a tip lands, its slip slides in and only the changed digits flip, top half over bottom, 320 ms each, 40 ms apart. Network switching wipes the ground colour across in 400 ms. Slips lean towards a mouse and buttons lift; the welcome page's set moves with the scroll. Nothing else moves by itself. With reduced motion, digits change at once and briefly show the `--ball` underline.
 
 ### Components
 
-Digit tile, board row, slip, court line, button (primary, plain, danger), field, switch, network switch, dialog, status line, copy button, avatar. Build only these. Every control has hover, focus, pressed, disabled and busy states.
+Digit tile, board row, slip, rule, button (primary, plain, danger), field, switch, network switch, dialog, status line, copy button, avatar, tip line. Build only these. Every control has hover, focus, pressed, disabled and busy states.
 
 ### Keep out
 
-- Gradient backgrounds, glass or blur effects, glowing orbs, purple.
+- Gradient backgrounds, glass or blur effects, glowing orbs.
 - A centred headline with two buttons; three equal boxes with icons; bento grids; logo walls.
 - Emoji as icons, and stock icon sets sprinkled beside headings. GitHub reactions are the only emoji.
 - Rounded cards with thin grey borders; pill badges; coloured stripes on card edges.
 - Inter, Roboto, Space Grotesk or system fonts as the visible typeface.
 - Invented users, quotes, totals or "trusted by" claims. An empty board shows as empty.
 - Copy such as "seamless", "empower", "revolutionise", "the future of", and headings that ask a question or end in a slogan.
-- Tennis balls, rackets or player drawings. The scoreboard carries the idea.
+- Rockets, planets and starfields. Stellar's colours carry the link.
 
 ### Test of the design
 
