@@ -2,11 +2,11 @@
 import { randomInt } from 'node:crypto';
 import { Account, MuxedAccount } from '@stellar/stellar-sdk';
 import { and, eq, sql } from 'drizzle-orm';
-import { Refused, walletTipId } from './chain.ts';
+import { Refused, walletTipId, type Chain } from './chain.ts';
 import type { Tx } from './db.ts';
 import type { GitHub } from './github.ts';
 import type { Arrival } from './horizon.ts';
-import { depositNonce } from './ids.ts';
+import { oldDepositNonce } from './ids.ts';
 import { enqueue } from './jobs.ts';
 import { formatAmount } from './money.ts';
 import type { Network } from './networks.ts';
@@ -87,6 +87,15 @@ export async function createQrTip(
   });
 }
 
+/** The ID of the tip that a payment becomes. One that went out under its old ID keeps it, so that
+ * reading an old payment again, as after restoring a backup, can't send it twice. */
+async function tipIdOf(chain: Chain, operationId: string): Promise<string> {
+  const from = chain.depositAddress!;
+  const old = walletTipId(from, oldDepositNonce(chain.network.name, operationId));
+  if ((await chain.getTips([old])).has(old)) return old;
+  return walletTipId(from, chain.depositNonce(operationId));
+}
+
 /** Records a payment, once, and starts the tip it is for. Any doubt leaves it unmatched. */
 export async function receiveDeposit({ db, chain }: Context, arrival: Arrival): Promise<void> {
   const network = chain.network.name;
@@ -94,6 +103,7 @@ export async function receiveDeposit({ db, chain }: Context, arrival: Arrival): 
   const limits = await chain.getToken(token);
   const isWithinLimits =
     limits !== null && arrival.amount >= limits.minTip && arrival.amount <= limits.maxTip;
+  const chainTipId = await tipIdOf(chain, arrival.operationId);
   await db.transaction(async (tx) => {
     const [deposit] = await tx
       .insert(deposits)
@@ -112,8 +122,7 @@ export async function receiveDeposit({ db, chain }: Context, arrival: Arrival): 
 
     const isFirst = ['awaiting_deposit', 'cancelled'].includes(found.tips.state);
     const tip = isFirst ? found.tips : await copyTip(tx, found);
-    const { amount, operationId } = arrival;
-    const chainTipId = walletTipId(chain.depositAddress!, depositNonce(network, operationId));
+    const { amount } = arrival;
     // What arrived counts, not what was asked for.
     await tx.update(tips).set({ amount, chainTipId, errorCode: null }).where(eq(tips.id, tip.id));
     await tx.update(commands).set({ total: amount }).where(eq(commands.id, tip.commandId));

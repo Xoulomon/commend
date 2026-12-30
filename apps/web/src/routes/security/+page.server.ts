@@ -1,5 +1,7 @@
 import { REPOSITORY } from '@commend/core/app';
 import { fromMarkdown } from 'mdast-util-from-markdown';
+import { gfmTableFromMarkdown } from 'mdast-util-gfm-table';
+import { gfmTable } from 'micromark-extension-gfm-table';
 import security from '../../../../../docs/SECURITY.md?raw';
 
 interface Piece {
@@ -24,13 +26,23 @@ function piecesOf(node: Any): Piece[] {
 }
 
 /** The same file as in the repository, so the two can't differ. One section for each heading. */
-const sections: { title: string; blocks: { isList: boolean; items: Piece[][] }[] }[] = [];
-for (const node of fromMarkdown(security).children as Any[]) {
-  if (node.type === 'heading') sections.push({ title: textOf(node), blocks: [] });
-  else {
-    const isList = node.type === 'list';
-    const items = isList ? node.children!.map(piecesOf) : [piecesOf(node)];
-    sections.at(-1)!.blocks.push({ isList, items });
+type Block = { kind: 'text' | 'list'; items: Piece[][] } | { kind: 'table'; rows: Piece[][][] };
+const sections: { title: string; id: string; blocks: Block[] }[] = [];
+const { children } = fromMarkdown(security, {
+  extensions: [gfmTable()],
+  mdastExtensions: [gfmTableFromMarkdown()],
+});
+for (const node of children as Any[]) {
+  if (node.type === 'heading') {
+    const title = textOf(node);
+    sections.push({ title, id: title.toLowerCase().replaceAll(' ', '-'), blocks: [] });
+  } else if (node.type === 'table') {
+    const rows = node.children!.map((row) => row.children!.map(piecesOf));
+    sections.at(-1)!.blocks.push({ kind: 'table', rows });
+  } else {
+    const kind = node.type === 'list' ? 'list' : 'text';
+    const items = kind === 'list' ? node.children!.map(piecesOf) : [piecesOf(node)];
+    sections.at(-1)!.blocks.push({ kind, items });
   }
 }
 

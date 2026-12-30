@@ -128,6 +128,10 @@ test('A: Sam opens a Tab with one signature, then tips from a comment', async ({
     await page.getByLabel('Amount').fill('2.5');
     await page.getByRole('switch', { name: 'Hide my name' }).check();
     await expect(page.getByRole('main')).toContainText('wallet address may still be traced');
+    // The code comes first when the name is hidden. A wallet has to be chosen, and says what it shows.
+    await expect(page.getByRole('radio', { name: /^QR code/ })).toBeChecked();
+    await page.getByRole('radio', { name: /^Connected wallet/ }).check();
+    await expect(page.getByRole('main')).toContainText('will stand beside this tip');
     wallet.signatures = 0;
     await page.getByRole('button', { name: 'Send 2.5 XLM' }).click();
     await page.waitForURL(/\/testnet\/tip\/[\da-f-]{36}$/);

@@ -23,6 +23,8 @@
     "@types/three": "0.188.0",
     "drizzle-orm": "0.45.4",
     "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm-table": "2.0.1",
+    "micromark-extension-gfm-table": "2.1.2",
     "qr": "0.7.2",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",

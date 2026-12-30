@@ -36,12 +36,30 @@ limits are low because the contract is unaudited.
 
 You can always revoke a Tab without Commend, by setting the token's approval for the contract to 0 with any Stellar tool.
 
+## What is public
+
+Stellar is a public ledger. "Hide my name" keeps your GitHub name off a tip. It doesn't make the payment invisible.
+
+| What                                                  | Who can see it                                                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| A tip's amount, currency, receiver and time           | Everyone, on Stellar                                                                                                          |
+| Its note, thread and reason                           | Everyone who can open the tip's page. They aren't on Stellar                                                                  |
+| Your GitHub name, when it is hidden                   | Nobody. We don't store it with the tip                                                                                        |
+| Your wallet's address, paying from a connected wallet | Everyone, on Stellar, beside the tip                                                                                          |
+| Your wallet's address, paying by QR code              | Everyone sees that it paid Commend. Which tip that was isn't published, but the same amount at the same time can give it away |
+| The memo of a QR payment                              | Everyone, on Stellar. Whoever saw the code before you paid can use it to find your payment                                    |
+| A refund address you typed                            | Everyone, on Stellar, beside the tip                                                                                          |
+| Your sending limits                                   | Everyone, on Stellar                                                                                                          |
+
+- **Commend can match** a QR payment to its tip, and has to: that is how the money reaches the right person.
+- **Older QR tips can be matched by anyone.** Until 30 December 2026 the ID of a QR tip was made from public data alone, so it leads to the wallet that paid. The ledger can't be changed. Newer IDs need a secret that only our server has.
+
 ## What the website does
 
 - It prepares every transaction a wallet signs, and accepts back only those, with that wallet's signature, within five minutes.
 - It checks the wallet's network before asking for a signature. Some wallets can't say which network they are on; then the page asks you to look, and a signature for another network is refused.
 - Commend pays the fees for linking a wallet, at most 10 times a day for each person, and sets up a new wallet once, only when a tip is waiting for it.
-- A tip with a hidden name is stored without its sender. The wallet address that paid stays public on Stellar, and the amount and time of a QR payment can link it to the tip.
+- A tip with a hidden name is stored without its sender.
 - Someone who isn't signed in can ask for 10 tips an hour from one address. The address is kept in memory for that hour, and never stored or logged.
 - Testnet and mainnet never share a key or a contract. The server refuses to start if they do.
 - Private repositories and hidden tippers are left out by the one query behind every board, page, badge and live update. An unknown name and a private one get the same answer.

@@ -20,6 +20,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { formatAmount, UNIT } from './money.ts';
+import { depositNonce } from './ids.ts';
 import type { Currency, Env, Network, Networks } from './networks.ts';
 
 /** In the order of the contract's `Error` enum, which starts at 1. */
@@ -362,6 +363,12 @@ export function openChain(
     contractId,
     /** Where QR payments arrive. Null when they are off. */
     depositAddress: deposit?.publicKey() ?? null,
+
+    /** The nonce that sends one QR payment on, and no other. */
+    depositNonce(operationId: string): string {
+      if (!deposit) throw new Error('There is no deposit account');
+      return depositNonce(deposit.rawSecretKey(), network.name, operationId);
+    },
 
     /** Between two looks for a transaction. Ledgers close about every five seconds. */
     pause: () => sleep(1000),

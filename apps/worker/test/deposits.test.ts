@@ -1,7 +1,8 @@
-import type { Chain } from '@commend/core/chain';
+import { walletTipId, type Chain } from '@commend/core/chain';
 import type { Db } from '@commend/core/db';
 import { createQrTip } from '@commend/core/deposits';
 import type { Arrival, readPayments } from '@commend/core/horizon';
+import { oldDepositNonce } from '@commend/core/ids';
 import { UNIT } from '@commend/core/money';
 import {
   commands,
@@ -250,6 +251,41 @@ describe('sending it on', () => {
     pay(skipped.memo);
     await work();
     expect(ledger.refundTo.sort()).toEqual([refundAddress, null].sort());
+  });
+});
+
+describe('the ID it is sent on under', () => {
+  const oldId = (operationId: string) =>
+    walletTipId(DEPOSIT, oldDepositNonce('testnet', operationId));
+
+  test("can't be worked out from the payment", async () => {
+    const { tipId, memo } = await ask();
+    const operationId = pay(memo);
+    await work();
+    const { chainTipId } = await tipOf(tipId);
+    expect(chainTipId).toBe(walletTipId(DEPOSIT, chain.depositNonce(operationId)));
+    expect(ledger.payments).toEqual([chainTipId]);
+    expect(chainTipId).not.toBe(oldId(operationId));
+  });
+
+  test('a payment that was waiting under an old ID still goes out, once', async () => {
+    const { tipId, memo } = await ask();
+    const operationId = pay(memo);
+    await watchDeposits({ db, chain }, horizon);
+    await db.update(tips).set({ chainTipId: oldId(operationId) });
+    await work();
+    expect(await tipOf(tipId)).toMatchObject({ state: 'paid' });
+    expect(ledger.payments).toEqual([oldId(operationId)]);
+  });
+
+  test('a payment sent under an old ID is not sent again when it is read anew', async () => {
+    const { tipId, memo } = await ask();
+    const operationId = pay(memo);
+    const tip = { receiver: people.tunde.id, token: '', amount: 5n * UNIT, refundTo: null };
+    ledger.tips.set(oldId(operationId), { ...tip, expiresAt: new Date(), status: 'Paid' });
+    await work();
+    expect(await tipOf(tipId)).toMatchObject({ state: 'paid', chainTipId: oldId(operationId) });
+    expect(ledger.payments).toEqual([]);
   });
 });
 

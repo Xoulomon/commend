@@ -34,7 +34,10 @@
   // A guest has no name to show.
   // svelte-ignore state_referenced_locally
   let hidden = $state(!data.user);
-  let method = $state<'wallet' | 'qr'>('wallet');
+  /** Null until someone chooses. A wallet's address stands beside its tip on the ledger, so a hidden
+   * name starts with the QR code. */
+  let chosen = $state<'wallet' | 'qr' | null>(null);
+  const method = $derived(data.isQrOn ? (chosen ?? (hidden ? 'qr' : 'wallet')) : 'wallet');
   let refund = $state('');
   const signing = new Signing();
 
@@ -223,18 +226,38 @@
       <fieldset>
         <legend class="unseen">How to pay</legend>
         <label>
-          <input type="radio" name="method" value="wallet" bind:group={method} />
+          <input
+            type="radio"
+            name="method"
+            value="wallet"
+            checked={method === 'wallet'}
+            onchange={() => (chosen = 'wallet')}
+          />
           <b>Connected wallet</b>
           <span>One signature in this browser</span>
         </label>
-        <label>
-          <input type="radio" name="method" value="qr" bind:group={method} />
-          <b>QR code</b>
-          <span>From any wallet, such as one on your phone</span>
-        </label>
+        {#if data.isQrOn}
+          <label>
+            <input
+              type="radio"
+              name="method"
+              value="qr"
+              checked={method === 'qr'}
+              onchange={() => (chosen = 'qr')}
+            />
+            <b>QR code</b>
+            <span>From any wallet, such as one on your phone</span>
+          </label>
+        {/if}
       </fieldset>
       {#if method === 'wallet'}
         <WalletButton options={data.wallets} primary={false} />
+        {#if hidden}
+          <p>
+            Your wallet's address will stand beside this tip on the public ledger.
+            {#if data.isQrOn}A QR code keeps the two apart.{/if}
+          </p>
+        {/if}
         <p class="small">
           {networkLabel(network)}. No Tab needed. If nobody claims it in 30 days, it comes back to
           this wallet.
@@ -258,7 +281,19 @@
             Use your own wallet, not an exchange address. If you skip this, the tip stays available
             to them with no refund.
           </p>
+          {#if hidden}
+            <p>
+              This address will be public beside the tip. Leave it empty if it could lead to you.
+            </p>
+          {/if}
         </div>
+        {#if hidden}
+          <p>
+            Your payment to Commend and our tip to {receiver ? `@${receiver}` : 'them'} are two separate
+            payments on the ledger. The same amount at the same time can still connect them.
+            <a href="{resolve('/security')}#what-is-public" target="_blank">What is public</a>
+          </p>
+        {/if}
         <p class="small">
           {networkLabel(network)}. For the seconds before we send it on, Commend's own account holds
           your payment.

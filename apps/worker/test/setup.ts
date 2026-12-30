@@ -11,6 +11,7 @@ import {
 import { receiveComment, verifyCommand } from '@commend/core/commands';
 import type { Db } from '@commend/core/db';
 import { UNIT } from '@commend/core/money';
+import { depositNonce } from '@commend/core/ids';
 import { loadNetworks } from '@commend/core/networks';
 import { commands, installations, repos, submissions, tabs, tips } from '@commend/core/schema';
 import { fakeGitHub, people, samplePullRequest, sampleRepo } from '@commend/fixtures/github';
@@ -20,7 +21,8 @@ import { asc, eq } from 'drizzle-orm';
 export const networks = loadNetworks({});
 export const network = networks.testnet;
 export const github = fakeGitHub();
-export const DEPOSIT = Keypair.random().publicKey();
+const depositKey = Keypair.random();
+export const DEPOSIT = depositKey.publicKey();
 
 interface FakeTransaction {
   sequence: number;
@@ -92,6 +94,7 @@ export class FakeLedger {
     const fake: Partial<Chain> = {
       network,
       depositAddress: DEPOSIT,
+      depositNonce: (id) => depositNonce(depositKey.rawSecretKey(), network.name, id),
       getToken: async () => this.limits,
       getHoldings: async () =>
         new Map(network.currencies.map(({ code }) => [code, { balance: 0n, isFrozen: false }])),

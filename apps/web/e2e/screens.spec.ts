@@ -56,6 +56,9 @@ test('testnet, signed out', async ({ page }) => {
   await shoot(page, 'testnet-settings-signed-out');
   await visit(page, '/security');
   await expect(main(page).getByRole('heading', { name: 'What you must trust' })).toBeVisible();
+  await expect(
+    main(page).getByRole('rowheader', { name: 'A refund address you typed' }),
+  ).toBeVisible();
   await expect(main(page)).not.toContainText('**');
   await shoot(page, 'testnet-security');
   await visit(page, '/testnet/no-such-page');
@@ -100,6 +103,7 @@ test('testnet, tipping from a wallet', async ({ page }) => {
   await page.getByLabel('Amount').fill('5');
   await page.getByLabel('Note').fill('the careful fix');
   await page.getByRole('switch', { name: 'Hide my name' }).check();
+  await page.getByRole('radio', { name: /^Connected wallet/ }).check();
   await page.getByRole('button', { name: 'Connect a wallet' }).click();
   await expect(page.getByRole('button', { name: /^Varial/ })).toBeVisible();
   await shoot(page, 'testnet-wallet-choice');

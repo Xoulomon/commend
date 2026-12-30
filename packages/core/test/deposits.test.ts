@@ -4,7 +4,7 @@ import { Keypair, MuxedAccount } from '@stellar/stellar-sdk';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { muxedAddress, paymentLink } from '../deposits.ts';
 import { readPayments } from '../horizon.ts';
-import { depositNonce } from '../ids.ts';
+import { depositNonce, oldDepositNonce } from '../ids.ts';
 import { loadNetworks } from '../networks.ts';
 
 const { testnet } = loadNetworks({});
@@ -29,12 +29,17 @@ test('the payment link is encoded as SEP-7 says', () => {
 });
 
 test('a payment always gives the same nonce, and its neighbour another', () => {
-  const nonce = depositNonce('testnet', '27862792878981121');
+  const secret = Buffer.alloc(32, 1);
+  const payment = '27862792878981121';
+  const nonce = depositNonce(secret, 'testnet', payment);
   expect(nonce).toMatch(/^[\da-f]{64}$/);
-  expect(depositNonce('testnet', '27862792878981121')).toBe(nonce);
+  expect(depositNonce(secret, 'testnet', payment)).toBe(nonce);
   // These two are the same as JavaScript numbers.
-  expect(depositNonce('testnet', '27862792878981120')).not.toBe(nonce);
-  expect(depositNonce('mainnet', '27862792878981121')).not.toBe(nonce);
+  expect(depositNonce(secret, 'testnet', '27862792878981120')).not.toBe(nonce);
+  expect(depositNonce(secret, 'mainnet', payment)).not.toBe(nonce);
+  // Everything but the secret is public, so without it nobody may get the same.
+  expect(depositNonce(Buffer.alloc(32, 2), 'testnet', payment)).not.toBe(nonce);
+  expect(oldDepositNonce('testnet', payment)).not.toBe(nonce);
 });
 
 /** Records shaped as testnet's Horizon 30 sends them. */

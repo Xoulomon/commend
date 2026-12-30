@@ -252,5 +252,6 @@ test('a sponsorship on testnet leaves the one on mainnet unused', async () => {
 
 test('tip IDs and QR nonces differ between networks', () => {
   expect(commentTipId('testnet', 1, 0, 2)).not.toBe(commentTipId('mainnet', 1, 0, 2));
-  expect(depositNonce('testnet', '5')).not.toBe(depositNonce('mainnet', '5'));
+  const secret = Buffer.alloc(32, 1);
+  expect(depositNonce(secret, 'testnet', '5')).not.toBe(depositNonce(secret, 'mainnet', '5'));
 });

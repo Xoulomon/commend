@@ -1,6 +1,6 @@
 import { Refused, walletTipId, type Chain, type Prepared } from '@commend/core/chain';
 import { withLock, type Db } from '@commend/core/db';
-import { depositNonce } from '@commend/core/ids';
+import { oldDepositNonce } from '@commend/core/ids';
 import { enqueue } from '@commend/core/jobs';
 import type { NetworkName } from '@commend/core/networks';
 import {
@@ -182,8 +182,13 @@ async function prepareDeposit(
     )
     .where(eq(deposits.matchedTipId, tip.id));
   const { operationId } = row!.deposits;
-  const nonce = depositNonce(network.name, operationId);
-  if (!depositAddress || walletTipId(depositAddress, nonce) !== tip.chainTipId) {
+  // The old kind only for a payment that was given its ID before the new kind existed.
+  const nonce =
+    depositAddress &&
+    [chain.depositNonce(operationId), oldDepositNonce(network.name, operationId)].find(
+      (each) => walletTipId(depositAddress, each) === tip.chainTipId,
+    );
+  if (!depositAddress || !nonce) {
     throw new Error('This server has another deposit account than the one that was paid');
   }
   const { token } = network.currencies.find((each) => each.code === code)!;

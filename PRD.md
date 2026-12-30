@@ -474,7 +474,7 @@ Mainnet caps are low because the contract is unaudited.
 
 1. Commend verifies the receiver and creates a request with a random 12-digit memo ID. It shows for 60 minutes.
 2. The QR code holds a SEP-7 `web+stellar:pay` link with destination, amount, asset code, issuer, `memo`, `memo_type=MEMO_ID`, and the passphrase on testnet.
-3. The worker watches the deposit account, matches the memo, and calls `tip` with a nonce derived from the payment's operation ID.
+3. The worker watches the deposit account, matches the memo, and calls `tip` with a nonce that only the deposit account's secret can derive from the payment's operation ID.
 
 **Address code.** Some wallets can't read a payment link. Varial's phone app, for one, scans only addresses. So the page can also show a plain code with an `M…` address, which holds the deposit account and the memo together. The payer types the amount.
 
@@ -505,6 +505,8 @@ For the seconds between steps 2 and 3, Commend's deposit account holds the money
 - Show "Anonymous" everywhere, including to the receiver. Someone who isn't signed in has no name to show, so it starts out hidden.
 - Once a QR payment arrives, the memo and the operation ID leave the page and the API, because either would lead to the wallet that paid.
 - Always show: "Your name is hidden. Stellar is a public ledger, so your wallet address may still be traced."
+- With a hidden name, the QR code is chosen first, because a connected wallet's address stands beside its tip on the ledger. Say so to anyone who picks the wallet, and say that a refund address is public too.
+- `docs/SECURITY.md` has a table of what is public. Keep it complete.
 - Never use "untraceable", "private payment" or "fully anonymous".
 
 ### Fees and account setup
@@ -538,7 +540,7 @@ QR:       verifying → awaiting_deposit   → submitting | cancelled
 ### IDs
 
 - Comment tips: `sha256("comment" ‖ network ‖ comment_id ‖ command_index ‖ receiver_id)`.
-- QR nonce: `sha256("deposit" ‖ network ‖ operation_id)`.
+- QR nonce: `hmac(key, network ‖ operation_id)`, where the key comes from the deposit account's secret. A plain hash of the same data, used until 30 December 2026, let anyone match a tip to the wallet that paid. A payment sent under such an ID keeps it.
 - Numbers in both are 8 bytes, big-endian. Joined as text, comment 1 with command 23 and comment 12 with command 3 would share an ID.
 - Web wallet nonce: 32 random bytes created with the request.
 
