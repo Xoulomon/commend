@@ -346,8 +346,13 @@
     {/if}
     <div class="facts">
       <p>
-        {APP_NAME} runs on Stellar's testnet today, so it's play money on a real ledger: every slip opens
-        a receipt you can check. The contract hasn't been audited, and nothing is on mainnet yet.
+        These are on Stellar's testnet, so it's play money on a real ledger: every slip opens a
+        receipt you can check. The contract hasn't been audited.
+        {#if data.isMainnetOn}
+          On mainnet the money is real, so start small.
+        {:else}
+          Real money isn't switched on here yet.
+        {/if}
       </p>
       <div class="row">
         <a class="button primary" href={resolve('/[network=network]', { network: NETWORK })}>

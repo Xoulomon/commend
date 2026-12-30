@@ -319,7 +319,7 @@
     "priority": "P0",
     "phase": 4,
     "status": "todo",
-    "evidence": "screens.spec.ts 'mainnet' shows the switch on a stand-in. No mainnet contract exists to switch to until phase 8"
+    "evidence": "screens.spec.ts 'mainnet' shows the switch on a stand-in. The mainnet contract exists since 30 December, but the live site isn't connected to it yet"
   },
   {
     "id": "WEB-10",
@@ -542,8 +542,8 @@
     "id": "MN-1",
     "priority": "P0",
     "phase": 8,
-    "status": "todo",
-    "evidence": "Ready: scripts/deploy.ts --mainnet, simulated at 32.15 XLM for the code. Waits for the admin's address, funds and a yes"
+    "status": "passing",
+    "evidence": "docs/PROOF.md, 'Mainnet, 30 December 2026': deployed in 09e40b4872; scripts/deploy.ts --check compared the code, roles and limits on the ledger with section 6"
   },
   {
     "id": "MN-2",

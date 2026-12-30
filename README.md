@@ -49,7 +49,8 @@ practice thread, team splits, held tips and claims, automatic refunds, tips by Q
 
 Not finished:
 
-- **Nothing is on mainnet.** The contract and a deploy script are ready. The site shows mainnet as switched off.
+- **No tip has been sent on mainnet.** The [contract is there](#the-contract-on-mainnet), with its limits set, but none of the money paths has been tried
+  with real money yet.
 - **Team tips are unproven on real GitHub.** Tips to one person were held, claimed and paid straight away on a public pull
   request, on testnet. A team of two or more has only been paid in the simulated thread.
 - **The browser extension has not sent a tip on real GitHub yet.** It is [released](https://github.com/Xoulomon/commend/releases/tag/extension-v1.0.0) and tested in Chrome and Firefox against a stand-in
@@ -79,6 +80,18 @@ Not finished:
 | Refund an unclaimed tip (60-second test build) | [`ef76158b3c…`](https://stellar.expert/explorer/testnet/tx/ef76158b3c1a8f704f74433534601c95ac5f05870d7c5c5aade7beaca9476e62) |
 
 There are more in [docs/PROOF.md](docs/PROOF.md), including a worker killed at each step of a payment that still paid once.
+
+## The contract, on mainnet
+
+[`CBITKHSSRPVZQZ4KS2AQQBCLF2YI3RQ7AJJJGGDDKU7GLINA2UVR6OIF`](https://stellar.expert/explorer/public/contract/CBITKHSSRPVZQZ4KS2AQQBCLF2YI3RQ7AJJJGGDDKU7GLINA2UVR6OIF),
+since 30 December 2026. It is the same code as on testnet, byte for byte.
+
+| Step                        | Transaction                                                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Deploy                      | [`09e40b4872…`](https://stellar.expert/explorer/public/tx/09e40b4872214bc6fa4731bfa5e1a6e1044b425b09765089ad7463fdf6ee4311) |
+| List XLM, at most 100 a tip | [`dbbad9ff33…`](https://stellar.expert/explorer/public/tx/dbbad9ff33f423e60fcb19d3b953dea2bc547e6e56b9b9abfc464de76af4d366) |
+| List USDC, at most 25 a tip | [`59076ab40a…`](https://stellar.expert/explorer/public/tx/59076ab40af330f258a29cee6bc4422d7a9c29df6ea0e08f7a88106fd9c3907e) |
+| List EURC, at most 25 a tip | [`30180a24ce…`](https://stellar.expert/explorer/public/tx/30180a24ce121671d7bb3ba684bd06926ea47e97be09ec0541ae5c2229b6ddfb) |
 
 ## How the Tab works
 
@@ -144,7 +157,7 @@ and [Stellar CLI](https://github.com/stellar/stellar-cli/releases) 30.
 ```sh
 pnpm install
 pnpm check         # format, lint, types
-pnpm test          # 365 tests; starts its own throwaway Postgres in Docker
+pnpm test          # 368 tests; starts its own throwaway Postgres in Docker
 pnpm test:crash    # kills a worker at each step of a payment, on testnet; about 90 seconds
 pnpm test:deposits # pays a QR tip in every way while the worker is off, on testnet; about 90 seconds
 pnpm --filter web build && pnpm --filter web test:e2e   # browser tests on testnet; about 4 minutes, needs Chrome
@@ -157,8 +170,8 @@ node scripts/deploy.ts   # build, deploy to testnet, set limits, read them back
 node --env-file=.env apps/worker/trustlines.ts testnet   # what the deposit account still needs for QR tips
 ```
 
-The browser tests save their pictures in `docs/screens`. Those named `mainnet-*` show the mainnet look on a test server; nothing is
-on mainnet.
+The browser tests save their pictures in `docs/screens`. Those named `mainnet-*` show the mainnet look on a test server,
+with testnet money.
 
 To run the parts by hand, copy `.env.example` to `.env`, then:
 

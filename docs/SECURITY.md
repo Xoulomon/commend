@@ -1,6 +1,7 @@
 # Security
 
-The contract is **unaudited**. Everything runs on testnet, where money has no value. Nothing is on mainnet yet.
+The contract is **unaudited**. It runs on testnet, where money has no value, and since 30 December 2026 also on mainnet, where money is
+real. No tip has been sent on mainnet yet. The site's network switch shows whether mainnet is open.
 
 ## What is simulated
 
@@ -31,7 +32,7 @@ Two more things follow from the design, and neither lets anyone take money:
 - Someone who locks up tips worth the whole escrow cap for 30 days stops other tips in that currency from being held. Tips to linked wallets still go through, and the admin can raise the cap.
 - Circle can freeze the contract's USDC or EURC. Then tips, claims and refunds in that currency fail as a whole and change nothing, until it is unfrozen.
 
-On mainnet, a tip would be at most 100 XLM or 25 USDC, and the contract would hold at most 1,000 XLM or 250 USDC in unclaimed tips. These
+On mainnet, a tip is at most 100 XLM, 25 USDC or 25 EURC, and the contract holds at most 1,000 XLM, 250 USDC and 250 EURC in unclaimed tips. These
 limits are low because the contract is unaudited.
 
 You can always revoke a Tab without Commend, by setting the token's approval for the contract to 0 with any Stellar tool.

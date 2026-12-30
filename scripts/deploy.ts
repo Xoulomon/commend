@@ -45,7 +45,9 @@ const network = isMainnet
   ? { ...MAINNET, rpcUrl: process.env.MAINNET_RPC_URL || MAINNET_PUBLIC_RPC }
   : loadNetworks({}).testnet;
 const connection = ['--rpc-url', network.rpcUrl, '--network-passphrase', network.passphrase];
-const local = ['--config-dir', keys, ...connection];
+/** The CLI offers 100 stroops, which mainnet left waiting on 30 December 2026. This is 0.01 XLM at most. */
+const inclusionFee = isMainnet ? ['--inclusion-fee', '100000'] : [];
+const local = ['--config-dir', keys, ...connection, ...inclusionFee];
 
 /** Returns what the command printed, and the hash of the last transaction it sent. */
 function stellar(...args: string[]): { output: string; hash: string | undefined } {
@@ -148,11 +150,16 @@ if (options.check) {
   console.log(`Deployed ${contract} in ${deployed.hash}`);
   console.log(`${network.name.toUpperCase()}_CONTRACT_ID=${contract}`);
   if (isMainnet) {
-    console.log('\nNow the admin runs these, with the name or address of the admin key:');
+    console.log(
+      '\nNow the admin runs these, each once the one before is in the ledger. Stellar Lab opens, where' +
+        '\ntheir wallet signs and submits. The CLI then says it got no signature back, which is expected.',
+    );
     for (const currency of network.currencies) {
-      const quoted = connection.map((part) => (part.includes(' ') ? `'${part}'` : part));
+      const quoted = [...connection, ...inclusionFee].map((part) =>
+        part.includes(' ') ? `'${part}'` : part,
+      );
       console.log(
-        `\nstellar contract invoke --id ${contract} --source-account ADMIN ${quoted.join(' ')} \\\n` +
+        `\nstellar contract invoke --id ${contract} --source-account ${admin} ${quoted.join(' ')} --sign-with-lab \\\n` +
           `  -- ${setToken(currency).join(' ')}`,
       );
     }

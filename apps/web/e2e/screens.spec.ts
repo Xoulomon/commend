@@ -1,6 +1,6 @@
 /** Every screen and state of PRD section 10 that this phase has: a picture at both sizes, and an
  * accessibility scan of each. Testnet is the demo. Mainnet is the look-only site from stack.ts, whose
- * "mainnet" is the demo's contract on testnet, because nothing is on mainnet yet. */
+ * "mainnet" is the demo's contract on testnet, so that no test can touch real money. */
 import { readFileSync } from 'node:fs';
 import { randomInt } from 'node:crypto';
 import { join } from 'node:path';

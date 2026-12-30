@@ -256,7 +256,7 @@ sign-in page, which hid this. Found on 28 December, fixed, and covered by a test
 
 ## Phase 8: before mainnet, 28 December 2026
 
-**Nothing is on mainnet yet.** This is the review and the preparation.
+This is the review and the preparation. The contract went to mainnet two days later: see [Mainnet](#mainnet-30-december-2026).
 
 ### Reviewing the contract as an attacker
 
@@ -354,3 +354,26 @@ On the hosted site, https://web-production-bac01006.up.railway.app, on 29 Decemb
 - A guest's QR tip of 1 XLM, paid from a test key: deposit [`0ca020e3f6…`](https://stellar.expert/explorer/testnet/tx/0ca020e3f6193a2d86f8b9dfd345b969e285bb9c9e09905993e5a681826cd188), paid out in [`9fd3002ec5…`](https://stellar.expert/explorer/testnet/tx/9fd3002ec5ee36f82c143731af2b4093face1e2865ead00a3ba9cfe3366b0516).
 
 Not shown yet: a team of two or more, and a refusal for someone who didn't contribute.
+
+## Mainnet, 30 December 2026
+
+The contract is [`CBITKHSSRPVZQZ4KS2AQQBCLF2YI3RQ7AJJJGGDDKU7GLINA2UVR6OIF`](https://stellar.expert/explorer/public/contract/CBITKHSSRPVZQZ4KS2AQQBCLF2YI3RQ7AJJJGGDDKU7GLINA2UVR6OIF).
+
+| Step                         | Signed by          | Transaction                                                                                                                 |
+| ---------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Upload the code              | Operator           | [`d1b8540960…`](https://stellar.expert/explorer/public/tx/d1b8540960890cda04cb020331290e63bc563f58716a69820a5a0bfc6421fb8b) |
+| Deploy                       | Operator           | [`09e40b4872…`](https://stellar.expert/explorer/public/tx/09e40b4872214bc6fa4731bfa5e1a6e1044b425b09765089ad7463fdf6ee4311) |
+| List XLM                     | Admin, in a wallet | [`dbbad9ff33…`](https://stellar.expert/explorer/public/tx/dbbad9ff33f423e60fcb19d3b953dea2bc547e6e56b9b9abfc464de76af4d366) |
+| List USDC                    | Admin, in a wallet | [`59076ab40a…`](https://stellar.expert/explorer/public/tx/59076ab40af330f258a29cee6bc4422d7a9c29df6ea0e08f7a88106fd9c3907e) |
+| List EURC                    | Admin, in a wallet | [`30180a24ce…`](https://stellar.expert/explorer/public/tx/30180a24ce121671d7bb3ba684bd06926ea47e97be09ec0541ae5c2229b6ddfb) |
+| Deposit account accepts USDC | Deposit key        | [`9b55b69443…`](https://stellar.expert/explorer/public/tx/9b55b694430b62a7a00d535d61c7a12ee40b870b082cc89e978d15f33564ed9b) |
+| Deposit account accepts EURC | Deposit key        | [`5e8be714df…`](https://stellar.expert/explorer/public/tx/5e8be714df9f3ef2357307a8e13082da567c667bb77ecebf6c982e03b475f024) |
+
+`node scripts/deploy.ts --mainnet --admin G… --check C…` then read everything back: the code is
+`eb3172c7887a7018e91ac47e4813060e4b2b6931285d385d3281c895711b6076`, the roles are right, it isn't paused, nothing is held, and all three
+currencies have the limits in PRD section 6.
+
+- The upload and deployment cost the operator 28.01 XLM.
+- The first upload never reached a ledger and cost nothing. The Stellar CLI offered a fee of 100 stroops while others paid 200. The script now offers up to 100,000.
+
+**Not shown yet:** any tip, claim, limit change or revoke on mainnet.
