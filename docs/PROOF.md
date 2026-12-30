@@ -376,4 +376,14 @@ currencies have the limits in PRD section 6.
 - The upload and deployment cost the operator 28.01 XLM.
 - The first upload never reached a ledger and cost nothing. The Stellar CLI offered a fee of 100 stroops while others paid 200. The script now offers up to 100,000.
 
-**Not shown yet:** any tip, claim, limit change or revoke on mainnet.
+The same day the live site was connected to it, and `/healthz` reported both networks as ok. Then, with real money:
+
+| Step                                                             | Ledger   | Transaction                                                                                                                 |
+| ---------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A wallet is linked to @Lex-Studios                               | 66266682 | [`ffae6b9623…`](https://stellar.expert/explorer/public/tx/ffae6b9623c8afbb3db2ad5e90aee7d7bb9e1a255e0f72182c697c0db576e2fc) |
+| 1 XLM to @Lex-Studios, paid at once from a wallet in the browser | 66266716 | [`28e0413fe0…`](https://stellar.expert/explorer/public/tx/28e0413fe05292587ce4a7d2e234732916c212bae3884e91470bf48b21461bc6) |
+
+The ledger shows 1 XLM leaving the payer, passing through the contract and arriving in the linked wallet. The fee was 0.1064236 XLM, and the contract held
+nothing afterwards. The [receipt](https://web-production-bac01006.up.railway.app/mainnet/tip/2f627f3f-d74c-46cf-9634-fc64ca037cc8) says the same.
+
+**Not shown yet on mainnet:** a tip from a Tab, a held tip and its claim, a refund, a limit change, a revoke and a QR tip.

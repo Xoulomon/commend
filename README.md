@@ -10,7 +10,7 @@ wallet yet, the contract holds the tip for her GitHub account until she adds one
 
 ![The leaderboard and the latest tips, on testnet](docs/screens/testnet-home-1280.png)
 
-**Live on Stellar testnet:** <https://web-production-bac01006.up.railway.app>
+**Live on Stellar mainnet and testnet:** <https://web-production-bac01006.up.railway.app>
 
 [![Tips on our test repository](https://web-production-bac01006.up.railway.app/badge/testnet/Stellar-Shelter/StellarShelter.svg)](https://web-production-bac01006.up.railway.app/testnet/r/Stellar-Shelter/StellarShelter)
 
@@ -49,8 +49,8 @@ practice thread, team splits, held tips and claims, automatic refunds, tips by Q
 
 Not finished:
 
-- **No tip has been sent on mainnet.** The [contract is there](#the-contract-on-mainnet), with its limits set, but none of the money paths has been tried
-  with real money yet.
+- **Mainnet has paid one real tip so far,** [straight to a linked wallet](#the-contract-on-mainnet). Tabs, tips from comments, held tips, claims, refunds
+  and QR tips are proven on testnet but have not been tried with real money yet.
 - **Team tips are unproven on real GitHub.** Tips to one person were held, claimed and paid straight away on a public pull
   request, on testnet. A team of two or more has only been paid in the simulated thread.
 - **The browser extension has not sent a tip on real GitHub yet.** It is [released](https://github.com/Xoulomon/commend/releases/tag/extension-v1.0.0) and tested in Chrome and Firefox against a stand-in
@@ -92,6 +92,8 @@ since 30 December 2026. It is the same code as on testnet, byte for byte.
 | List XLM, at most 100 a tip | [`dbbad9ff33…`](https://stellar.expert/explorer/public/tx/dbbad9ff33f423e60fcb19d3b953dea2bc547e6e56b9b9abfc464de76af4d366) |
 | List USDC, at most 25 a tip | [`59076ab40a…`](https://stellar.expert/explorer/public/tx/59076ab40af330f258a29cee6bc4422d7a9c29df6ea0e08f7a88106fd9c3907e) |
 | List EURC, at most 25 a tip | [`30180a24ce…`](https://stellar.expert/explorer/public/tx/30180a24ce121671d7bb3ba684bd06926ea47e97be09ec0541ae5c2229b6ddfb) |
+| Link a wallet               | [`ffae6b9623…`](https://stellar.expert/explorer/public/tx/ffae6b9623c8afbb3db2ad5e90aee7d7bb9e1a255e0f72182c697c0db576e2fc) |
+| Tip 1 XLM, paid at once     | [`28e0413fe0…`](https://stellar.expert/explorer/public/tx/28e0413fe05292587ce4a7d2e234732916c212bae3884e91470bf48b21461bc6) |
 
 ## How the Tab works
 

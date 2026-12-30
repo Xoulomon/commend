@@ -1,7 +1,7 @@
 # Security
 
 The contract is **unaudited**. It runs on testnet, where money has no value, and since 30 December 2026 also on mainnet, where money is
-real. No tip has been sent on mainnet yet. The site's network switch shows whether mainnet is open.
+real. Mainnet is open to everyone. One tip has been paid there so far; Tabs, held tips, claims, refunds and QR tips have only been proven on testnet.
 
 ## What is simulated
 

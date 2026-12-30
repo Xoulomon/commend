@@ -318,8 +318,8 @@
     "id": "WEB-9",
     "priority": "P0",
     "phase": 4,
-    "status": "todo",
-    "evidence": "screens.spec.ts 'mainnet' shows the switch on a stand-in. The mainnet contract exists since 30 December, but the live site isn't connected to it yet"
+    "status": "passing",
+    "evidence": "Live since 30 December: /mainnet and /testnet show their own tips, contract and ground colour. screens.spec.ts 'mainnet' tests the switch on a stand-in"
   },
   {
     "id": "WEB-10",
@@ -550,7 +550,7 @@
     "priority": "P0",
     "phase": 8,
     "status": "todo",
-    "evidence": ""
+    "evidence": "docs/PROOF.md, 'Mainnet, 30 December 2026': a wallet linked in ffae6b9623 and a direct tip paid in 28e0413fe0. Still needs a Tab tip, a claim, a limit change and a revoke"
   },
   {
     "id": "MN-3",
@@ -585,7 +585,7 @@
     "priority": "P0",
     "phase": 7,
     "status": "todo",
-    "evidence": "Live on testnet since 29 December: https://web-production-bac01006.up.railway.app, with no sleep setting. A real comment was answered in 8 seconds. An hour without any visit has not been timed, and Railway's free plan sleeps once the 30-day trial ends"
+    "evidence": "Live on testnet since 29 December and on mainnet since 30 December: https://web-production-bac01006.up.railway.app, with no sleep setting. A real comment was answered in 8 seconds. An hour without any visit has not been timed, and Railway's free plan sleeps once the 30-day trial ends"
   },
   {
     "id": "REL-4",
